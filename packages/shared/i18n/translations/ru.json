@@ -1,0 +1,25 @@
+{
+  "app": {
+    "name": "VICE CITY",
+    "tagline": "Твой город. Твои правила."
+  },
+  "common": {
+    "loading": "Загрузка...",
+    "save": "Сохранить",
+    "cancel": "Отмена",
+    "back": "Назад",
+    "next": "Далее",
+    "search": "Поиск",
+    "settings": "Настройки",
+    "language": "Язык",
+    "logout": "Выйти"
+  },
+  "auth": {
+    "login": "Войти",
+    "register": "Создать аккаунт",
+    "email": "Электронная почта",
+    "password": "Пароль",
+    "forgotPassword": "Забыли пароль?",
+    "welcome": "Добро пожаловать в VICE CITY"
+  }
+}

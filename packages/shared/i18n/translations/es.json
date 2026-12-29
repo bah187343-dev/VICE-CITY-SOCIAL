@@ -1,0 +1,25 @@
+{
+  "app": {
+    "name": "VICE CITY",
+    "tagline": "Tu ciudad. Tus reglas."
+  },
+  "common": {
+    "loading": "Cargando...",
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "back": "Volver",
+    "next": "Siguiente",
+    "search": "Buscar",
+    "settings": "Configuración",
+    "language": "Idioma",
+    "logout": "Cerrar sesión"
+  },
+  "auth": {
+    "login": "Iniciar sesión",
+    "register": "Crear una cuenta",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "welcome": "Te damos la bienvenida a VICE CITY"
+  }
+}

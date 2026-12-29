@@ -1,0 +1,43 @@
+﻿# Dependencies
+node_modules/
+**/node_modules/
+
+# Next.js
+.next/
+**/.next/
+out/
+**/out/
+
+# Expo
+.expo/
+dist/
+web-build/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Build outputs
+build/
+coverage/
+.turbo/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Operating system and editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Supabase local temporary files
+supabase/.temp/
+
+# Local migration archives and backups
+VICE-CITY-SOCIAL-MIGRATIONS.zip
+migrations-corrigees-temp/
+supabase/migrations-backup-originales/

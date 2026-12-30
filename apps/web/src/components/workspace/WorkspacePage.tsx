@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useState } from "react";
+import { MediaSelectionStep } from "@/components/workspace/MediaSelectionStep";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 import type { Locale } from "@vice-city/shared/i18n";
 
@@ -11,26 +12,6 @@ type PageDefinition = {
   icon: string;
   title: Localized;
   description: Localized;
-};
-
-type Suggestion = {
-  name: string;
-  handle: string;
-  avatar: string;
-  category: Localized;
-};
-
-type FeedPost = {
-  id: number;
-  name: string;
-  handle: string;
-  avatar: string;
-  time: Localized;
-  text: Localized;
-  tag: Localized;
-  likes: number;
-  variant: "photo" | "quote" | "announcement";
-  artTitle: Localized;
 };
 
 const localized = (
@@ -308,7 +289,6 @@ const copy = {
     premiumText: "Открой расширенные функции CITY.",
     explore: "Исследовать",
     discover: "Открыть",
-    demoText: "Представленные публикации и профили демонстрационные.",
     noFollowing: "Ты пока ни на кого не подписан.",
   },
 
@@ -370,7 +350,6 @@ const copy = {
     premiumText: "Découvre les fonctions avancées de CITY.",
     explore: "Explorer",
     discover: "Découvrir",
-    demoText: "Les publications et profils affichés sont des exemples.",
     noFollowing: "Tu ne suis encore personne.",
   },
 
@@ -432,7 +411,6 @@ const copy = {
     premiumText: "Unlock advanced CITY features.",
     explore: "Explore",
     discover: "Discover",
-    demoText: "The displayed posts and profiles are demo content.",
     noFollowing: "You are not following anyone yet.",
   },
 
@@ -494,106 +472,9 @@ const copy = {
     premiumText: "Descubre las funciones avanzadas de CITY.",
     explore: "Explorar",
     discover: "Descubrir",
-    demoText: "Las publicaciones y perfiles mostrados son ejemplos.",
     noFollowing: "Todavía no sigues a nadie.",
   },
 };
-
-const suggestions: Suggestion[] = [
-  {
-    name: "Alex Morgan",
-    handle: "alexmorgan",
-    avatar: "A",
-    category: localized("Фотография", "Photographie", "Photography", "Fotografía"),
-  },
-  {
-    name: "Sofia Laurent",
-    handle: "sofialaurent",
-    avatar: "S",
-    category: localized("Стиль жизни", "Lifestyle", "Lifestyle", "Estilo de vida"),
-  },
-  {
-    name: "Mike Johnson",
-    handle: "mikejohnson",
-    avatar: "M",
-    category: localized("Музыка", "Musique", "Music", "Música"),
-  },
-];
-
-const feedPosts: FeedPost[] = [
-  {
-    id: 1,
-    name: "Alex Morgan",
-    handle: "@alexm",
-    avatar: "A",
-    time: localized("12 мин.", "Il y a 12 min", "12 min ago", "Hace 12 min"),
-    text: localized(
-      "Новый день, новые идеи. Работаю над чем-то особенным. ✨",
-      "Une nouvelle journée, de nouvelles idées. Je prépare quelque chose de spécial. ✨",
-      "A new day, new ideas. Working on something special. ✨",
-      "Un nuevo día, nuevas ideas. Estoy preparando algo especial. ✨"
-    ),
-    tag: localized("Стиль жизни", "Lifestyle", "Lifestyle", "Estilo de vida"),
-    likes: 128,
-    variant: "photo",
-    artTitle: localized(
-      "СОЗДАВАЙ СВОЙ МИР",
-      "CRÉE TON UNIVERS",
-      "CREATE YOUR WORLD",
-      "CREA TU MUNDO"
-    ),
-  },
-  {
-    id: 2,
-    name: "Sofia Laurent",
-    handle: "@sofial",
-    avatar: "S",
-    time: localized("38 мин.", "Il y a 38 min", "38 min ago", "Hace 38 min"),
-    text: localized(
-      "Иногда самые лучшие моменты — самые простые. 🌸",
-      "Parfois, les plus beaux moments sont les plus simples. 🌸",
-      "Sometimes the best moments are the simplest ones. 🌸",
-      "A veces, los mejores momentos son los más sencillos. 🌸"
-    ),
-    tag: localized("Моменты", "Moments", "Moments", "Momentos"),
-    likes: 86,
-    variant: "quote",
-    artTitle: localized(
-      "ЛОВИ МОМЕНТ",
-      "PROFITE DE L'INSTANT",
-      "MAKE IT COUNT",
-      "VIVE EL MOMENTO"
-    ),
-  },
-  {
-    id: 3,
-    name: "CITY",
-    handle: "@city",
-    avatar: "C",
-    time: localized("1 ч.", "Il y a 1 h", "1 hour ago", "Hace 1 h"),
-    text: localized(
-      "Добро пожаловать в CITY. Твой город. Твои правила. ✦",
-      "Bienvenue sur CITY. Ta ville. Tes règles. ✦",
-      "Welcome to CITY. Your city. Your rules. ✦",
-      "Bienvenido a CITY. Tu ciudad. Tus reglas. ✦"
-    ),
-    tag: localized("Сообщество", "Communauté", "Community", "Comunidad"),
-    likes: 245,
-    variant: "announcement",
-    artTitle: localized(
-      "ТВОЙ CITY",
-      "TON CITY",
-      "YOUR CITY",
-      "TU CITY"
-    ),
-  },
-];
-
-const trends = [
-  { tag: "#CITY", count: "2.4k" },
-  { tag: "#Lifestyle", count: "1.8k" },
-  { tag: "#Photography", count: "980" },
-];
 
 const shortcuts = [
   { href: "/profile", icon: "◎", key: "profile" },
@@ -618,13 +499,10 @@ export function WorkspacePage({ slug }: { slug: string[] }) {
   const { locale } = useLanguage();
   const t = copy[locale];
 
-  const [liked, setLiked] = useState<number[]>([]);
-  const [followed, setFollowed] = useState<string[]>([]);
   const [feedTab, setFeedTab] = useState<FeedTab>("all");
   const [profileTab, setProfileTab] = useState("posts");
   const [draft, setDraft] = useState("");
   const [previewDraft, setPreviewDraft] = useState("");
-  const [shareStatus, setShareStatus] = useState<number | null>(null);
 
   const key = slug[0] || "explore";
   const page = pages[key] || pages.explore;
@@ -654,49 +532,6 @@ export function WorkspacePage({ slug }: { slug: string[] }) {
   const isWallet = key === "wallet";
   const isPremium = key === "premium";
 
-  const visiblePosts = feedPosts.filter((post) => {
-    if (feedTab === "following") {
-      return followed.some(
-        (handle) => handle === post.handle.replace("@", "")
-      );
-    }
-
-    return true;
-  }).sort((a, b) => {
-    if (feedTab === "popular") {
-      return b.likes - a.likes;
-    }
-
-    return a.id - b.id;
-  });
-
-  function toggleLike(id: number) {
-    setLiked((current) =>
-      current.includes(id)
-        ? current.filter((value) => value !== id)
-        : [...current, id]
-    );
-  }
-
-  function toggleFollow(handle: string) {
-    setFollowed((current) =>
-      current.includes(handle)
-        ? current.filter((value) => value !== handle)
-        : [...current, handle]
-    );
-  }
-
-  async function sharePost(post: FeedPost) {
-    try {
-      await navigator.clipboard.writeText(
-        `${post.name} ${post.handle}\n${post.text[locale]}\n— CITY`
-      );
-      setShareStatus(post.id);
-    } catch {
-      setShareStatus(null);
-    }
-  }
-
   function previewPost(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPreviewDraft(draft.trim());
@@ -721,9 +556,7 @@ export function WorkspacePage({ slug }: { slug: string[] }) {
             <p>{description}</p>
           </div>
 
-          <span className="workspace-preview-badge">
-            {t.demo}
-          </span>
+          
         </div>
       )}
 
@@ -745,9 +578,7 @@ export function WorkspacePage({ slug }: { slug: string[] }) {
                   <h1>{t.feed}</h1>
                 </div>
 
-                <span className="workspace-preview-badge">
-                  {t.demo}
-                </span>
+                
               </div>
 
               {/* WELCOME */}
@@ -791,43 +622,10 @@ export function WorkspacePage({ slug }: { slug: string[] }) {
                 </div>
 
                 <div className="workspace-stories-row">
-                  <Link
-                    href="/stories"
-                    className="workspace-story-add"
-                  >
+                  <Link href="/stories" className="workspace-story-add">
                     <span>＋</span>
                     <small>{t.addStory}</small>
-                  </Link>
-
-                  {suggestions.map((person, index) => (
-                    <Link
-                      href={`/profile/${person.handle}`}
-                      className="workspace-story"
-                      key={person.handle}
-                    >
-                      <span
-                        className={`workspace-story-avatar story-color-${index}`}
-                      >
-                        {person.avatar}
-                      </span>
-                      <small>{person.name.split(" ")[0]}</small>
-                    </Link>
-                  ))}
-
-                  <Link href="/stories" className="workspace-story">
-                    <span className="workspace-story-avatar story-color-3">
-                      J
-                    </span>
-                    <small>Julia</small>
-                  </Link>
-
-                  <Link href="/stories" className="workspace-story">
-                    <span className="workspace-story-avatar story-color-4">
-                      L
-                    </span>
-                    <small>Leo</small>
-                  </Link>
-                </div>
+                  </Link>                </div>
               </section>
 
               {/* CREATE POST */}
@@ -836,7 +634,7 @@ export function WorkspacePage({ slug }: { slug: string[] }) {
                 href="/create"
                 className="workspace-composer-card"
               >
-                <div className="workspace-avatar">C</div>
+                <div className="workspace-avatar">◎</div>
                 <span>{t.create}</span>
                 <strong>＋</strong>
               </Link>
@@ -872,174 +670,19 @@ export function WorkspacePage({ slug }: { slug: string[] }) {
 
               {/* POSTS */}
 
-              {visiblePosts.length === 0 && (
-                <div className="workspace-empty-panel">
-                  <div className="workspace-empty-icon">◎</div>
-                  <h2>{t.emptyTitle}</h2>
-                  <p>{t.noFollowing}</p>
-                  <Link href="/explore" className="workspace-primary-button">
-                    {t.explore} ↗
-                  </Link>
-                </div>
-              )}
-
-              {visiblePosts.map((post, index) => (
-                <article
-                  className={`workspace-post workspace-post-${post.variant}`}
-                  key={post.id}
-                >
-                  <div className="workspace-post-header">
-                    <Link
-                      href={`/profile/${post.handle.replace("@", "")}`}
-                      className="workspace-post-avatar"
-                    >
-                      {post.avatar}
-                    </Link>
-
-                    <div className="workspace-post-author">
-                      <strong>{post.name}</strong>
-                      <small>
-                        {post.handle} · {post.time[locale]}
-                      </small>
-                    </div>
-
-                    <button
-                      type="button"
-                      className="workspace-post-menu"
-                      aria-label="Post options"
-                    >
-                      •••
-                    </button>
-                  </div>
-
-                  <p className="workspace-post-text">
-                    {post.text[locale]}
-                  </p>
-
-                  <div
-                    className={`workspace-post-art post-art-${index}`}
-                    data-post-variant={post.variant}
-                  >
-                    <span>{post.tag[locale]}</span>
-                    <strong>{post.artTitle[locale]}</strong>
-                  </div>
-
-                  <div className="workspace-post-actions">
-                    <button
-                      type="button"
-                      onClick={() => toggleLike(post.id)}
-                      aria-pressed={liked.includes(post.id)}
-                      className={
-                        liked.includes(post.id)
-                          ? "workspace-action-liked"
-                          : ""
-                      }
-                    >
-                      {liked.includes(post.id) ? "♥" : "♡"}
-                      {" "}
-                      {post.likes + (liked.includes(post.id) ? 1 : 0)}
-                    </button>
-
-                    <Link href="/messages">
-                      ✉ {t.message}
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={() => sharePost(post)}
-                    >
-                      ↗ {shareStatus === post.id ? t.copied : t.share}
-                    </button>
-                  </div>
-                </article>
-              ))}
-
-              <p className="workspace-demo-note">
-                {t.demoText}
-              </p>
+              <div className="workspace-empty-panel">
+                <div className="workspace-empty-icon">◎</div>
+                <h2>{t.noPosts}</h2>
+                <p>{t.empty}</p>
+                <Link href="/create" className="workspace-primary-button">
+                  ＋ {t.createButton}
+                </Link>
+              </div>
             </section>
 
             {/* RIGHT SIDEBAR */}
 
             <aside className="workspace-feed-sidebar">
-
-              {/* SUGGESTIONS */}
-
-              <section className="workspace-side-card">
-                <div className="workspace-side-heading">
-                  <h2>{t.suggestions}</h2>
-                  <Link href="/explore">↗</Link>
-                </div>
-
-                <div className="workspace-suggestions-list">
-                  {suggestions.map((person, index) => {
-                    const isFollowed = followed.includes(person.handle);
-
-                    return (
-                      <div
-                        className="workspace-suggestion"
-                        key={person.handle}
-                      >
-                        <Link
-                          href={`/profile/${person.handle}`}
-                          className={`workspace-suggestion-avatar story-color-${index}`}
-                        >
-                          {person.avatar}
-                        </Link>
-
-                        <div className="workspace-suggestion-info">
-                          <Link href={`/profile/${person.handle}`}>
-                            <strong>{person.name}</strong>
-                          </Link>
-                          <small>{person.category[locale]}</small>
-                        </div>
-
-                        <button
-                          type="button"
-                          className={
-                            isFollowed
-                              ? "workspace-follow-button workspace-following"
-                              : "workspace-follow-button"
-                          }
-                          onClick={() => toggleFollow(person.handle)}
-                        >
-                          {isFollowed ? "✓" : "+"}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <Link
-                  href="/explore"
-                  className="workspace-side-link"
-                >
-                  {t.seeAll} ↗
-                </Link>
-              </section>
-
-              {/* TRENDS */}
-
-              <section className="workspace-side-card">
-                <div className="workspace-side-heading">
-                  <h2>{t.trends}</h2>
-                  <span>✦</span>
-                </div>
-
-                {trends.map((trend) => (
-                  <Link
-                    href={`/search?q=${encodeURIComponent(trend.tag)}`}
-                    className="workspace-trend"
-                    key={trend.tag}
-                  >
-                    <div>
-                      <strong>{trend.tag}</strong>
-                      <small>{t.trending}</small>
-                    </div>
-                    <span>{trend.count}</span>
-                  </Link>
-                ))}
-              </section>
 
               {/* PREMIUM */}
 
@@ -1069,20 +712,10 @@ export function WorkspacePage({ slug }: { slug: string[] }) {
             </div>
 
             <div className="workspace-profile-info">
-              <div className="workspace-profile-avatar">C</div>
+              <div className="workspace-profile-avatar">◎</div>
 
               <div className="workspace-profile-actions">
-                {detail ? (
-                  <button
-                    type="button"
-                    className="workspace-outline-button"
-                    onClick={() => toggleFollow(detail)}
-                  >
-                    {followed.includes(detail)
-                      ? t.followed
-                      : `＋ ${t.follow}`}
-                  </button>
-                ) : (
+                {!detail && (
                   <Link
                     href="/settings/profile"
                     className="workspace-primary-button"
@@ -1091,24 +724,9 @@ export function WorkspacePage({ slug }: { slug: string[] }) {
                   </Link>
                 )}
               </div>
+              <h2>{detail || t.account}</h2>
+              <span>{detail ? `@${detail}` : ""}</span>
 
-              <h2>{detail || "CITY USER"}</h2>
-              <span>@{detail || "your_username"}</span>
-
-              <p>
-                {localized(
-                  "Добро пожаловать в мой мир. ✨",
-                  "Bienvenue dans mon univers. ✨",
-                  "Welcome to my world. ✨",
-                  "Bienvenido a mi mundo. ✨"
-                )[locale]}
-              </p>
-
-              <div className="workspace-profile-stats">
-                <span><strong>0</strong> {t.posts}</span>
-                <span><strong>0</strong> {t.followers}</span>
-                <span><strong>0</strong> {t.followingStat}</span>
-              </div>
             </div>
           </section>
 
@@ -1150,58 +768,7 @@ export function WorkspacePage({ slug }: { slug: string[] }) {
           CREATE POST
       ================================================== */}
 
-      {isCreate && (
-        <div className="workspace-panel workspace-create-panel">
-          <h2>{t.create}</h2>
-
-          <form onSubmit={previewPost}>
-            <textarea
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder={t.create}
-              maxLength={5000}
-            />
-
-            <div className="workspace-create-tools">
-              <span>▧ {t.photo}</span>
-              <span>▷ {t.video}</span>
-              <span>✦ {t.stories}</span>
-            </div>
-
-            <div className="workspace-create-footer">
-              <small>{draft.length} / 5000</small>
-
-              <button
-                type="submit"
-                className="workspace-primary-button"
-                disabled={!draft.trim()}
-              >
-                {t.preview} ↗
-              </button>
-            </div>
-          </form>
-
-          {previewDraft && (
-            <div className="workspace-post-preview">
-              <span className="workspace-kicker">
-                {t.previewTitle}
-              </span>
-
-              <div className="workspace-post-header">
-                <div className="workspace-post-avatar">C</div>
-                <div className="workspace-post-author">
-                  <strong>{t.yourPost}</strong>
-                  <small>CITY USER</small>
-                </div>
-              </div>
-
-              <p className="workspace-post-text">
-                {previewDraft}
-              </p>
-            </div>
-          )}
-        </div>
-      )}
+      {isCreate && <MediaSelectionStep locale={locale} />}
 
       {/* ==================================================
           MESSAGES AND NOTIFICATIONS

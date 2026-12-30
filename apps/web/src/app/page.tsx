@@ -1,4 +1,5 @@
-﻿"use client";
+﻿
+"use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -8,262 +9,111 @@ import {
   type Locale,
 } from "@vice-city/shared/i18n";
 
-type Feature = {
-  icon: string;
-  title: string;
-  description: string;
-};
-
-type LandingContent = {
-  nav: [string, string, string];
-  login: string;
-  register: string;
-  badge: string;
-  titleFirst: string;
-  titleSecond: string;
-  subtitle: string;
-  primary: string;
-  secondary: string;
-  featuresTitle: string;
-  featuresSubtitle: string;
-  features: Feature[];
-  communityTitle: string;
-  communitySubtitle: string;
-  communityButton: string;
-  footer: string;
-  copyright: string;
-  language: string;
-  theme: string;
-  preview: string;
-  previewTitle: string;
-  previewSubtitle: string;
-  stories: string;
-  feed: string;
-  online: string;
-};
-
-const content: Record<Locale, LandingContent> = {
+const translations: Record<
+  Locale,
+  {
+    eyebrow: string;
+    title: string;
+    description: string;
+    register: string;
+    login: string;
+    theme: string;
+    language: string;
+    footer: string;
+  }
+> = {
   ru: {
-    nav: ["Возможности", "Сообщество", "О нас"],
+    eyebrow: "ТВОЁ ЦИФРОВОЕ ПРОСТРАНСТВО",
+    title: "ТВОЙ МИР. ТВОИ ПРАВИЛА.",
+    description:
+      "Общайся, делись моментами и открывай новые возможности вместе с CITY.",
+    register: "Создать аккаунт",
     login: "Войти",
-    register: "Регистрация",
-    badge: "ТВОЁ НОВОЕ ПРОСТРАНСТВО",
-    titleFirst: "ТВОЙ ГОРОД.",
-    titleSecond: "ТВОИ ПРАВИЛА.",
-    subtitle: "Общайся. Делись. Открывай новое.",
-    primary: "Присоединиться",
-    secondary: "Открыть возможности",
-    featuresTitle: "ВСЁ В ОДНОМ МЕСТЕ",
-    featuresSubtitle: "Твой мир. Твои люди. Твои моменты.",
-    features: [
-      { icon: "◎", title: "Профили", description: "Покажи свой стиль." },
-      { icon: "✳", title: "Истории", description: "Делись моментами." },
-      { icon: "◇", title: "Сообщения", description: "Будь на связи." },
-      { icon: "▦", title: "Сообщества", description: "Находи своих." },
-      { icon: "◈", title: "Медиа", description: "Фото и видео." },
-      { icon: "✦", title: "Твой мир", description: "Создай своё пространство." },
-    ],
-    communityTitle: "ТВОЯ ИСТОРИЯ. ТВОЙ CITY.",
-    communitySubtitle: "Всё начинается с тебя.",
-    communityButton: "Создать аккаунт",
-    footer: "ТВОЙ ГОРОД. ТВОИ ПРАВИЛА.",
-    copyright: "Все права защищены.",
-    language: "Язык",
     theme: "Сменить тему",
-    preview: "CITY / ПРЕДПРОСМОТР",
-    previewTitle: "ТВОЯ ЛЕНТА",
-    previewSubtitle: "Твои моменты. Твои люди.",
-    stories: "ИСТОРИИ",
-    feed: "ЛЕНТА",
-    online: "ТВОЁ ПРОСТРАНСТВО",
+    language: "Язык",
+    footer: "ТВОЙ ГОРОД. ТВОИ ПРАВИЛА.",
   },
-
   fr: {
-    nav: ["Fonctionnalités", "Communauté", "À propos"],
-    login: "Connexion",
-    register: "Inscription",
-    badge: "TON NOUVEL ESPACE",
-    titleFirst: "TA VILLE.",
-    titleSecond: "TES RÈGLES.",
-    subtitle: "Échange. Partage. Découvre.",
-    primary: "Rejoindre CITY",
-    secondary: "Découvrir les fonctions",
-    featuresTitle: "TOUT AU MÊME ENDROIT",
-    featuresSubtitle: "Ton univers. Tes proches. Tes moments.",
-    features: [
-      { icon: "◎", title: "Profils", description: "Affirme ton style." },
-      { icon: "✳", title: "Stories", description: "Partage tes moments." },
-      { icon: "◇", title: "Messages", description: "Reste connecté." },
-      { icon: "▦", title: "Communautés", description: "Trouve ton groupe." },
-      { icon: "◈", title: "Médias", description: "Photos et vidéos." },
-      { icon: "✦", title: "Ton univers", description: "Crée ton espace." },
-    ],
-    communityTitle: "TON HISTOIRE. TON CITY.",
-    communitySubtitle: "Tout commence avec toi.",
-    communityButton: "Créer mon compte",
-    footer: "TA VILLE. TES RÈGLES.",
-    copyright: "Tous droits réservés.",
-    language: "Langue",
+    eyebrow: "TON ESPACE NUMÉRIQUE",
+    title: "TON MONDE. TES RÈGLES.",
+    description:
+      "Échange, partage tes moments et découvre de nouvelles possibilités avec CITY.",
+    register: "Créer un compte",
+    login: "Se connecter",
     theme: "Changer de thème",
-    preview: "CITY / APERÇU",
-    previewTitle: "TON FIL",
-    previewSubtitle: "Tes moments. Tes proches.",
-    stories: "STORIES",
-    feed: "ACTUALITÉ",
-    online: "TON ESPACE",
+    language: "Langue",
+    footer: "TA VILLE. TES RÈGLES.",
   },
-
   en: {
-    nav: ["Features", "Community", "About"],
+    eyebrow: "YOUR DIGITAL SPACE",
+    title: "YOUR WORLD. YOUR RULES.",
+    description:
+      "Connect, share your moments and discover new possibilities with CITY.",
+    register: "Create an account",
     login: "Log in",
-    register: "Sign up",
-    badge: "YOUR NEW SPACE",
-    titleFirst: "YOUR CITY.",
-    titleSecond: "YOUR RULES.",
-    subtitle: "Connect. Share. Discover.",
-    primary: "Join CITY",
-    secondary: "Explore features",
-    featuresTitle: "EVERYTHING IN ONE PLACE",
-    featuresSubtitle: "Your world. Your people. Your moments.",
-    features: [
-      { icon: "◎", title: "Profiles", description: "Express your style." },
-      { icon: "✳", title: "Stories", description: "Share your moments." },
-      { icon: "◇", title: "Messages", description: "Stay connected." },
-      { icon: "▦", title: "Communities", description: "Find your people." },
-      { icon: "◈", title: "Media", description: "Photos and videos." },
-      { icon: "✦", title: "Your world", description: "Create your space." },
-    ],
-    communityTitle: "YOUR STORY. YOUR CITY.",
-    communitySubtitle: "It all starts with you.",
-    communityButton: "Create account",
-    footer: "YOUR CITY. YOUR RULES.",
-    copyright: "All rights reserved.",
-    language: "Language",
     theme: "Change theme",
-    preview: "CITY / PREVIEW",
-    previewTitle: "YOUR FEED",
-    previewSubtitle: "Your moments. Your people.",
-    stories: "STORIES",
-    feed: "FEED",
-    online: "YOUR SPACE",
+    language: "Language",
+    footer: "YOUR CITY. YOUR RULES.",
   },
-
   es: {
-    nav: ["Funciones", "Comunidad", "Nosotros"],
-    login: "Entrar",
-    register: "Registrarse",
-    badge: "TU NUEVO ESPACIO",
-    titleFirst: "TU CIUDAD.",
-    titleSecond: "TUS REGLAS.",
-    subtitle: "Conecta. Comparte. Descubre.",
-    primary: "Unirse a CITY",
-    secondary: "Descubrir funciones",
-    featuresTitle: "TODO EN UN SOLO LUGAR",
-    featuresSubtitle: "Tu mundo. Tu gente. Tus momentos.",
-    features: [
-      { icon: "◎", title: "Perfiles", description: "Expresa tu estilo." },
-      { icon: "✳", title: "Historias", description: "Comparte momentos." },
-      { icon: "◇", title: "Mensajes", description: "Mantente conectado." },
-      { icon: "▦", title: "Comunidades", description: "Encuentra tu grupo." },
-      { icon: "◈", title: "Contenido", description: "Fotos y vídeos." },
-      { icon: "✦", title: "Tu mundo", description: "Crea tu espacio." },
-    ],
-    communityTitle: "TU HISTORIA. TU CITY.",
-    communitySubtitle: "Todo comienza contigo.",
-    communityButton: "Crear cuenta",
-    footer: "TU CIUDAD. TUS REGLAS.",
-    copyright: "Todos los derechos reservados.",
-    language: "Idioma",
+    eyebrow: "TU ESPACIO DIGITAL",
+    title: "TU MUNDO. TUS REGLAS.",
+    description:
+      "Conecta, comparte tus momentos y descubre nuevas posibilidades con CITY.",
+    register: "Crear una cuenta",
+    login: "Iniciar sesión",
     theme: "Cambiar tema",
-    preview: "CITY / VISTA PREVIA",
-    previewTitle: "TU FEED",
-    previewSubtitle: "Tus momentos. Tu gente.",
-    stories: "HISTORIAS",
-    feed: "ACTUALIDAD",
-    online: "TU ESPACIO",
+    language: "Idioma",
+    footer: "TU CIUDAD. TUS REGLAS.",
   },
 };
+
+type Theme = "dark" | "light";
 
 export default function Home() {
   const { locale, setLocale } = useLanguage();
+  const [theme, setTheme] = useState<Theme>("dark");
+  const [mounted, setMounted] = useState(false);
 
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [theme, setTheme] = useState<"dark" | "light">("dark");
-
-  const c = content[locale];
+  const t = translations[locale];
 
   useEffect(() => {
-    const savedTheme = window.localStorage.getItem("city-theme");
-    const initialTheme = savedTheme === "light" ? "light" : "dark";
+    const saved = window.localStorage.getItem("city-theme");
+    const initial: Theme = saved === "light" ? "light" : "dark";
 
-    setTheme(initialTheme);
-    document.documentElement.dataset.theme = initialTheme;
+    setTheme(initial);
+    document.documentElement.dataset.theme = initial;
+    setMounted(true);
   }, []);
 
   function toggleTheme() {
-    const nextTheme = theme === "dark" ? "light" : "dark";
+    const next: Theme = theme === "dark" ? "light" : "dark";
 
-    setTheme(nextTheme);
-    document.documentElement.dataset.theme = nextTheme;
-    window.localStorage.setItem("city-theme", nextTheme);
-  }
-
-  function closeMenu() {
-    setMenuOpen(false);
+    setTheme(next);
+    document.documentElement.dataset.theme = next;
+    window.localStorage.setItem("city-theme", next);
   }
 
   return (
-    <main className="vc-page">
-      {/* BACKGROUND */}
-
-      <div className="vc-background" aria-hidden="true">
-        <div className="vc-orb vc-orb-one" />
-        <div className="vc-orb vc-orb-two" />
-        <div className="vc-orb vc-orb-three" />
-        <div className="vc-grid" />
+    <main className="city-landing">
+      <div className="city-background" aria-hidden="true">
+        <div className="city-glow city-glow-one" />
+        <div className="city-glow city-glow-two" />
+        <div className="city-grid" />
       </div>
 
-      {/* HEADER */}
-
-      <header className="vc-header">
-        <Link href="/" className="vc-brand" aria-label="CITY home">
-          <span className="vc-brand-symbol">C</span>
-          <span className="vc-brand-name">CITY</span>
+      <header className="city-header">
+        <Link href="/" className="city-logo" aria-label="CITY home">
+          <span className="city-logo-symbol">C</span>
+          <span className="city-logo-name">CITY</span>
         </Link>
 
-        <nav
-          id="vc-primary-navigation"
-          className={`vc-nav ${menuOpen ? "vc-nav-open" : ""}`}
-          aria-label="Main navigation"
-        >
-          <a href="#features" onClick={closeMenu}>
-            {c.nav[0]}
-          </a>
-          <a href="#community" onClick={closeMenu}>
-            {c.nav[1]}
-          </a>
-          <a href="#about" onClick={closeMenu}>
-            {c.nav[2]}
-          </a>
-        </nav>
-
-        <div className="vc-header-actions">
-          <button
-            type="button"
-            className="vc-theme-toggle"
-            onClick={toggleTheme}
-            aria-label={c.theme}
-            title={c.theme}
-            aria-pressed={theme === "light"}
-          >
-            {theme === "dark" ? "☀" : "☾"}
-          </button>
-
-          <label className="vc-language">
-            <span aria-hidden="true">◎</span>
+        <div className="city-header-controls">
+          <label className="city-language">
+            <span className="sr-only">{t.language}</span>
             <select
-              aria-label={c.language}
               value={locale}
+              aria-label={t.language}
               onChange={(event) =>
                 setLocale(event.target.value as Locale)
               }
@@ -276,247 +126,527 @@ export default function Home() {
             </select>
           </label>
 
-          <Link href="/login" className="vc-login">
-            {c.login}
-          </Link>
-
-          <Link
-            href="/register"
-            className="vc-button vc-button-small"
+          <button
+            type="button"
+            className="city-theme-toggle"
+            onClick={toggleTheme}
+            aria-label={t.theme}
+            aria-pressed={theme === "light"}
+            title={t.theme}
           >
-            {c.register}
-            <span aria-hidden="true">↗</span>
-          </Link>
+            {mounted ? (theme === "dark" ? "☀" : "☾") : "◐"}
+          </button>
         </div>
-
-        <button
-          type="button"
-          className="vc-menu-toggle"
-          onClick={() => setMenuOpen((current) => !current)}
-          aria-label="Toggle navigation"
-          aria-expanded={menuOpen}
-          aria-controls="vc-primary-navigation"
-        >
-          {menuOpen ? "✕" : "☰"}
-        </button>
       </header>
 
-      {/* HERO */}
-
-      <section className="vc-hero">
-        <div className="vc-hero-copy">
-          <div className="vc-eyebrow">
-            <span className="vc-live-dot" />
-            {c.badge}
+      <section className="city-main">
+        <div className="city-content">
+          <div className="city-eyebrow">
+            <span className="city-status-dot" />
+            {t.eyebrow}
           </div>
 
-          <h1>
-            {c.titleFirst}
-            <span>{c.titleSecond}</span>
-          </h1>
+          <div className="city-emblem" aria-hidden="true">
+            <span>C</span>
+            <div className="city-emblem-orbit" />
+          </div>
 
-          <p className="vc-hero-description">
-            {c.subtitle}
-          </p>
+          <h1>{t.title}</h1>
 
-          <div className="vc-hero-actions">
-            <Link href="/register" className="vc-button">
-              {c.primary}
+          <p className="city-description">{t.description}</p>
+
+          <div className="city-actions">
+            <Link href="/register" className="city-button city-button-primary">
+              {t.register}
               <span aria-hidden="true">↗</span>
             </Link>
 
-            <a href="#features" className="vc-text-link">
-              {c.secondary}
-              <span aria-hidden="true">↓</span>
-            </a>
+            <Link href="/login" className="city-button city-button-secondary">
+              {t.login}
+            </Link>
           </div>
 
-          <div className="vc-hero-footnote">
-            <div className="vc-avatar-stack" aria-hidden="true">
-              <span>C</span>
-              <span>U</span>
-              <span>✦</span>
-            </div>
-            <p>{c.online}</p>
+          <div className="city-bottom-mark">
+            <span />
+            <span>CITY / 2026</span>
+            <span />
           </div>
-        </div>
-
-        {/* CITY PREVIEW */}
-
-        <div className="vc-hero-visual">
-          <div className="vc-visual-glow" />
-          <div className="vc-visual-ring vc-ring-one" />
-          <div className="vc-visual-ring vc-ring-two" />
-
-          <div className="vc-main-card">
-            <div className="vc-card-top">
-              <div className="vc-card-brand">
-                <span className="vc-mini-logo">C</span>
-                <span>CITY</span>
-              </div>
-
-              <span className="vc-card-menu">•••</span>
-            </div>
-
-            <div className="vc-card-art">
-              <div className="vc-art-sun" />
-              <div className="vc-art-mountain vc-mountain-one" />
-              <div className="vc-art-mountain vc-mountain-two" />
-              <div className="vc-art-building vc-building-one" />
-              <div className="vc-art-building vc-building-two" />
-              <div className="vc-art-building vc-building-three" />
-              <div className="vc-art-road" />
-
-              <div className="vc-art-caption">
-                YOUR
-                <br />
-                <strong>WORLD.</strong>
-              </div>
-            </div>
-
-            <div className="vc-card-bottom">
-              <div>
-                <span className="vc-card-label">{c.preview}</span>
-                <strong>{c.previewTitle}</strong>
-                <small>{c.previewSubtitle}</small>
-              </div>
-
-              <span className="vc-card-arrow">↗</span>
-            </div>
-          </div>
-
-          <div className="vc-floating-card vc-float-top">
-            <span className="vc-float-icon">✳</span>
-            <div>
-              <strong>{c.stories}</strong>
-              <small>24 / 7</small>
-            </div>
-          </div>
-
-          <div className="vc-floating-card vc-float-bottom">
-            <span className="vc-float-icon vc-float-pink">◈</span>
-            <div>
-              <strong>{c.feed}</strong>
-              <small>CITY</small>
-            </div>
-          </div>
-
-          <div className="vc-side-note">CITY / 001</div>
         </div>
       </section>
 
-      {/* MARQUEE */}
-
-      <div className="vc-marquee" aria-hidden="true">
-        <div className="vc-marquee-track">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <span key={index}>
-              CITY <b>✦</b> {c.subtitle} <b>✦</b>
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* FEATURES */}
-
-      <section id="features" className="vc-section">
-        <div className="vc-section-heading">
-          <div>
-            <span className="vc-section-kicker">
-              01 / CITY EXPERIENCE
-            </span>
-            <h2>{c.featuresTitle}</h2>
-          </div>
-
-          <p>{c.featuresSubtitle}</p>
-        </div>
-
-        <div className="vc-feature-grid">
-          {c.features.map((feature, index) => (
-            <article
-              className="vc-feature-card"
-              key={feature.title}
-            >
-              <div className="vc-feature-top">
-                <span className="vc-feature-number">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-
-                <span className="vc-feature-symbol">
-                  {feature.icon}
-                </span>
-              </div>
-
-              <h3>{feature.title}</h3>
-              <p>{feature.description}</p>
-              <div className="vc-feature-line" />
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* COMMUNITY */}
-
-      <section id="community" className="vc-community">
-        <div className="vc-community-inner">
-          <div className="vc-community-decoration">C.</div>
-
-          <span className="vc-section-kicker">
-            CITY / YOUR WORLD
-          </span>
-
-          <h2>{c.communityTitle}</h2>
-          <p>{c.communitySubtitle}</p>
-
-          <Link
-            href="/register"
-            className="vc-button vc-button-light"
-          >
-            {c.communityButton}
-            <span aria-hidden="true">↗</span>
-          </Link>
-        </div>
-      </section>
-
-      {/* ABOUT */}
-
-      <section id="about" className="vc-about">
-        <div className="vc-about-mark">C</div>
-
-        <div>
-          <span className="vc-section-kicker">
-            CITY / EST. 2026
-          </span>
-
-          <h2>{c.footer}</h2>
-          <p>{c.subtitle}</p>
-        </div>
-
-        <Link
-          href="/register"
-          className="vc-about-link"
-          aria-label={c.register}
-        >
-          ↗
-        </Link>
-      </section>
-
-      {/* FOOTER */}
-
-      <footer className="vc-footer">
-        <Link href="/" className="vc-footer-brand">
-          CITY
-        </Link>
-
-        <span>
-          © 2026 CITY. {c.copyright}
-        </span>
-
-        <div>
-          <Link href="/login">{c.login}</Link>
-          <Link href="/register">{c.register}</Link>
-        </div>
+      <footer className="city-footer">
+        <span>© 2026 CITY</span>
+        <span className="city-footer-slogan">{t.footer}</span>
+        <span>EST. 2026</span>
       </footer>
+
+      <style jsx global>{`
+        :root,
+        :root[data-theme="dark"] {
+          color-scheme: dark;
+          --city-bg: #071426;
+          --city-bg-secondary: #0b1c33;
+          --city-surface: rgba(15, 35, 60, 0.88);
+          --city-text: #f4f7fc;
+          --city-muted: #9aacc3;
+          --city-border: rgba(163, 190, 225, 0.15);
+          --city-blue: #3985f6;
+          --city-blue-bright: #62a3ff;
+          --city-gold: #d5b875;
+          --city-glow: rgba(45, 115, 225, 0.19);
+          --city-grid-line: rgba(145, 180, 225, 0.045);
+          --city-button-text: #ffffff;
+        }
+
+        :root[data-theme="light"] {
+          color-scheme: light;
+          --city-bg: #f4f7fc;
+          --city-bg-secondary: #ffffff;
+          --city-surface: rgba(255, 255, 255, 0.9);
+          --city-text: #10233d;
+          --city-muted: #667991;
+          --city-border: rgba(24, 55, 92, 0.13);
+          --city-blue: #2164c5;
+          --city-blue-bright: #347fe8;
+          --city-gold: #ad8b45;
+          --city-glow: rgba(48, 113, 207, 0.11);
+          --city-grid-line: rgba(30, 75, 130, 0.045);
+          --city-button-text: #ffffff;
+        }
+
+        * {
+          box-sizing: border-box;
+        }
+
+        html,
+        body {
+          min-height: 100%;
+          margin: 0;
+        }
+
+        body {
+          background: var(--city-bg);
+          color: var(--city-text);
+          transition:
+            background 0.3s ease,
+            color 0.3s ease;
+        }
+
+        .city-landing {
+          position: relative;
+          display: flex;
+          min-height: 100svh;
+          flex-direction: column;
+          overflow: hidden;
+          isolation: isolate;
+          background: var(--city-bg);
+          color: var(--city-text);
+          transition:
+            background 0.3s ease,
+            color 0.3s ease;
+        }
+
+        .city-background {
+          position: absolute;
+          z-index: -1;
+          inset: 0;
+          overflow: hidden;
+          pointer-events: none;
+        }
+
+        .city-glow {
+          position: absolute;
+          width: 520px;
+          height: 520px;
+          border-radius: 50%;
+          background: var(--city-glow);
+          filter: blur(100px);
+        }
+
+        .city-glow-one {
+          top: 5%;
+          left: 10%;
+        }
+
+        .city-glow-two {
+          right: 5%;
+          bottom: 0;
+          width: 400px;
+          height: 400px;
+          opacity: 0.65;
+        }
+
+        .city-grid {
+          position: absolute;
+          inset: 0;
+          background-image:
+            linear-gradient(var(--city-grid-line) 1px, transparent 1px),
+            linear-gradient(90deg, var(--city-grid-line) 1px, transparent 1px);
+          background-size: 55px 55px;
+          mask-image: linear-gradient(to bottom, black, transparent 85%);
+        }
+
+        .city-header {
+          display: flex;
+          width: min(100% - 64px, 1320px);
+          height: 88px;
+          align-items: center;
+          justify-content: space-between;
+          margin: 0 auto;
+          border-bottom: 1px solid var(--city-border);
+        }
+
+        .city-logo {
+          display: inline-flex;
+          align-items: center;
+          gap: 11px;
+          color: var(--city-text);
+          text-decoration: none;
+        }
+
+        .city-logo-symbol {
+          display: grid;
+          width: 39px;
+          height: 39px;
+          place-items: center;
+          border: 1px solid var(--city-gold);
+          border-radius: 11px;
+          background: linear-gradient(
+            145deg,
+            var(--city-blue),
+            var(--city-bg-secondary)
+          );
+          color: white;
+          font-size: 24px;
+          font-weight: 900;
+          box-shadow: 0 0 25px var(--city-glow);
+        }
+
+        .city-logo-name {
+          font-size: 19px;
+          font-weight: 900;
+          letter-spacing: 5px;
+        }
+
+        .city-header-controls {
+          display: flex;
+          align-items: center;
+          gap: 13px;
+        }
+
+        .city-language select {
+          min-height: 38px;
+          padding: 0 12px;
+          border: 1px solid var(--city-border);
+          border-radius: 9px;
+          outline: none;
+          background: var(--city-surface);
+          color: var(--city-text);
+          font-size: 12px;
+          cursor: pointer;
+        }
+
+        .city-language option {
+          background: var(--city-bg-secondary);
+          color: var(--city-text);
+        }
+
+        .city-theme-toggle {
+          display: grid;
+          width: 39px;
+          height: 39px;
+          place-items: center;
+          border: 1px solid var(--city-border);
+          border-radius: 10px;
+          background: var(--city-surface);
+          color: var(--city-gold);
+          font-size: 18px;
+          cursor: pointer;
+          transition: 0.2s ease;
+        }
+
+        .city-theme-toggle:hover {
+          transform: translateY(-2px);
+          border-color: var(--city-blue);
+        }
+
+        .city-main {
+          display: grid;
+          flex: 1;
+          place-items: center;
+          padding: 65px 24px;
+        }
+
+        .city-content {
+          width: min(100%, 760px);
+          text-align: center;
+          animation: city-enter 0.8s ease both;
+        }
+
+        .city-eyebrow {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          padding: 9px 14px;
+          border: 1px solid var(--city-border);
+          border-radius: 30px;
+          background: var(--city-surface);
+          color: var(--city-muted);
+          font-size: 10px;
+          font-weight: 800;
+          letter-spacing: 2px;
+        }
+
+        .city-status-dot {
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: var(--city-blue-bright);
+          box-shadow: 0 0 12px var(--city-blue);
+        }
+
+        .city-emblem {
+          position: relative;
+          display: grid;
+          width: 112px;
+          height: 112px;
+          place-items: center;
+          margin: 42px auto 30px;
+          border: 1px solid var(--city-gold);
+          border-radius: 30px;
+          background: linear-gradient(
+            145deg,
+            var(--city-blue),
+            var(--city-bg-secondary) 75%
+          );
+          box-shadow:
+            0 0 70px var(--city-glow),
+            inset 0 0 25px rgba(255, 255, 255, 0.06);
+          transform: rotate(-5deg);
+        }
+
+        .city-emblem > span {
+          color: white;
+          font-size: 77px;
+          font-weight: 950;
+          letter-spacing: -9px;
+          transform: rotate(5deg);
+        }
+
+        .city-emblem-orbit {
+          position: absolute;
+          inset: -10px;
+          border: 1px solid var(--city-border);
+          border-radius: 35px;
+          transform: rotate(15deg);
+        }
+
+        .city-content h1 {
+          margin: 0;
+          color: var(--city-text);
+          font-size: clamp(36px, 6vw, 66px);
+          font-weight: 950;
+          letter-spacing: -3px;
+          line-height: 1.12;
+        }
+
+        .city-description {
+          max-width: 510px;
+          margin: 23px auto 0;
+          color: var(--city-muted);
+          font-size: 15px;
+          line-height: 1.9;
+        }
+
+        .city-actions {
+          display: flex;
+          justify-content: center;
+          flex-wrap: wrap;
+          gap: 13px;
+          margin-top: 37px;
+        }
+
+        .city-button {
+          display: inline-flex;
+          min-height: 52px;
+          align-items: center;
+          justify-content: center;
+          gap: 14px;
+          padding: 0 24px;
+          border: 1px solid transparent;
+          border-radius: 11px;
+          font-size: 13px;
+          font-weight: 800;
+          text-decoration: none;
+          transition:
+            transform 0.2s ease,
+            box-shadow 0.2s ease,
+            background 0.2s ease;
+        }
+
+        .city-button:hover {
+          transform: translateY(-3px);
+        }
+
+        .city-button-primary {
+          background: linear-gradient(
+            110deg,
+            var(--city-blue),
+            var(--city-blue-bright)
+          );
+          color: var(--city-button-text);
+          box-shadow: 0 10px 30px var(--city-glow);
+        }
+
+        .city-button-primary:hover {
+          box-shadow: 0 14px 36px var(--city-glow);
+        }
+
+        .city-button-primary span {
+          color: var(--city-gold);
+          font-size: 18px;
+        }
+
+        .city-button-secondary {
+          border-color: var(--city-border);
+          background: var(--city-surface);
+          color: var(--city-text);
+        }
+
+        .city-button-secondary:hover {
+          border-color: var(--city-blue);
+        }
+
+        .city-bottom-mark {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 15px;
+          margin-top: 55px;
+          color: var(--city-muted);
+          font-size: 9px;
+          font-weight: 800;
+          letter-spacing: 3px;
+        }
+
+        .city-bottom-mark span:first-child,
+        .city-bottom-mark span:last-child {
+          width: 34px;
+          height: 1px;
+          background: var(--city-gold);
+          opacity: 0.7;
+        }
+
+        .city-footer {
+          display: flex;
+          width: min(100% - 64px, 1320px);
+          min-height: 65px;
+          align-items: center;
+          justify-content: space-between;
+          gap: 15px;
+          margin: 0 auto;
+          border-top: 1px solid var(--city-border);
+          color: var(--city-muted);
+          font-size: 9px;
+          font-weight: 700;
+          letter-spacing: 1.5px;
+        }
+
+        .city-footer-slogan {
+          color: var(--city-gold);
+        }
+
+        .sr-only {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip: rect(0, 0, 0, 0);
+          white-space: nowrap;
+          clip-path: inset(50%);
+        }
+
+        @keyframes city-enter {
+          from {
+            opacity: 0;
+            transform: translateY(18px);
+          }
+          to {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @media (max-width: 600px) {
+          .city-header,
+          .city-footer {
+            width: calc(100% - 36px);
+          }
+
+          .city-header {
+            height: 72px;
+          }
+
+          .city-logo-symbol {
+            width: 35px;
+            height: 35px;
+            font-size: 21px;
+          }
+
+          .city-logo-name {
+            font-size: 16px;
+          }
+
+          .city-main {
+            padding: 55px 20px;
+          }
+
+          .city-emblem {
+            width: 92px;
+            height: 92px;
+            margin-top: 35px;
+          }
+
+          .city-emblem > span {
+            font-size: 64px;
+          }
+
+          .city-content h1 {
+            font-size: clamp(34px, 9vw, 48px);
+            letter-spacing: -2px;
+          }
+
+          .city-description {
+            font-size: 13px;
+          }
+
+          .city-actions {
+            flex-direction: column;
+            align-items: stretch;
+          }
+
+          .city-footer {
+            min-height: 60px;
+            font-size: 8px;
+            letter-spacing: 0.6px;
+          }
+
+          .city-footer-slogan {
+            display: none;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .city-content {
+            animation: none;
+          }
+
+          .city-button,
+          .city-theme-toggle {
+            transition: none;
+          }
+        }
+      `}</style>
     </main>
   );
 }

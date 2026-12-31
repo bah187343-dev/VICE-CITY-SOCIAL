@@ -1,4 +1,4 @@
-
+﻿
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -77,7 +77,8 @@ export default async function StoreItemPage({ params }: PageProps) {
       items={[]}
       inventory={inventoryResult.data ?? []}
       equipped={equippedResult.data ?? []}
-      detailItem={itemResult.data ?? null}
+      detailItem={itemResult.data ?? undefined}
     />
   );
 }
+

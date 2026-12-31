@@ -1,0 +1,15 @@
+{
+  "id": "theme_white_gold",
+  "name": "White and Gold Luxury",
+  "rarity": "epic",
+  "background": "#F8F5EE",
+  "panel": "#FFFFFF",
+  "primaryAccent": "#8A6521",
+  "secondaryAccent": "#D8AD55",
+  "text": "#161A22",
+  "files": {
+    "background": "themes/white-gold/theme_white_gold_background.webp",
+    "ornament": "themes/white-gold/theme_white_gold_ornament.png",
+    "preview": "themes/white-gold/theme_white_gold_preview.webp"
+  }
+}

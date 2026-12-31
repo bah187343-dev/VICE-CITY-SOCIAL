@@ -1,0 +1,15 @@
+{
+  "id": "theme_arctic_blue",
+  "name": "Arctic Blue",
+  "rarity": "uncommon",
+  "background": "#E9F5FC",
+  "panel": "#FFFFFF",
+  "primaryAccent": "#0668D6",
+  "secondaryAccent": "#0E8FCB",
+  "text": "#0A2038",
+  "files": {
+    "background": "themes/arctic-blue/theme_arctic_blue_background.webp",
+    "ornament": "themes/arctic-blue/theme_arctic_blue_ornament.png",
+    "preview": "themes/arctic-blue/theme_arctic_blue_preview.webp"
+  }
+}

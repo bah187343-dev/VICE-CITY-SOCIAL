@@ -1,0 +1,15 @@
+{
+  "id": "theme_electric_neon",
+  "name": "Electric Neon",
+  "rarity": "epic",
+  "background": "#07041A",
+  "panel": "#150D38",
+  "primaryAccent": "#20B8FF",
+  "secondaryAccent": "#FF3FD0",
+  "text": "#F5F3FF",
+  "files": {
+    "background": "themes/electric-neon/theme_electric_neon_background.webp",
+    "ornament": "themes/electric-neon/theme_electric_neon_ornament.png",
+    "preview": "themes/electric-neon/theme_electric_neon_preview.webp"
+  }
+}

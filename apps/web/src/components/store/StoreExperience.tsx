@@ -1,5 +1,4 @@
-﻿
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -7,10 +6,12 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/components/providers/LanguageProvider";
 
+type ItemType = "cover" | "avatar_frame" | "badge" | "theme" | "effect";
+
 type Item = {
   id: string;
   slug: string;
-  item_type: "cover" | "avatar_frame" | "badge" | "theme" | "effect";
+  item_type: ItemType;
   name: string;
   description: string | null;
   asset_url: string | null;
@@ -21,106 +22,151 @@ type Item = {
   metadata: Record<string, unknown> | null;
 };
 
-type Inventory = { id: string; item_id: string };
-type Equipped = { slot: string; inventory_id: string };
+type Inventory = {
+  id: string;
+  item_id: string;
+};
+
+type Equipped = {
+  slot: string;
+  inventory_id: string;
+};
 
 type Props = {
   items: Item[];
   inventory: Inventory[];
   equipped: Equipped[];
-  detailItem?: Item | null;
+  detailItem?: Item;
 };
 
 const translations = {
   ru: {
     title: "CITY STORE",
-    subtitle: "Создай пространство, которое отражает тебя.",
-    description: "Описание",
-    all: "Все",
+    subtitle: "Твоя индивидуальность. Твои правила.",
+    description: "Официальный магазин цифровых предметов VICE CITY.",
+    all: "Все предметы",
     cover: "Обложки",
     avatar_frame: "Рамки аватара",
     badge: "Значки",
     theme: "Темы",
     effect: "Эффекты",
-    owned: "Приобретено",
+    owned: "Моя коллекция",
     equip: "Использовать",
     equipped: "Установлено",
-    buy: "Купить",
+    buy: "Приобрести",
     free: "Бесплатно",
-    featured: "Рекомендуем",
+    featured: "Избранное",
     coins: "V-Coins",
     back: "Назад в магазин",
-    empty: "В этой категории пока нет товаров.",
-    success: "Покупка успешно завершена.",
-    equipSuccess: "Предмет успешно установлен.",
+    empty: "Здесь пока нет предметов.",
+    success: "Покупка успешно завершена!",
+    equipSuccess: "Предмет успешно установлен!",
     error: "Не удалось выполнить операцию.",
     loading: "Обработка...",
-    unavailable: "Товар недоступен",
-    default: "Бесплатная обложка, доступная каждому участнику CITY.",
-    secure: "Защищённые покупки. Списываются только доступные V-Coins.",
-    search: "Поиск товаров...",
-    results: "товаров",
-    allItems: "Все товары",
-    ownedOnly: "Мои покупки",
-    noResults: "Ничего не найдено.",
+    unavailable: "Недоступно",
+    default: "Базовый предмет",
+    secure: "Безопасные покупки через CITY Wallet",
+    search: "Поиск предметов...",
+    results: "Найдено предметов",
+    allItems: "Каталог CITY",
+    ownedOnly: "Только мои предметы",
+    noResults: "Ничего не найдено",
     view: "Подробнее",
-    new: "NEW",
+    new: "CITY COLLECTION",
     price: "Стоимость",
-    included: "Бесплатно для всех участников CITY",
-    yourItem: "Ваш предмет",
+    included: "Включено в каталог",
+    yourItem: "Уже в коллекции",
     goProfile: "Настроить профиль",
-    available: "Доступно в CITY STORE"
+    available: "В наличии",
+    collection: "Цифровая коллекция",
+    premium: "Премиальная подборка",
+    explore: "Исследовать каталог",
+    categories: "Категории",
+    catalog: "Каталог",
+    ownedCount: "В коллекции",
+    storeNote: "Цифровые предметы для твоего профиля",
+    noDescription: "Описание этого предмета пока не добавлено.",
+    themeDark: "Тёмная тема",
+    themeLight: "Светлая тема",
+    appearance: "Внешний вид",
+    defaultCover: "Базовая обложка",
+    itemDetails: "Информация о предмете",
+    secureNote: "Покупка обрабатывается через защищённую систему CITY.",
+    type: "Категория",
+    status: "Статус",
+    ownedStatus: "Приобретено",
+    notOwned: "Не приобретено",
+    footer: "VICE CITY · DIGITAL CULTURE",
   },
   fr: {
     title: "CITY STORE",
-    subtitle: "Crée un espace qui te ressemble.",
-    description: "Détails",
-    all: "Tout",
+    subtitle: "Ton identité. Tes règles.",
+    description: "La boutique officielle des objets numériques VICE CITY.",
+    all: "Tous les articles",
     cover: "Couvertures",
     avatar_frame: "Cadres d’avatar",
     badge: "Badges",
     theme: "Thèmes",
     effect: "Effets",
-    owned: "Acquis",
+    owned: "Ma collection",
     equip: "Équiper",
     equipped: "Équipé",
     buy: "Acheter",
     free: "Gratuit",
-    featured: "À découvrir",
+    featured: "À la une",
     coins: "V-Coins",
     back: "Retour à la boutique",
-    empty: "Aucun article dans cette catégorie pour le moment.",
-    success: "Achat effectué avec succès.",
-    equipSuccess: "Article équipé avec succès.",
-    error: "Impossible de réaliser cette opération.",
+    empty: "Aucun article disponible pour le moment.",
+    success: "Achat effectué avec succès !",
+    equipSuccess: "Article équipé avec succès !",
+    error: "Impossible d’effectuer cette opération.",
     loading: "Traitement...",
-    unavailable: "Article indisponible",
-    default: "Couverture gratuite disponible pour chaque membre de CITY.",
-    secure: "Achats sécurisés. Seuls les V-Coins disponibles sont débités.",
+    unavailable: "Indisponible",
+    default: "Article de base",
+    secure: "Achats sécurisés via CITY Wallet",
     search: "Rechercher un article...",
-    results: "articles",
-    allItems: "Tous les articles",
-    ownedOnly: "Mes acquisitions",
-    noResults: "Aucun résultat trouvé.",
+    results: "Articles trouvés",
+    allItems: "Catalogue CITY",
+    ownedOnly: "Uniquement ma collection",
+    noResults: "Aucun résultat",
     view: "Voir les détails",
-    new: "NEW",
+    new: "CITY COLLECTION",
     price: "Prix",
-    included: "Gratuit pour tous les membres CITY",
-    yourItem: "Ton article",
+    included: "Inclus dans le catalogue",
+    yourItem: "Déjà dans ta collection",
     goProfile: "Personnaliser mon profil",
-    available: "Disponible dans CITY STORE"
+    available: "Disponible",
+    collection: "Collection numérique",
+    premium: "Sélection premium",
+    explore: "Explorer le catalogue",
+    categories: "Catégories",
+    catalog: "Catalogue",
+    ownedCount: "Dans ma collection",
+    storeNote: "Des objets numériques pour ton profil",
+    noDescription: "Aucune description disponible pour cet article.",
+    themeDark: "Thème sombre",
+    themeLight: "Thème clair",
+    appearance: "Apparence",
+    defaultCover: "Couverture de base",
+    itemDetails: "Informations sur l’article",
+    secureNote: "L’achat est traité par le système sécurisé CITY.",
+    type: "Catégorie",
+    status: "Statut",
+    ownedStatus: "Acquis",
+    notOwned: "Non acquis",
+    footer: "VICE CITY · DIGITAL CULTURE",
   },
   en: {
     title: "CITY STORE",
-    subtitle: "Build a space that feels like yours.",
-    description: "Details",
-    all: "All",
+    subtitle: "Your identity. Your rules.",
+    description: "The official VICE CITY digital goods store.",
+    all: "All items",
     cover: "Covers",
     avatar_frame: "Avatar frames",
     badge: "Badges",
     theme: "Themes",
     effect: "Effects",
-    owned: "Owned",
+    owned: "My collection",
     equip: "Equip",
     equipped: "Equipped",
     buy: "Purchase",
@@ -128,38 +174,57 @@ const translations = {
     featured: "Featured",
     coins: "V-Coins",
     back: "Back to store",
-    empty: "No items in this category yet.",
-    success: "Purchase completed successfully.",
-    equipSuccess: "Item equipped successfully.",
+    empty: "No items available yet.",
+    success: "Purchase completed successfully!",
+    equipSuccess: "Item equipped successfully!",
     error: "The operation could not be completed.",
     loading: "Processing...",
-    unavailable: "Item unavailable",
-    default: "Free cover available to every CITY member.",
-    secure: "Secure purchases. Only available V-Coins are charged.",
+    unavailable: "Unavailable",
+    default: "Default item",
+    secure: "Secure purchases through CITY Wallet",
     search: "Search items...",
-    results: "items",
-    allItems: "All items",
-    ownedOnly: "My collection",
-    noResults: "No results found.",
+    results: "Items found",
+    allItems: "CITY Catalog",
+    ownedOnly: "My collection only",
+    noResults: "No results found",
     view: "View details",
-    new: "NEW",
+    new: "CITY COLLECTION",
     price: "Price",
-    included: "Free for all CITY members",
-    yourItem: "Your item",
+    included: "Included in the catalog",
+    yourItem: "Already in your collection",
     goProfile: "Customize profile",
-    available: "Available in CITY STORE"
+    available: "Available",
+    collection: "Digital collection",
+    premium: "Premium selection",
+    explore: "Explore the catalog",
+    categories: "Categories",
+    catalog: "Catalog",
+    ownedCount: "In your collection",
+    storeNote: "Digital items for your profile",
+    noDescription: "No description has been added for this item yet.",
+    themeDark: "Dark theme",
+    themeLight: "Light theme",
+    appearance: "Appearance",
+    defaultCover: "Default cover",
+    itemDetails: "Item information",
+    secureNote: "Purchases are processed through the secure CITY system.",
+    type: "Category",
+    status: "Status",
+    ownedStatus: "Owned",
+    notOwned: "Not owned",
+    footer: "VICE CITY · DIGITAL CULTURE",
   },
   es: {
     title: "CITY STORE",
-    subtitle: "Crea un espacio que te represente.",
-    description: "Detalles",
-    all: "Todo",
+    subtitle: "Tu identidad. Tus reglas.",
+    description: "La tienda oficial de artículos digitales VICE CITY.",
+    all: "Todos los artículos",
     cover: "Portadas",
     avatar_frame: "Marcos de avatar",
     badge: "Insignias",
     theme: "Temas",
     effect: "Efectos",
-    owned: "Adquirido",
+    owned: "Mi colección",
     equip: "Equipar",
     equipped: "Equipado",
     buy: "Comprar",
@@ -167,56 +232,84 @@ const translations = {
     featured: "Destacado",
     coins: "V-Coins",
     back: "Volver a la tienda",
-    empty: "Todavía no hay artículos en esta categoría.",
-    success: "Compra realizada correctamente.",
-    equipSuccess: "Artículo equipado correctamente.",
+    empty: "Todavía no hay artículos disponibles.",
+    success: "¡Compra realizada correctamente!",
+    equipSuccess: "¡Artículo equipado correctamente!",
     error: "No se pudo completar la operación.",
     loading: "Procesando...",
-    unavailable: "Artículo no disponible",
-    default: "Portada gratuita disponible para todos los miembros de CITY.",
-    secure: "Compras seguras. Solo se descuentan los V-Coins disponibles.",
+    unavailable: "No disponible",
+    default: "Artículo básico",
+    secure: "Compras seguras mediante CITY Wallet",
     search: "Buscar artículos...",
-    results: "artículos",
-    allItems: "Todos los artículos",
-    ownedOnly: "Mis compras",
-    noResults: "No se encontraron resultados.",
+    results: "Artículos encontrados",
+    allItems: "Catálogo CITY",
+    ownedOnly: "Solo mi colección",
+    noResults: "No se encontraron resultados",
     view: "Ver detalles",
-    new: "NEW",
+    new: "CITY COLLECTION",
     price: "Precio",
-    included: "Gratis para todos los miembros CITY",
-    yourItem: "Tu artículo",
+    included: "Incluido en el catálogo",
+    yourItem: "Ya está en tu colección",
     goProfile: "Personalizar perfil",
-    available: "Disponible en CITY STORE"
-  }
-};
+    available: "Disponible",
+    collection: "Colección digital",
+    premium: "Selección premium",
+    explore: "Explorar el catálogo",
+    categories: "Categorías",
+    catalog: "Catálogo",
+    ownedCount: "En tu colección",
+    storeNote: "Artículos digitales para tu perfil",
+    noDescription: "Todavía no hay una descripción para este artículo.",
+    themeDark: "Tema oscuro",
+    themeLight: "Tema claro",
+    appearance: "Apariencia",
+    defaultCover: "Portada básica",
+    itemDetails: "Información del artículo",
+    secureNote: "La compra se procesa mediante el sistema seguro CITY.",
+    type: "Categoría",
+    status: "Estado",
+    ownedStatus: "Adquirido",
+    notOwned: "No adquirido",
+    footer: "VICE CITY · DIGITAL CULTURE",
+  },
+} as const;
 
 type Locale = keyof typeof translations;
-type Category = "all" | Item["item_type"];
+type Category = "all" | ItemType;
+type StoreTheme = "dark" | "light";
 
-const categories: Category[] = [
+const categoryOrder: Category[] = [
   "all",
   "cover",
   "avatar_frame",
   "badge",
   "theme",
-  "effect"
+  "effect",
 ];
 
 const formatCoins = (value: number) =>
   new Intl.NumberFormat("ru-RU").format(value);
 
+const categoryIcon: Record<Category, string> = {
+  all: "✦",
+  cover: "▰",
+  avatar_frame: "◇",
+  badge: "✧",
+  theme: "◐",
+  effect: "✺",
+};
+
 export function StoreExperience({
   items,
   inventory,
   equipped,
-  detailItem
+  detailItem,
 }: Props) {
-  const { locale } = useLanguage();
-  const t = translations[
-    (locale in translations ? locale : "ru") as Locale
-  ];
-
   const router = useRouter();
+  const { locale } = useLanguage();
+
+  const language = (locale in translations ? locale : "ru") as Locale;
+  const t = translations[language];
 
   const [category, setCategory] = useState<Category>("all");
   const [search, setSearch] = useState("");
@@ -224,6 +317,7 @@ export function StoreExperience({
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState("");
   const [messageType, setMessageType] = useState<"success" | "error">("success");
+  const [theme, setTheme] = useState<StoreTheme>("dark");
 
   const owned = useMemo(
     () => new Map(inventory.map((entry) => [entry.item_id, entry])),
@@ -238,33 +332,31 @@ export function StoreExperience({
         (item) => item.id === entry.inventory_id
       );
 
-      if (inventoryItem) {
-        result[entry.slot] = inventoryItem.item_id;
-      }
+      if (inventoryItem) result[entry.slot] = inventoryItem.item_id;
     }
 
     return result;
   }, [equipped, inventory]);
 
   const visibleItems = useMemo(() => {
+    const query = search.trim().toLocaleLowerCase();
+
     return items
       .filter((item) => {
         const matchesCategory =
           category === "all" || item.item_type === category;
 
         const matchesSearch =
-          item.name.toLowerCase().includes(search.toLowerCase()) ||
-          (item.description || "").toLowerCase().includes(search.toLowerCase());
+          !query ||
+          item.name.toLocaleLowerCase().includes(query) ||
+          (item.description || "").toLocaleLowerCase().includes(query);
 
         const matchesOwned = !ownedOnly || owned.has(item.id);
 
         return matchesCategory && matchesSearch && matchesOwned;
       })
       .sort((a, b) => {
-        if (a.is_featured !== b.is_featured) {
-          return a.is_featured ? -1 : 1;
-        }
-
+        if (a.is_featured !== b.is_featured) return a.is_featured ? -1 : 1;
         return a.price_vcoins - b.price_vcoins;
       });
   }, [items, category, search, ownedOnly, owned]);
@@ -286,8 +378,8 @@ export function StoreExperience({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           itemId: item.id,
-          idempotencyKey: crypto.randomUUID()
-        })
+          idempotencyKey: crypto.randomUUID(),
+        }),
       });
 
       const result = await response.json().catch(() => ({}));
@@ -299,10 +391,7 @@ export function StoreExperience({
       notify(t.success, "success");
       router.refresh();
     } catch (error) {
-      notify(
-        error instanceof Error ? error.message : t.error,
-        "error"
-      );
+      notify(error instanceof Error ? error.message : t.error, "error");
     } finally {
       setBusy(null);
     }
@@ -321,7 +410,7 @@ export function StoreExperience({
       const supabase = createClient();
 
       const { error } = await supabase.rpc("equip_city_store_item", {
-        target_inventory_id: inventoryItem.id
+        target_inventory_id: inventoryItem.id,
       });
 
       if (error) throw error;
@@ -342,25 +431,22 @@ export function StoreExperience({
   function action(item: Item) {
     const inventoryItem = owned.get(item.id);
     const loading = busy === item.id;
+    const equippedNow = isEquipped(item);
+
+    const base =
+      "inline-flex min-h-11 w-full items-center justify-center rounded-xl px-4 py-3 text-sm font-bold transition duration-200 disabled:cursor-not-allowed disabled:opacity-50";
 
     if (loading) {
       return (
-        <button
-          disabled
-          className="flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white opacity-70"
-        >
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+        <button disabled className={`${base} bg-[#6f5360] text-white`}>
           {t.loading}
         </button>
       );
     }
 
-    if (inventoryItem && isEquipped(item)) {
+    if (inventoryItem && equippedNow) {
       return (
-        <button
-          disabled
-          className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-3 text-sm font-bold text-emerald-600"
-        >
+        <button disabled className={`${base} border border-[#b99a61]/40 bg-[#b99a61]/10 text-[#c8aa70]`}>
           ✓ {t.equipped}
         </button>
       );
@@ -370,7 +456,7 @@ export function StoreExperience({
       return (
         <button
           onClick={() => equip(item)}
-          className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-800 active:scale-[0.98]"
+          className={`${base} bg-[#8d304b] text-white hover:bg-[#a43b59]`}
         >
           {t.equip}
         </button>
@@ -380,406 +466,440 @@ export function StoreExperience({
     return (
       <button
         onClick={() => purchase(item)}
-        disabled={Boolean(busy)}
-        className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white transition hover:bg-blue-800 active:scale-[0.98] disabled:opacity-50"
+        className={`${base} bg-gradient-to-r from-[#b99a61] to-[#d8bd83] text-[#21151a] hover:brightness-110`}
       >
         {item.price_vcoins === 0
           ? t.free
-          : `${t.buy} · ${formatCoins(item.price_vcoins)} ◈`}
+          : `${t.buy} · ${formatCoins(item.price_vcoins)} ${t.coins}`}
       </button>
     );
   }
 
   function preview(item: Item, large = false) {
-    const image = item.preview_url || item.asset_url;
-
     const background =
       typeof item.metadata?.background === "string"
         ? item.metadata.background
-        : "linear-gradient(135deg,#0b1730,#1746a2,#07111f)";
+        : null;
+
+    const image = item.preview_url || item.asset_url;
 
     return (
       <div
-        className={`group relative flex items-center justify-center overflow-hidden rounded-2xl border border-white/10 ${
-          large ? "min-h-[320px]" : "h-52"
+        className={`group relative isolate flex items-center justify-center overflow-hidden ${
+          large ? "min-h-[280px] sm:min-h-[380px]" : "aspect-[4/3]"
         }`}
         style={{
-          backgroundImage: image
-            ? `url("${image.replace(/"/g, '\\"')}")`
-            : background,
-          backgroundSize: "cover",
-          backgroundPosition: "center"
+          background:
+            background ||
+            "radial-gradient(circle at 50% 20%, #713047 0%, #321923 42%, #110d12 100%)",
         }}
       >
-        {!image && (
-          <div className="text-center">
-            <div className="text-4xl font-black tracking-[0.35em] text-white">
+        {image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={image}
+            alt={item.name}
+            className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105"
+          />
+        ) : (
+          <div className="relative flex flex-col items-center gap-3 text-center">
+            <span className="text-5xl font-black tracking-[0.2em] text-[#d3b77b]/90">
               CITY
-            </div>
-            <div className="mt-2 text-[10px] font-semibold tracking-[0.4em] text-blue-200">
-              VICE CITY SOCIAL
-            </div>
+            </span>
+            <span className="text-[9px] font-semibold tracking-[0.45em] text-[#e5d7c0]/65">
+              DIGITAL COLLECTION
+            </span>
           </div>
         )}
 
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10 opacity-70 transition group-hover:opacity-100" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-white/[0.03]" />
 
         {item.is_featured && (
-          <span className="absolute left-3 top-3 rounded-full border border-white/30 bg-black/50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white backdrop-blur-md">
+          <span className="absolute left-3 top-3 rounded-full border border-[#d6b879]/40 bg-black/55 px-3 py-1 text-[9px] font-bold uppercase tracking-[0.18em] text-[#e2c98e] backdrop-blur">
             ✦ {t.featured}
           </span>
         )}
 
         {item.is_default && (
-          <span className="absolute right-3 top-3 rounded-full bg-emerald-500 px-3 py-1.5 text-[10px] font-bold text-white">
-            FREE
+          <span className="absolute right-3 top-3 rounded-full border border-white/20 bg-black/55 px-3 py-1 text-[9px] font-semibold text-white/85 backdrop-blur">
+            {t.default}
           </span>
         )}
 
         {owned.has(item.id) && (
-          <span className="absolute bottom-3 right-3 rounded-full border border-white/20 bg-black/60 px-3 py-1.5 text-xs font-bold text-white backdrop-blur-md">
-            ✓ {t.owned}
+          <span className="absolute bottom-3 left-3 rounded-full border border-[#d6b879]/40 bg-black/65 px-3 py-1 text-[10px] font-semibold text-[#e2c98e] backdrop-blur">
+            ✓ {t.yourItem}
           </span>
         )}
       </div>
     );
   }
 
-  function categoryLabel(type: Category) {
-    return t[type];
+  function categoryLabel(value: Category) {
+    return t[value];
   }
 
-  if (detailItem !== undefined) {
-    if (!detailItem) {
-      return (
-        <section className="mx-auto max-w-5xl px-5 py-16">
-          <div className="rounded-3xl border border-slate-200 bg-white p-10 text-center shadow-sm dark:border-white/10 dark:bg-slate-950">
-            <div className="text-4xl">◇</div>
-            <h1 className="mt-4 text-xl font-black text-slate-900 dark:text-white">
-              {t.unavailable}
-            </h1>
-            <Link
-              href="/store"
-              className="mt-6 inline-flex rounded-xl bg-blue-700 px-5 py-3 text-sm font-bold text-white"
-            >
-              ← {t.back}
-            </Link>
-          </div>
-        </section>
-      );
-    }
+  function categoryCount(value: Category) {
+    return value === "all"
+      ? items.length
+      : items.filter((item) => item.item_type === value).length;
+  }
 
+  const ownedCount = inventory.length;
+  const featuredCount = items.filter((item) => item.is_featured).length;
+
+  const shell =
+    theme === "dark"
+      ? "bg-[#100b10] text-[#f3ede5]"
+      : "bg-[#f5efe7] text-[#281a20]";
+
+  const panel =
+    theme === "dark"
+      ? "border-white/[0.08] bg-[#1a1118]"
+      : "border-[#7a3445]/15 bg-white";
+
+  const muted = theme === "dark" ? "text-[#b9aeb2]" : "text-[#76666a]";
+  const field =
+    theme === "dark"
+      ? "border-white/10 bg-black/25 text-white placeholder:text-white/35"
+      : "border-[#7a3445]/20 bg-white text-[#281a20] placeholder:text-[#76666a]";
+
+  if (detailItem !== undefined) {
     const item = detailItem;
 
     return (
-      <section className="mx-auto max-w-6xl space-y-7 px-4 py-6 sm:px-8 sm:py-10">
-        <Link
-          href="/store"
-          className="inline-flex items-center gap-2 text-sm font-semibold text-blue-600 transition hover:text-blue-800"
-        >
-          ← {t.back}
-        </Link>
+      <main className={`min-h-screen ${shell}`}>
+        <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
+          <div className="mb-7 flex flex-wrap items-center justify-between gap-3">
+            <Link
+              href="/store"
+              className={`text-sm font-semibold transition hover:text-[#c5a66c] ${muted}`}
+            >
+              ← {t.back}
+            </Link>
+            <button
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className={`rounded-full border px-4 py-2 text-xs font-semibold ${panel}`}
+            >
+              {t.appearance}: {theme === "dark" ? t.themeLight : t.themeDark}
+            </button>
+          </div>
 
-        <div className="grid gap-8 overflow-hidden rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-950 sm:p-7 md:grid-cols-2">
-          <div>{preview(item, true)}</div>
-
-          <div className="flex flex-col justify-center px-2 py-4 sm:px-5">
-            <span className="text-xs font-black uppercase tracking-[0.3em] text-blue-600">
-              VICE CITY / STORE
-            </span>
-
-            <div className="mt-4 flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700 dark:bg-blue-950 dark:text-blue-300">
-                {categoryLabel(item.item_type)}
-              </span>
-
-              {item.is_featured && (
-                <span className="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-bold text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                  ✦ {t.featured}
-                </span>
-              )}
+          {message && (
+            <div
+              role="status"
+              className={`mb-5 rounded-xl border px-4 py-3 text-sm ${
+                messageType === "success"
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                  : "border-red-500/30 bg-red-500/10 text-red-500"
+              }`}
+            >
+              {message}
             </div>
+          )}
 
-            <h1 className="mt-5 text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-4xl">
-              {item.name}
-            </h1>
-
-            <p className="mt-5 text-sm leading-7 text-slate-500 dark:text-slate-400">
-              {item.description || (item.is_default ? t.default : t.available)}
-            </p>
-
-            <div className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-5 dark:border-white/10 dark:bg-white/[0.03]">
-              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                {t.price}
+          <div className={`grid overflow-hidden rounded-3xl border lg:grid-cols-[1.15fr_0.85fr] ${panel}`}>
+            <div>{preview(item, true)}</div>
+            <div className="flex flex-col justify-center p-6 sm:p-9 lg:p-12">
+              <div className="mb-5 text-[10px] font-bold uppercase tracking-[0.3em] text-[#c5a66c]">
+                {t.itemDetails}
+              </div>
+              <div className="mb-3 text-3xl font-black tracking-tight sm:text-4xl">
+                {item.name}
+              </div>
+              <p className={`mb-8 text-sm leading-7 ${muted}`}>
+                {item.description || t.noDescription}
               </p>
 
-              <div className="mt-2 text-3xl font-black text-slate-950 dark:text-white">
-                {item.price_vcoins === 0
-                  ? "FREE"
-                  : `${formatCoins(item.price_vcoins)} ◈`}
+              <div className={`mb-6 space-y-4 rounded-2xl border p-5 ${panel}`}>
+                <div className="flex items-center justify-between gap-4 text-sm">
+                  <span className={muted}>{t.type}</span>
+                  <span className="font-semibold">{t[item.item_type]}</span>
+                </div>
+                <div className="flex items-center justify-between gap-4 text-sm">
+                  <span className={muted}>{t.status}</span>
+                  <span className="font-semibold">
+                    {owned.has(item.id) ? t.ownedStatus : t.notOwned}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-4 border-t border-current/10 pt-4">
+                  <span className={muted}>{t.price}</span>
+                  <span className="text-xl font-black text-[#c5a66c]">
+                    {item.price_vcoins === 0
+                      ? t.free
+                      : `${formatCoins(item.price_vcoins)} ${t.coins}`}
+                  </span>
+                </div>
               </div>
 
-              <p className="mt-2 text-xs text-slate-500">
-                {item.price_vcoins === 0 ? t.included : t.coins}
-              </p>
-            </div>
-
-            <div className="mt-7 flex flex-wrap items-center gap-3">
               {action(item)}
-              {owned.has(item.id) && (
-                <Link
-                  href="/profile/settings"
-                  className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-bold text-slate-700 transition hover:border-blue-400 dark:border-white/10 dark:text-white"
-                >
-                  {t.goProfile}
-                </Link>
-              )}
-            </div>
 
-            {message && (
-              <p
-                role="status"
-                className={`mt-5 rounded-xl p-4 text-sm font-medium ${
-                  messageType === "success"
-                    ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                    : "bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300"
-                }`}
+              <Link
+                href="/profile/settings"
+                className={`mt-4 text-center text-sm font-semibold ${muted} transition hover:text-[#c5a66c]`}
               >
-                {message}
+                {t.goProfile} →
+              </Link>
+              <p className={`mt-7 text-center text-xs leading-5 ${muted}`}>
+                {t.secureNote}
               </p>
-            )}
-
-            <p className="mt-6 text-xs leading-5 text-slate-400">
-              🔒 {t.secure}
-            </p>
+            </div>
           </div>
         </div>
-      </section>
+      </main>
     );
   }
 
   return (
-    <section className="mx-auto max-w-7xl space-y-7 px-4 py-6 sm:px-7 sm:py-9">
-      {/* HERO */}
-      <header className="relative isolate overflow-hidden rounded-[30px] bg-[#07152e] p-7 text-white shadow-xl shadow-blue-950/10 sm:p-10 lg:p-12">
-        <div className="absolute -right-20 -top-32 -z-10 h-96 w-96 rounded-full bg-blue-600/30 blur-3xl" />
-        <div className="absolute -bottom-40 left-1/3 -z-10 h-80 w-80 rounded-full bg-indigo-500/20 blur-3xl" />
-
-        <div className="relative max-w-2xl">
-          <div className="inline-flex items-center gap-2 rounded-full border border-blue-300/20 bg-blue-400/10 px-4 py-2 text-[10px] font-bold uppercase tracking-[0.25em] text-blue-200">
-            <span className="h-2 w-2 rounded-full bg-blue-400" />
-            VICE CITY / DIGITAL GOODS
-          </div>
-
-          <h1 className="mt-6 text-4xl font-black tracking-tight sm:text-6xl">
-            {t.title}
-            <span className="text-blue-400">.</span>
-          </h1>
-
-          <p className="mt-4 max-w-lg text-sm leading-7 text-blue-100/70 sm:text-base">
-            {t.subtitle}
-          </p>
-
-          <div className="mt-8 flex flex-wrap items-center gap-3 text-xs text-blue-200/80">
-            <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
-              ◈ {t.coins}
+    <main className={`min-h-screen ${shell}`}>
+      <div className="mx-auto max-w-7xl px-4 pb-14 pt-5 sm:px-6 lg:px-8">
+        <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+          <Link href="/store" className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#c5a66c]/40 bg-[#6e263e]/20 text-lg font-black text-[#c5a66c]">
+              C
             </span>
-            <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
-              ✦ {t.featured}
-            </span>
-            <span className="rounded-full border border-white/10 bg-white/5 px-4 py-2">
-              🔒 {t.secure}
-            </span>
-          </div>
-        </div>
-
-        <div className="pointer-events-none absolute bottom-7 right-8 hidden select-none text-8xl font-black tracking-tighter text-white/[0.04] lg:block">
-          CITY
-        </div>
-      </header>
-
-      {/* FILTERS */}
-      <div className="space-y-4">
-        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-          <div>
-            <h2 className="text-xl font-black text-slate-950 dark:text-white">
-              {t.allItems}
-            </h2>
-            <p className="mt-1 text-xs text-slate-500">
-              {visibleItems.length} {t.results}
-            </p>
-          </div>
-
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <label className="relative">
-              <span className="sr-only">{t.search}</span>
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400">
-                ⌕
+            <span>
+              <span className="block text-sm font-black tracking-[0.24em]">
+                VICE CITY
               </span>
-              <input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={t.search}
-                className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-white/10 dark:bg-slate-950 dark:text-white sm:w-64"
-              />
-            </label>
+              <span className={`block text-[9px] tracking-[0.3em] ${muted}`}>
+                OFFICIAL STORE
+              </span>
+            </span>
+          </Link>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`rounded-full border px-4 py-2 text-xs ${panel}`}>
+              ◈ {formatCoins(ownedCount)} · {t.ownedCount}
+            </span>
             <button
-              onClick={() => setOwnedOnly((value) => !value)}
-              aria-pressed={ownedOnly}
-              className={`rounded-xl border px-4 py-3 text-sm font-bold transition ${
-                ownedOnly
-                  ? "border-blue-700 bg-blue-700 text-white"
-                  : "border-slate-200 bg-white text-slate-600 hover:border-blue-400 dark:border-white/10 dark:bg-slate-950 dark:text-slate-300"
-              }`}
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              className={`rounded-full border px-4 py-2 text-xs font-semibold transition hover:border-[#c5a66c]/60 ${panel}`}
             >
-              ♧ {t.ownedOnly}
+              {theme === "dark" ? "☼" : "☾"}{" "}
+              {theme === "dark" ? t.themeLight : t.themeDark}
             </button>
           </div>
-        </div>
+        </header>
 
-        <nav
-          aria-label="Store categories"
-          className="flex gap-2 overflow-x-auto pb-2"
-        >
-          {categories.map((entry) => {
-            const count =
-              entry === "all"
-                ? items.length
-                : items.filter((item) => item.item_type === entry).length;
+        <section className="relative isolate mb-8 overflow-hidden rounded-[28px] border border-[#c5a66c]/20 bg-[#1b1018] px-6 py-10 sm:px-10 sm:py-14 lg:px-14">
+          <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_80%_20%,rgba(151,57,79,0.42),transparent_48%),radial-gradient(ellipse_at_10%_100%,rgba(184,148,91,0.14),transparent_45%)]" />
+          <div className="pointer-events-none absolute -right-20 -top-32 -z-10 h-96 w-96 rounded-full border border-[#d2b579]/10" />
+          <div className="pointer-events-none absolute -right-8 -top-20 -z-10 h-72 w-72 rounded-full border border-[#d2b579]/10" />
 
-            return (
-              <button
-                key={entry}
-                onClick={() => setCategory(entry)}
-                aria-pressed={category === entry}
-                className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-bold transition ${
-                  category === entry
-                    ? "bg-blue-700 text-white shadow-lg shadow-blue-700/20"
-                    : "border border-slate-200 bg-white text-slate-600 hover:border-blue-300 hover:text-blue-700 dark:border-white/10 dark:bg-slate-950 dark:text-slate-300"
-                }`}
-              >
-                {t[entry]}
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] ${
-                    category === entry
-                      ? "bg-white/20 text-white"
-                      : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-slate-400"
-                  }`}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </nav>
-      </div>
-
-      {/* NOTIFICATIONS */}
-      {message && (
-        <div
-          role="status"
-          className={`flex items-center gap-3 rounded-2xl border p-4 text-sm font-semibold ${
-            messageType === "success"
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-300"
-              : "border-red-200 bg-red-50 text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300"
-          }`}
-        >
-          <span>{messageType === "success" ? "✓" : "!"}</span>
-          {message}
-          <button
-            onClick={() => setMessage("")}
-            className="ml-auto text-lg opacity-60 hover:opacity-100"
-            aria-label="Close notification"
-          >
-            ×
-          </button>
-        </div>
-      )}
-
-      {/* PRODUCT GRID */}
-      {visibleItems.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-300 bg-white/50 px-5 py-20 text-center dark:border-white/10 dark:bg-white/[0.02]">
-          <div className="text-5xl text-slate-300">◇</div>
-          <h3 className="mt-5 text-lg font-black text-slate-800 dark:text-white">
-            {search || ownedOnly ? t.noResults : t.empty}
-          </h3>
-          <button
-            onClick={() => {
-              setSearch("");
-              setOwnedOnly(false);
-              setCategory("all");
-            }}
-            className="mt-5 text-sm font-bold text-blue-600 hover:text-blue-800"
-          >
-            {t.allItems}
-          </button>
-        </div>
-      ) : (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleItems.map((item) => (
-            <article
-              key={item.id}
-              className="group overflow-hidden rounded-3xl border border-slate-200 bg-white p-3 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl hover:shadow-blue-950/5 dark:border-white/10 dark:bg-slate-950 dark:hover:border-blue-500/40"
+          <div className="max-w-2xl">
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#c5a66c]/30 bg-black/20 px-4 py-2 text-[9px] font-bold tracking-[0.28em] text-[#d8bd83]">
+              ✦ {t.new}
+            </div>
+            <h1 className="text-4xl font-black tracking-tight text-[#f6eee5] sm:text-6xl">
+              CITY <span className="text-[#c5a66c]">STORE</span>
+            </h1>
+            <p className="mt-4 text-lg font-semibold text-[#f0dfd6] sm:text-xl">
+              {t.subtitle}
+            </p>
+            <p className="mt-3 max-w-xl text-sm leading-7 text-[#c5b5b6]">
+              {t.description}
+            </p>
+            <a
+              href="#city-catalog"
+              className="mt-7 inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-[#b99a61] to-[#ddc58e] px-6 py-3 text-xs font-black uppercase tracking-[0.14em] text-[#24171c] transition hover:brightness-110"
             >
-              <Link
-                href={`/store/${item.id}`}
-                aria-label={`${t.view}: ${item.name}`}
-                className="block"
-              >
-                {preview(item)}
-              </Link>
+              {t.explore} <span className="ml-3">↓</span>
+            </a>
+          </div>
 
-              <div className="p-3 pt-5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-600">
-                      {categoryLabel(item.item_type)}
-                    </p>
-                    <h3 className="mt-2 truncate text-lg font-black text-slate-950 dark:text-white">
-                      {item.name}
-                    </h3>
-                  </div>
-
-                  <div className="shrink-0 rounded-xl bg-slate-100 px-3 py-2 text-right dark:bg-white/[0.06]">
-                    <p className="text-xs font-black text-slate-900 dark:text-white">
-                      {item.price_vcoins === 0
-                        ? "FREE"
-                        : `${formatCoins(item.price_vcoins)} ◈`}
-                    </p>
-                    <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-wider text-slate-400">
-                      {item.price_vcoins === 0 ? t.free : t.coins}
-                    </p>
-                  </div>
-                </div>
-
-                {item.description && (
-                  <p className="mt-3 line-clamp-2 min-h-10 text-xs leading-5 text-slate-500 dark:text-slate-400">
-                    {item.description}
-                  </p>
-                )}
-
-                <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-white/[0.07]">
-                  <Link
-                    href={`/store/${item.id}`}
-                    className="text-xs font-bold text-blue-600 transition hover:text-blue-800"
-                  >
-                    {t.view} →
-                  </Link>
-
-                  {action(item)}
-                </div>
+          <div className="mt-9 grid max-w-xl grid-cols-3 gap-3 border-t border-white/10 pt-6 sm:mt-12">
+            <div>
+              <div className="text-2xl font-black text-[#d6b879]">
+                {items.length}
               </div>
-            </article>
-          ))}
-        </div>
-      )}
+              <div className="mt-1 text-[10px] uppercase tracking-wider text-[#bbaeb0]">
+                {t.allItems}
+              </div>
+            </div>
+            <div>
+              <div className="text-2xl font-black text-[#d6b879]">
+                {ownedCount}
+              </div>
+              <div className="mt-1 text-[10px] uppercase tracking-wider text-[#bbaeb0]">
+                {t.ownedCount}
+              </div>
+            </div>
+            <div>
+              <div className="text-2xl font-black text-[#d6b879]">
+                {featuredCount}
+              </div>
+              <div className="mt-1 text-[10px] uppercase tracking-wider text-[#bbaeb0]">
+                {t.featured}
+              </div>
+            </div>
+          </div>
+        </section>
 
-      <footer className="border-t border-slate-200 pt-6 text-center dark:border-white/10">
-        <p className="text-xs leading-6 text-slate-400">
-          VICE CITY SOCIAL · CITY STORE · {t.secure}
-        </p>
-      </footer>
-    </section>
+        {message && (
+          <div
+            role="status"
+            className={`mb-6 rounded-xl border px-4 py-3 text-sm ${
+              messageType === "success"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
+                : "border-red-500/30 bg-red-500/10 text-red-500"
+            }`}
+          >
+            {message}
+          </div>
+        )}
+
+        <section id="city-catalog">
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <div className="mb-2 text-[10px] font-bold uppercase tracking-[0.28em] text-[#b99a61]">
+                {t.collection}
+              </div>
+              <h2 className="text-2xl font-black sm:text-3xl">{t.catalog}</h2>
+              <p className={`mt-2 text-sm ${muted}`}>{t.storeNote}</p>
+            </div>
+            <div className={`text-xs ${muted}`}>
+              {visibleItems.length} / {items.length} · {t.results}
+            </div>
+          </div>
+
+          <div className={`mb-6 rounded-2xl border p-3 sm:p-4 ${panel}`}>
+            <div className="grid gap-3 md:grid-cols-[1fr_auto]">
+              <label className="relative block">
+                <span className="sr-only">{t.search}</span>
+                <span className={`pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 ${muted}`}>
+                  ⌕
+                </span>
+                <input
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder={t.search}
+                  className={`h-12 w-full rounded-xl border pl-11 pr-4 text-sm outline-none transition focus:border-[#b99a61] ${field}`}
+                />
+              </label>
+
+              <label className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-4 text-xs font-semibold ${field}`}>
+                <input
+                  type="checkbox"
+                  checked={ownedOnly}
+                  onChange={(event) => setOwnedOnly(event.target.checked)}
+                  className="h-4 w-4 accent-[#9b5364]"
+                />
+                {t.ownedOnly}
+              </label>
+            </div>
+
+            <div className="mt-4">
+              <div className={`mb-3 text-[10px] font-bold uppercase tracking-[0.2em] ${muted}`}>
+                {t.categories}
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {categoryOrder.map((value) => (
+                  <button
+                    key={value}
+                    onClick={() => setCategory(value)}
+                    className={`flex shrink-0 items-center gap-2 rounded-xl border px-4 py-3 text-xs font-bold transition ${
+                      category === value
+                        ? "border-[#b99a61] bg-[#7b3048] text-white shadow-lg shadow-[#7b3048]/15"
+                        : `${panel} ${muted} hover:border-[#b99a61]/50`
+                    }`}
+                  >
+                    <span>{categoryIcon[value]}</span>
+                    {categoryLabel(value)}
+                    <span className="rounded-full bg-black/10 px-2 py-0.5 text-[10px]">
+                      {categoryCount(value)}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {visibleItems.length === 0 ? (
+            <div className={`rounded-3xl border px-6 py-20 text-center ${panel}`}>
+              <div className="mb-4 text-4xl text-[#b99a61]">✧</div>
+              <h3 className="text-lg font-bold">{t.noResults}</h3>
+              <p className={`mt-2 text-sm ${muted}`}>{t.empty}</p>
+              {(search || ownedOnly || category !== "all") && (
+                <button
+                  onClick={() => {
+                    setSearch("");
+                    setOwnedOnly(false);
+                    setCategory("all");
+                  }}
+                  className="mt-5 text-sm font-bold text-[#bd9e68] hover:underline"
+                >
+                  {t.allItems}
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {visibleItems.map((item) => (
+                <article
+                  key={item.id}
+                  className={`group overflow-hidden rounded-2xl border transition duration-300 hover:-translate-y-1 hover:border-[#b99a61]/50 hover:shadow-xl hover:shadow-black/10 ${panel}`}
+                >
+                  {preview(item)}
+
+                  <div className="p-4">
+                    <div className="mb-2 flex items-start justify-between gap-3">
+                      <h3 className="min-h-10 text-base font-extrabold leading-5">
+                        {item.name}
+                      </h3>
+                      {item.is_featured && (
+                        <span className="shrink-0 text-sm text-[#c5a66c]">✦</span>
+                      )}
+                    </div>
+
+                    <p className={`mb-4 line-clamp-2 min-h-10 text-xs leading-5 ${muted}`}>
+                      {item.description || t.noDescription}
+                    </p>
+
+                    <div className="mb-4 flex items-center justify-between gap-2 border-t border-current/10 pt-3">
+                      <span className={`text-[10px] uppercase tracking-wider ${muted}`}>
+                        {t[item.item_type]}
+                      </span>
+                      <span className="text-sm font-black text-[#c5a66c]">
+                        {item.price_vcoins === 0
+                          ? t.free
+                          : `${formatCoins(item.price_vcoins)} ${t.coins}`}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-[0.8fr_1.2fr] gap-2">
+                      <Link
+                        href={`/store/${item.id}`}
+                        className={`inline-flex min-h-11 items-center justify-center rounded-xl border px-2 text-xs font-bold transition hover:border-[#b99a61]/60 ${field}`}
+                      >
+                        {t.view}
+                      </Link>
+                      {action(item)}
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <footer className={`mt-12 border-t border-current/10 pt-6 ${muted}`}>
+          <div className="flex flex-col items-center justify-between gap-4 text-center sm:flex-row sm:text-left">
+            <div>
+              <div className="text-xs font-black tracking-[0.25em] text-[#c5a66c]">
+                {t.footer}
+              </div>
+              <p className="mt-2 text-xs">{t.secure}</p>
+            </div>
+            <Link
+              href="/profile/settings"
+              className="text-xs font-bold transition hover:text-[#c5a66c]"
+            >
+              {t.goProfile} →
+            </Link>
+          </div>
+        </footer>
+      </div>
+    </main>
   );
 }

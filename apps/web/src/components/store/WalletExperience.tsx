@@ -1,4 +1,3 @@
-﻿```tsx
 "use client";
 
 import Link from "next/link";
@@ -24,12 +23,12 @@ const TELEGRAM_URL = "https://t.me/S07moh24";
 const STORE_URL = "/store";
 
 const packs = [
-  { rubles: 100, coins: 10000, label: "STARTER" },
-  { rubles: 300, coins: 30000, label: "POPULAR" },
-  { rubles: 500, coins: 50000, label: "PLUS" },
-  { rubles: 1000, coins: 100000, label: "PREMIUM" },
-  { rubles: 2000, coins: 200000, label: "ELITE" },
-  { rubles: 5000, coins: 500000, label: "ULTIMATE" },
+  { rubles: 100, coins: 2000, label: "STARTER" },
+  { rubles: 300, coins: 6000, label: "POPULAR" },
+  { rubles: 500, coins: 10000, label: "PLUS" },
+  { rubles: 1000, coins: 20000, label: "PREMIUM" },
+  { rubles: 2000, coins: 40000, label: "ELITE" },
+  { rubles: 5000, coins: 100000, label: "ULTIMATE" },
 ];
 
 const copy = {
@@ -386,4 +385,3 @@ export function WalletExperience({
     </main>
   );
 }
-```

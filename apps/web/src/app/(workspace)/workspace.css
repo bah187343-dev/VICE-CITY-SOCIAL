@@ -893,3 +893,54 @@
     box-sizing: border-box !important;
   }
 }
+
+
+/* VICE CITY — FORCE SCREEN CENTER */
+@media (max-width: 850px) {
+  .vc-mobile-nav {
+    position: fixed !important;
+    top: auto !important;
+    bottom: max(12px, env(safe-area-inset-bottom)) !important;
+
+    left: 50% !important;
+    right: auto !important;
+
+    width: min(420px, calc(100vw - 24px)) !important;
+    max-width: calc(100vw - 24px) !important;
+
+    margin: 0 !important;
+    padding: 0 !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+
+    transform: translateX(-50%) !important;
+    box-sizing: border-box !important;
+    pointer-events: none !important;
+  }
+
+  .vc-mobile-nav .vc-expandable-capsule {
+    position: relative !important;
+    left: auto !important;
+    right: auto !important;
+
+    width: max-content !important;
+    max-width: 100% !important;
+
+    margin-left: auto !important;
+    margin-right: auto !important;
+
+    transform: none !important;
+    box-sizing: border-box !important;
+    pointer-events: auto !important;
+  }
+
+  .vc-mobile-nav .vc-expandable-capsule--open {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+  }
+}

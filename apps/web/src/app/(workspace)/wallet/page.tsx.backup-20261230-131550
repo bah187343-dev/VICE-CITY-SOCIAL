@@ -1,6 +1,0 @@
-
-import { WorkspacePage } from "@/components/workspace/WorkspacePage";
-
-export default function WalletPage() {
-  return <WorkspacePage slug={["wallet"]} />;
-}

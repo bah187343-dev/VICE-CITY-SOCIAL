@@ -1,3 +1,5 @@
-export default function Page() {
-  return null;
+﻿import ComingSoonPage from "@/components/ComingSoonPage";
+
+export default function StoriesPage() {
+  return <ComingSoonPage title="Stories" description="Les stories arrivent prochainement sur VICE CITY." />;
 }

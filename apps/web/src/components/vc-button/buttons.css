@@ -1,0 +1,149 @@
+/* VICE CITY : coins en lame + ligne d’horizon lumineuse */
+:root {
+  --vc-night: #071426;
+  --vc-card: #102440;
+  --vc-blue: #3d8bff;
+  --vc-cyan: #2be4ff;
+  --vc-ink: #03101f;
+  --vc-text: #e8f4ff;
+  --vc-fab-offset: 20px; /* augmenter si un menu est en bas */
+}
+
+@layer components {
+  .vc-btn {
+    --bg: var(--vc-card);
+    --fg: var(--vc-text);
+    --bd: rgb(111 180 255 / .28);
+    --line: var(--vc-cyan);
+    --glow: rgb(43 228 255 / .25);
+    --h: 44px;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    max-width: 100%;
+    min-height: var(--h);
+    padding: 8px 22px;
+    border: 1px solid var(--bd);
+    border-radius: 16px 5px;
+    background: var(--bg);
+    color: var(--fg);
+    font-size: .95rem;
+    font-weight: 650;
+    line-height: 1.2;
+    font-family: inherit;
+    letter-spacing: .01em;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    box-shadow: 0 6px 16px rgb(0 0 0 / .32), inset 0 1px 0 rgb(255 255 255 / .12);
+    transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s, background-color .22s, border-color .22s, filter .22s;
+  }
+  /* ligne d’horizon */
+  .vc-btn::after {
+    content: "";
+    position: absolute;
+    inset: auto 22% 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--line), transparent);
+    transition: inset .3s ease;
+    pointer-events: none;
+  }
+  /* reflet */
+  .vc-btn::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / .22) 50%, transparent 65%);
+    transform: translateX(-110%);
+    pointer-events: none;
+  }
+
+  .vc-btn--primary { --bg: linear-gradient(115deg, var(--vc-blue), var(--vc-cyan)); --fg: var(--vc-ink); --bd: rgb(190 245 255 / .65); --line: #fff; --glow: rgb(43 228 255 / .45); }
+  .vc-btn--secondary { --bg: linear-gradient(160deg, #17335a, var(--vc-card)); }
+  .vc-btn--outline { --bg: transparent; --bd: var(--vc-blue); --fg: #a9dcff; box-shadow: 0 0 10px rgb(61 139 255 / .25), inset 0 0 10px rgb(61 139 255 / .14); }
+  .vc-btn--ghost { --bg: transparent; --bd: transparent; --line: transparent; --fg: #a8c3e0; box-shadow: none; }
+  .vc-btn--danger { --bg: linear-gradient(115deg, #a90f3a, #d62a53); --fg: #fff; --bd: #ff7b98; --line: #ffd0da; --glow: rgb(255 61 104 / .35); }
+  .vc-btn--success { --bg: linear-gradient(115deg, #17c787, #4ff0c4); --fg: #032117; --bd: #b5ffe6; --line: #fff; --glow: rgb(49 230 170 / .35); }
+  .vc-btn--premium {
+    --bg: linear-gradient(#0a1a35, #0a1a35) padding-box,
+          linear-gradient(90deg, #2f6bff, #2be4ff, #e6fdff, #2be4ff, #2f6bff) border-box;
+    --bd: transparent;
+    --fg: #f2fdff;
+    --glow: rgb(43 228 255 / .5);
+    border-width: 2px;
+    background-size: 100% 100%, 200% 100%;
+    animation: vc-aurora 5s linear infinite;
+  }
+  .vc-btn--premium .vc-btn__icon { color: var(--vc-cyan); filter: drop-shadow(0 0 6px var(--vc-cyan)); }
+
+  .vc-btn--sm { --h: 36px; padding-inline: 14px; font-size: .84rem; border-radius: 12px 4px; }
+  .vc-btn--lg { --h: 54px; padding-inline: 28px; font-size: 1.03rem; border-radius: 20px 6px; }
+  .vc-btn--icon { width: var(--h); height: var(--h); padding: 0; flex-shrink: 0; }
+  .vc-btn--full { display: flex; width: 100%; }
+
+  .vc-btn__content { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-width: 0; }
+  .vc-btn__content--hidden { opacity: 0; }
+  .vc-btn__icon { display: inline-flex; }
+  .vc-btn svg { width: 1.2em; height: 1.2em; flex-shrink: 0; }
+  .vc-btn--icon svg { width: 1.35em; height: 1.35em; }
+  .vc-btn__overlay { position: absolute; inset: 0; display: grid; place-items: center; }
+  .vc-btn__spinner { animation: vc-spin .8s linear infinite; }
+  .vc-btn__ripple {
+    position: absolute;
+    z-index: -1;
+    width: 24px;
+    height: 24px;
+    margin: -12px 0 0 -12px;
+    border-radius: 50%;
+    background: currentColor;
+    pointer-events: none;
+    animation: vc-ripple .6s ease-out forwards;
+  }
+
+  @media (hover: hover) {
+    .vc-btn:hover:not(:disabled, [aria-busy="true"]) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+      box-shadow: 0 10px 22px rgb(0 0 0 / .35), 0 0 22px var(--glow);
+    }
+    .vc-btn:hover:not(:disabled, [aria-busy="true"])::after { inset-inline: 4%; }
+    .vc-btn:hover:not(:disabled, [aria-busy="true"])::before { transform: translateX(110%); transition: transform .65s ease; }
+    .vc-btn--ghost:hover:not(:disabled, [aria-busy="true"]) { --bg: rgb(61 139 255 / .13); --line: var(--vc-cyan); --fg: #fff; box-shadow: none; }
+    .vc-btn--outline:hover:not(:disabled, [aria-busy="true"]) { --bg: rgb(61 139 255 / .16); --bd: var(--vc-cyan); }
+  }
+  .vc-btn:active:not(:disabled, [aria-busy="true"]) { transform: scale(.96); filter: brightness(.95); transition-duration: .08s; }
+  .vc-btn:focus-visible { outline: 3px solid #9af1ff; outline-offset: 3px; }
+  .vc-btn:disabled { opacity: .45; filter: saturate(.35); cursor: not-allowed; box-shadow: none; animation: none; }
+  .vc-btn[aria-busy="true"] { cursor: progress; }
+
+  .vc-btn.vc-fab {
+    position: fixed;
+    z-index: 50;
+    --h: 60px;
+    border-radius: 24px 8px;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--vc-fab-offset));
+  }
+  .vc-btn.vc-fab--bottom-right { right: calc(env(safe-area-inset-right, 0px) + 20px); }
+  .vc-btn.vc-fab--bottom-left { left: calc(env(safe-area-inset-left, 0px) + 20px); }
+
+  @media (pointer: coarse) { .vc-btn--sm { --h: 44px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .vc-btn, .vc-btn::before, .vc-btn::after { transition: none; }
+    .vc-btn:hover, .vc-btn:active { transform: none !important; }
+    .vc-btn::before { display: none; }
+    .vc-btn--premium { animation: none; }
+    .vc-btn__ripple { animation-duration: .01s; }
+    .vc-btn__spinner { animation-duration: 1.6s; }
+  }
+}
+
+@keyframes vc-spin { to { transform: rotate(360deg); } }
+@keyframes vc-ripple { from { opacity: .35; transform: scale(0); } to { opacity: 0; transform: scale(12); } }
+@keyframes vc-aurora { from { background-position: 0 0, 0 0; } to { background-position: 0 0, -200% 0; } }

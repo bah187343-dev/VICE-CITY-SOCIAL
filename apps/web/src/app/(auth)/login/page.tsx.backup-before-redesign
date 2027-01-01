@@ -1,0 +1,715 @@
+﻿
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowRight,
+  Eye,
+  EyeOff,
+  Mail,
+  LockKeyhole,
+  Sun,
+  Moon,
+  Globe2,
+  Loader2,
+  AlertCircle,
+  ShieldCheck
+} from "lucide-react";
+
+import BrandLogo from "@/components/BrandLogo";
+import { createClient } from "@/lib/supabase/client";
+
+type Language = "fr" | "ru";
+type Theme = "light" | "dark";
+
+const translations = {
+  fr: {
+    title: "Bienvenue sur VICE CITY",
+    subtitle: "Connectez-vous à votre compte.",
+    email: "Adresse e-mail",
+    emailPlaceholder: "vous@exemple.com",
+    password: "Mot de passe",
+    passwordPlaceholder: "Votre mot de passe",
+    forgot: "Mot de passe oublié ?",
+    submit: "Se connecter",
+    loading: "Connexion...",
+    noAccount: "Vous n'avez pas encore de compte ?",
+    register: "Créer un compte",
+    errorEmail: "Veuillez saisir une adresse e-mail valide.",
+    errorPassword: "Veuillez saisir votre mot de passe.",
+    errorLogin: "Adresse e-mail ou mot de passe incorrect.",
+    errorGeneric: "Une erreur est survenue. Veuillez réessayer.",
+    secure: "Connexion sécurisée",
+    footer: "VICE CITY",
+    language: "Langue"
+  },
+  ru: {
+    title: "Добро пожаловать в VICE CITY",
+    subtitle: "Войдите в свою учётную запись.",
+    email: "Электронная почта",
+    emailPlaceholder: "you@example.com",
+    password: "Пароль",
+    passwordPlaceholder: "Введите пароль",
+    forgot: "Забыли пароль?",
+    submit: "Войти",
+    loading: "Выполняется вход...",
+    noAccount: "Ещё нет аккаунта?",
+    register: "Создать аккаунт",
+    errorEmail: "Введите корректный адрес электронной почты.",
+    errorPassword: "Введите пароль.",
+    errorLogin: "Неверная почта или пароль.",
+    errorGeneric: "Произошла ошибка. Попробуйте ещё раз.",
+    secure: "Защищённое подключение",
+    footer: "VICE CITY",
+    language: "Язык"
+  }
+};
+
+export default function LoginPage() {
+  const router = useRouter();
+
+  const [language, setLanguage] = useState<Language>("fr");
+  const [theme, setTheme] = useState<Theme>("light");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const t = translations[language];
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError(t.errorEmail);
+      return;
+    }
+
+    if (!password) {
+      setError(t.errorPassword);
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const supabase = createClient();
+
+      const { error: loginError } =
+        await supabase.auth.signInWithPassword({
+          email: normalizedEmail,
+          password
+        });
+
+      if (loginError) {
+        setError(
+          loginError.message.toLowerCase().includes("invalid")
+            ? t.errorLogin
+            : loginError.message
+        );
+        return;
+      }
+
+      router.replace("/");
+      router.refresh();
+    } catch {
+      setError(t.errorGeneric);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className="login-page" data-theme={theme}>
+      <div className="background-glow" />
+
+      <section className="login-card">
+        <header className="topbar">
+          <Link href="/" className="brand">
+            <BrandLogo size={45} priority />
+            <span>VICE CITY</span>
+          </Link>
+
+          <div className="preferences">
+            <div className="language-switch">
+              <Globe2 size={15} />
+
+              <button
+                type="button"
+                className={language === "fr" ? "active" : ""}
+                onClick={() => setLanguage("fr")}
+                aria-label="Français"
+              >
+                FR
+              </button>
+
+              <span className="separator" />
+
+              <button
+                type="button"
+                className={language === "ru" ? "active" : ""}
+                onClick={() => setLanguage("ru")}
+                aria-label="Русский"
+              >
+                RU
+              </button>
+            </div>
+
+            <button
+              type="button"
+              className="theme-button"
+              onClick={() =>
+                setTheme(theme === "light" ? "dark" : "light")
+              }
+              aria-label="Changer le thème"
+            >
+              {theme === "light" ? (
+                <Moon size={18} />
+              ) : (
+                <Sun size={18} />
+              )}
+            </button>
+          </div>
+        </header>
+
+        <div className="form-content">
+          <div className="logo-center">
+            <BrandLogo size={82} priority />
+          </div>
+
+          <div className="heading">
+            <span className="eyebrow">VICE CITY</span>
+            <h1>{t.title}</h1>
+            <p>{t.subtitle}</p>
+          </div>
+
+          <form onSubmit={handleSubmit}>
+            <div className="field">
+              <label htmlFor="email">{t.email}</label>
+
+              <div className="input-wrapper">
+                <Mail size={19} />
+
+                <input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder={t.emailPlaceholder}
+                  autoComplete="email"
+                  required
+                />
+              </div>
+            </div>
+
+            <div className="field">
+              <div className="password-heading">
+                <label htmlFor="password">{t.password}</label>
+
+                <Link href="/forgot-password">
+                  {t.forgot}
+                </Link>
+              </div>
+
+              <div className="input-wrapper">
+                <LockKeyhole size={19} />
+
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder={t.passwordPlaceholder}
+                  autoComplete="current-password"
+                  required
+                />
+
+                <button
+                  type="button"
+                  className="visibility-button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  aria-label="Afficher ou masquer le mot de passe"
+                >
+                  {showPassword ? (
+                    <EyeOff size={19} />
+                  ) : (
+                    <Eye size={19} />
+                  )}
+                </button>
+              </div>
+            </div>
+
+            {error && (
+              <div className="error-message" role="alert">
+                <AlertCircle size={18} />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              className="submit-button"
+              disabled={loading}
+            >
+              <span>{loading ? t.loading : t.submit}</span>
+
+              {loading ? (
+                <Loader2 className="spinner" size={19} />
+              ) : (
+                <ArrowRight size={20} />
+              )}
+            </button>
+          </form>
+
+          <div className="security">
+            <ShieldCheck size={16} />
+            <span>{t.secure}</span>
+          </div>
+
+          <div className="register-link">
+            <span>{t.noAccount}</span>
+            <Link href="/register">
+              {t.register}
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+
+        <footer className="card-footer">
+          <span>{t.footer}</span>
+          <span>© {new Date().getFullYear()}</span>
+        </footer>
+      </section>
+
+      <style jsx>{`
+        .login-page {
+          --background: #f2f6fc;
+          --surface: #ffffff;
+          --text: #15263d;
+          --muted: #8290a4;
+          --border: #e1e9f3;
+          --input: #f7f9fc;
+          --blue: #176fc1;
+          --blue-dark: #105393;
+          --blue-soft: #eaf3fc;
+
+          min-height: 100vh;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          padding: 35px 20px;
+          position: relative;
+          overflow: hidden;
+          background: var(--background);
+          color: var(--text);
+          font-family: Arial, Helvetica, sans-serif;
+          transition: background .25s, color .25s;
+        }
+
+        .login-page[data-theme="dark"] {
+          --background: #081321;
+          --surface: #111f31;
+          --text: #f1f6fc;
+          --muted: #91a3b9;
+          --border: #263b52;
+          --input: #17283d;
+          --blue: #58adf4;
+          --blue-dark: #2585d3;
+          --blue-soft: #192f47;
+        }
+
+        .background-glow {
+          position: absolute;
+          width: 580px;
+          height: 580px;
+          top: -300px;
+          left: calc(50% - 290px);
+          border-radius: 50%;
+          background: #2388df;
+          filter: blur(160px);
+          opacity: .13;
+          pointer-events: none;
+        }
+
+        .login-card {
+          position: relative;
+          z-index: 1;
+          width: 100%;
+          max-width: 490px;
+          padding: 27px 38px 20px;
+          border: 1px solid var(--border);
+          border-radius: 22px;
+          background: var(--surface);
+          box-shadow: 0 25px 80px rgba(20, 66, 112, .11);
+          transition: background .25s, border-color .25s;
+        }
+
+        .topbar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 15px;
+        }
+
+        .brand {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          color: var(--text);
+          font-size: 13px;
+          font-weight: 900;
+          letter-spacing: 2px;
+          text-decoration: none;
+        }
+
+        .preferences {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+        }
+
+        .language-switch,
+        .theme-button {
+          height: 37px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border: 1px solid var(--border);
+          border-radius: 9px;
+          background: var(--input);
+          color: var(--muted);
+        }
+
+        .language-switch {
+          gap: 8px;
+          padding: 0 9px;
+        }
+
+        .language-switch button {
+          padding: 5px 2px;
+          border: 0;
+          background: transparent;
+          color: var(--muted);
+          font-size: 10px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+
+        .language-switch button.active {
+          color: var(--blue);
+        }
+
+        .separator {
+          width: 1px;
+          height: 13px;
+          background: var(--border);
+        }
+
+        .theme-button {
+          width: 37px;
+          cursor: pointer;
+          transition: .2s;
+        }
+
+        .theme-button:hover {
+          color: var(--blue);
+          border-color: var(--blue);
+        }
+
+        .form-content {
+          width: 100%;
+          max-width: 365px;
+          margin: 35px auto 28px;
+        }
+
+        .logo-center {
+          display: flex;
+          justify-content: center;
+          margin-bottom: 22px;
+        }
+
+        .heading {
+          margin-bottom: 30px;
+          text-align: center;
+        }
+
+        .eyebrow {
+          color: var(--blue);
+          font-size: 10px;
+          font-weight: 900;
+          letter-spacing: 3px;
+        }
+
+        .heading h1 {
+          margin: 12px 0 9px;
+          color: var(--text);
+          font-size: clamp(24px, 5vw, 31px);
+          font-weight: 850;
+          line-height: 1.2;
+          letter-spacing: -1px;
+        }
+
+        .heading p {
+          margin: 0;
+          color: var(--muted);
+          font-size: 13px;
+          line-height: 1.6;
+        }
+
+        form {
+          display: flex;
+          flex-direction: column;
+          gap: 21px;
+        }
+
+        .field {
+          display: flex;
+          flex-direction: column;
+          gap: 9px;
+        }
+
+        label {
+          color: var(--text);
+          font-size: 12px;
+          font-weight: 750;
+        }
+
+        .password-heading {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+        }
+
+        .password-heading a {
+          color: var(--blue);
+          font-size: 11px;
+          font-weight: 700;
+          text-decoration: none;
+        }
+
+        .password-heading a:hover {
+          text-decoration: underline;
+        }
+
+        .input-wrapper {
+          height: 53px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 0 14px;
+          border: 1px solid var(--border);
+          border-radius: 10px;
+          background: var(--input);
+          color: var(--muted);
+          transition: border-color .2s, box-shadow .2s;
+        }
+
+        .input-wrapper:focus-within {
+          border-color: var(--blue);
+          box-shadow: 0 0 0 3px rgba(36, 132, 210, .11);
+        }
+
+        .input-wrapper > svg {
+          flex-shrink: 0;
+          color: var(--blue);
+        }
+
+        .input-wrapper input {
+          width: 100%;
+          min-width: 0;
+          height: 100%;
+          border: 0;
+          outline: 0;
+          background: transparent;
+          color: var(--text);
+          font-family: inherit;
+          font-size: 13px;
+        }
+
+        .input-wrapper input::placeholder {
+          color: var(--muted);
+          opacity: .7;
+        }
+
+        .visibility-button {
+          display: grid;
+          place-items: center;
+          padding: 5px;
+          border: 0;
+          background: transparent;
+          color: var(--muted);
+          cursor: pointer;
+        }
+
+        .visibility-button:hover {
+          color: var(--blue);
+        }
+
+        .error-message {
+          display: flex;
+          align-items: flex-start;
+          gap: 9px;
+          padding: 12px;
+          border: 1px solid rgba(211, 66, 82, .2);
+          border-radius: 9px;
+          background: rgba(211, 66, 82, .07);
+          color: #d34b5b;
+          font-size: 12px;
+          line-height: 1.5;
+        }
+
+        .error-message svg {
+          flex-shrink: 0;
+        }
+
+        .submit-button {
+          min-height: 53px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          margin-top: 3px;
+          padding: 0 17px 0 20px;
+          border: 0;
+          border-radius: 10px;
+          background: linear-gradient(110deg, #155a9e, #167dc9);
+          color: white;
+          font-family: inherit;
+          font-size: 13px;
+          font-weight: 800;
+          cursor: pointer;
+          box-shadow: 0 8px 20px rgba(22, 111, 190, .2);
+          transition: transform .2s, box-shadow .2s, opacity .2s;
+        }
+
+        .submit-button:hover:not(:disabled) {
+          transform: translateY(-2px);
+          box-shadow: 0 12px 25px rgba(22, 111, 190, .3);
+        }
+
+        .submit-button:disabled {
+          opacity: .65;
+          cursor: not-allowed;
+        }
+
+        .spinner {
+          animation: spin 1s linear infinite;
+        }
+
+        .security {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          margin-top: 23px;
+          color: var(--muted);
+          font-size: 11px;
+        }
+
+        .security svg {
+          color: var(--blue);
+        }
+
+        .register-link {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          margin-top: 25px;
+          padding-top: 20px;
+          border-top: 1px solid var(--border);
+          color: var(--muted);
+          font-size: 11px;
+          text-align: center;
+        }
+
+        .register-link a {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          color: var(--blue);
+          font-weight: 800;
+          text-decoration: none;
+        }
+
+        .register-link a:hover {
+          text-decoration: underline;
+        }
+
+        .card-footer {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding-top: 15px;
+          border-top: 1px solid var(--border);
+          color: var(--muted);
+          font-size: 9px;
+          font-weight: 750;
+          letter-spacing: 1.5px;
+        }
+
+        .card-footer span:first-child {
+          color: var(--blue);
+        }
+
+        @keyframes spin {
+          to {
+            transform: rotate(360deg);
+          }
+        }
+
+        @media (max-width: 480px) {
+          .login-page {
+            padding: 12px;
+          }
+
+          .login-card {
+            padding: 20px 19px 16px;
+            border-radius: 16px;
+          }
+
+          .form-content {
+            margin-top: 32px;
+          }
+
+          .brand {
+            gap: 7px;
+            font-size: 11px;
+            letter-spacing: 1.5px;
+          }
+
+          .brand :global(img) {
+            width: 37px !important;
+            height: 37px !important;
+          }
+
+          .heading h1 {
+            font-size: 25px;
+          }
+
+          .language-switch {
+            gap: 6px;
+            padding: 0 7px;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          *,
+          *::before,
+          *::after {
+            animation-duration: .01ms !important;
+            transition-duration: .01ms !important;
+          }
+        }
+      `}</style>
+    </main>
+  );
+}

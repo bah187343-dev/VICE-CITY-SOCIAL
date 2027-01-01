@@ -1,230 +1,1982 @@
+
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { useLanguage } from "@/components/providers/LanguageProvider";
-import { LANGUAGE_OPTIONS, type Locale } from "@vice-city/shared/i18n";
+import { useEffect, useState, type ReactNode } from "react";
+import { useTheme } from "next-themes";
 
-type Theme = "dark" | "light";
+type Locale = "fr" | "ru";
+type Theme = "light" | "dark";
 
-const copy = {
-  ru: {
-    nav: ["Возможности", "CITY Store", "Как это работает"],
-    eyebrow: "ТВОЁ ЦИФРОВОЕ ПРОСТРАНСТВО",
-    title: "ТВОЙ МИР.\nТВОИ ПРАВИЛА.",
-    description: "Общайся, делись моментами, находи сообщества и открывай новые возможности в одном цифровом пространстве.",
-    join: "Создать аккаунт", login: "Войти", theme: "Сменить тему", language: "Язык",
-    previewLabel: "ТВОЯ CITY — ТВОЯ ИСТОРИЯ", previewTitle: "Всё, что важно, рядом.",
-    previewText: "Лента, общение и сообщества — в одном месте.",
-    featuresEyebrow: "ОДНО ПРОСТРАНСТВО — МНОГО ВОЗМОЖНОСТЕЙ",
-    featuresTitle: "CITY объединяет то, чем ты живёшь.",
-    featuresText: "Открывай знакомые и новые способы оставаться на связи.",
-    features: [
-      ["Лента и истории", "Делись моментами, следи за публикациями и оставайся в курсе."],
-      ["Сообщения", "Общайся в личных переписках и продолжай разговоры."],
-      ["Сообщества и события", "Находи людей по интересам и узнавай о событиях."],
-      ["Marketplace", "Открывай объявления и связывайся с их авторами напрямую."]
-    ],
-    storeEyebrow: "ТВОЙ СТИЛЬ — ТВОЙ ВЫБОР", storeTitle: "Персонализируй своё пространство.",
-    storeText: "В CITY Store тебя ждут цифровые элементы оформления профиля: обложки, рамки, темы и другие детали. Некоторые доступны бесплатно, другие — за V-Coins.",
-    storeCta: "Открыть CITY Store", storeNote: "Официальная коллекция цифровых предметов CITY",
-    stepsEyebrow: "НАЧАТЬ ПРОСТО", stepsTitle: "Три шага до CITY",
-    steps: [["Создай аккаунт", "Зарегистрируйся и настрой свой профиль."], ["Найди своё", "Подписывайся, общайся и открывай сообщества."], ["Будь собой", "Делись моментами и персонализируй пространство."]],
-    finalEyebrow: "ТВОЁ МЕСТО В CITY ЖДЁТ", finalTitle: "Твой следующий момент начинается здесь.",
-    finalText: "Создай аккаунт и открой своё цифровое пространство.", finalCta: "Присоединиться к CITY",
-    footerLine: "ТВОЙ ГОРОД. ТВОИ ПРАВИЛА.", contact: "Контакты", privacy: "Конфиденциальность", terms: "Условия использования"
-  },
+type IconName =
+  | "arrow" | "arrowUpRight" | "users" | "message" | "image"
+  | "store" | "shield" | "sparkles" | "globe" | "heart"
+  | "bookmark" | "play" | "check" | "moon" | "sun"
+  | "menu" | "close" | "search" | "plus" | "bell"
+  | "send" | "more" | "home" | "compass";
+
+const translations = {
   fr: {
-    nav: ["Fonctionnalités", "CITY Store", "Comment ça marche"],
-    eyebrow: "TON ESPACE NUMÉRIQUE",
-    title: "TON MONDE.\nTES RÈGLES.",
-    description: "Échange, partage tes moments, découvre des communautés et explore de nouvelles possibilités dans un seul espace numérique.",
-    join: "Créer un compte", login: "Se connecter", theme: "Changer de thème", language: "Langue",
-    previewLabel: "TON CITY — TON HISTOIRE", previewTitle: "Tout ce qui compte, au même endroit.",
-    previewText: "Fil, échanges et communautés réunis dans un seul espace.",
-    featuresEyebrow: "UN ESPACE — DE NOMBREUSES POSSIBILITÉS",
-    featuresTitle: "CITY rassemble ce qui fait ton quotidien.",
-    featuresText: "Découvre de nouvelles façons de rester connecté.",
-    features: [
-      ["Fil et stories", "Partage des moments, découvre les publications et reste informé."],
-      ["Messagerie", "Échange en privé et poursuis facilement tes conversations."],
-      ["Communautés et événements", "Rencontre des personnes qui partagent tes centres d’intérêt."],
-      ["Marketplace", "Découvre des annonces et contacte directement leurs auteurs."]
-    ],
-    storeEyebrow: "TON STYLE — TON CHOIX", storeTitle: "Personnalise ton espace.",
-    storeText: "CITY Store propose des éléments numériques pour ton profil : couvertures, cadres, thèmes et autres personnalisations. Certains sont gratuits, d’autres disponibles contre des V-Coins.",
-    storeCta: "Découvrir CITY Store", storeNote: "La collection officielle d’objets numériques CITY",
-    stepsEyebrow: "C’EST SIMPLE", stepsTitle: "CITY en trois étapes",
-    steps: [["Crée ton compte", "Inscris-toi et configure ton profil."], ["Trouve ton univers", "Abonne-toi, échange et découvre des communautés."], ["Exprime-toi", "Partage tes moments et personnalise ton espace."]],
-    finalEyebrow: "TA PLACE DANS CITY T’ATTEND", finalTitle: "Ton prochain moment commence ici.",
-    finalText: "Crée ton compte et découvre ton espace numérique.", finalCta: "Rejoindre CITY",
-    footerLine: "TA VILLE. TES RÈGLES.", contact: "Contact", privacy: "Confidentialité", terms: "Conditions d’utilisation"
+    nav: {
+      discover: "Découvrir", features: "Fonctionnalités",
+      about: "À propos", login: "Connexion",
+      register: "Créer un compte",
+    },
+    hero: {
+      eyebrow: "UN NOUVEL ESPACE SOCIAL",
+      title1: "Votre espace.",
+      title2: "Vos connexions.",
+      title3: "Votre univers.",
+      description:
+        "Partagez vos moments, découvrez de nouvelles communautés et échangez avec les personnes qui comptent. Bienvenue sur VICE CITY.",
+      primary: "Rejoindre VICE CITY",
+      secondary: "Découvrir la plateforme",
+      note: "Un espace pour partager, découvrir et se connecter.",
+    },
+    preview: {
+      label: "APERÇU DE LA PLATEFORME",
+      title: "Tout votre univers, au même endroit.",
+      feed: "Fil d'actualité", stories: "Stories",
+      message: "Messages", discover: "Découvrir",
+      post: "Créer une publication",
+      placeholder: "Quoi de neuf aujourd'hui ?",
+      following: "Abonnements", popular: "Populaires",
+      explore: "Explorer", community: "Communautés",
+      marketplace: "Marketplace", store: "CITY Store",
+      profile: "Profil", online: "Votre espace personnel",
+      welcome: "Bienvenue dans votre ville.",
+      content: "Un espace pensé pour vos échanges et vos découvertes.",
+      comments: "Voir les commentaires",
+      like: "J'aime", share: "Partager",
+    },
+    intro: {
+      eyebrow: "BIENVENUE CHEZ VOUS",
+      title: "Un réseau social qui vous ressemble.",
+      description:
+        "VICE CITY rassemble vos publications, vos conversations, vos communautés et vos découvertes dans une expérience simple et cohérente.",
+    },
+    features: {
+      social: {
+        title: "Partagez votre quotidien",
+        description:
+          "Publiez vos photos, vos vidéos et vos idées. Retrouvez les contenus des personnes que vous suivez dans un fil clair et agréable.",
+      },
+      messages: {
+        title: "Des conversations naturelles",
+        description:
+          "Discutez en privé, retrouvez vos échanges et contactez directement les vendeurs depuis les annonces qui vous intéressent.",
+      },
+      communities: {
+        title: "Rejoignez des communautés",
+        description:
+          "Rassemblez-vous autour de vos passions, échangez des idées et participez à des espaces organisés par leurs administrateurs.",
+      },
+      discovery: {
+        title: "Découvrez de nouveaux univers",
+        description:
+          "Explorez des publications, des créateurs, des événements et des contenus qui correspondent à vos centres d'intérêt.",
+      },
+      marketplace: {
+        title: "Un marketplace intégré",
+        description:
+          "Découvrez des produits et des événements proposés par les membres. Contactez directement les annonceurs.",
+      },
+      personalization: {
+        title: "Un espace à votre image",
+        description:
+          "Personnalisez votre profil, choisissez votre apparence et retrouvez vos éléments numériques dans CITY Store.",
+      },
+    },
+    community: {
+      eyebrow: "LA VIE EN COMMUNAUTÉ",
+      title: "Les bonnes connexions commencent ici.",
+      description:
+        "Créez des liens, partagez vos centres d'intérêt et participez à des communautés qui vous ressemblent.",
+      card1: "Des espaces autour de vos passions",
+      card2: "Des échanges organisés",
+      card3: "Des communautés vivantes",
+      action: "Découvrir les possibilités",
+    },
+    marketplace: {
+      eyebrow: "DÉCOUVRIR ET ÉCHANGER",
+      title: "Un espace pour les bonnes opportunités.",
+      description:
+        "Parcourez des annonces de produits et d'événements. Contactez les vendeurs directement dans votre messagerie.",
+      tag1: "Annonces de produits",
+      tag2: "Promotion d'événements",
+      tag3: "Contact direct",
+      action: "Explorer VICE CITY",
+    },
+    store: {
+      eyebrow: "VOTRE IDENTITÉ NUMÉRIQUE",
+      title: "Personnalisez votre univers.",
+      description:
+        "Découvrez CITY Store et ses éléments numériques : couvertures, cadres d'avatar, badges et personnalisations.",
+      action: "Découvrir CITY Store",
+    },
+    final: {
+      eyebrow: "VOTRE PLACE VOUS ATTEND",
+      title: "Entrez dans votre nouvel univers.",
+      description:
+        "Créez votre compte et commencez à partager, découvrir et échanger avec votre communauté.",
+      action: "Créer mon compte",
+      login: "J'ai déjà un compte",
+    },
+    footer: {
+      description:
+        "Un espace pour partager, découvrir et créer des connexions.",
+      platform: "Plateforme", discover: "Découvrir",
+      account: "Compte", home: "Accueil",
+      communities: "Communautés", marketplace: "Marketplace",
+      store: "CITY Store", login: "Connexion",
+      register: "Inscription", rights: "Tous droits réservés.",
+      privacy: "Confidentialité",
+      terms: "Conditions d'utilisation",
+    },
+    misc: {
+      light: "Thème clair", dark: "Thème sombre",
+      language: "Langue", openMenu: "Ouvrir le menu",
+      closeMenu: "Fermer le menu",
+    },
   },
-  en: {
-    nav: ["Features", "CITY Store", "How it works"],
-    eyebrow: "YOUR DIGITAL SPACE",
-    title: "YOUR WORLD.\nYOUR RULES.",
-    description: "Connect, share your moments, discover communities and explore new possibilities in one digital space.",
-    join: "Create an account", login: "Log in", theme: "Change theme", language: "Language",
-    previewLabel: "YOUR CITY — YOUR STORY", previewTitle: "Everything that matters, together.",
-    previewText: "Your feed, conversations and communities in one place.",
-    featuresEyebrow: "ONE SPACE — MANY POSSIBILITIES",
-    featuresTitle: "CITY brings your world together.",
-    featuresText: "Discover new ways to stay connected.",
-    features: [
-      ["Feed and stories", "Share moments, follow posts and stay up to date."],
-      ["Messaging", "Connect through private conversations."],
-      ["Communities and events", "Find people with shared interests and discover events."],
-      ["Marketplace", "Explore listings and contact their authors directly."]
-    ],
-    storeEyebrow: "YOUR STYLE — YOUR CHOICE", storeTitle: "Make your space your own.",
-    storeText: "CITY Store offers digital profile customizations: covers, frames, themes and more. Some items are free, while others are available for V-Coins.",
-    storeCta: "Explore CITY Store", storeNote: "The official CITY digital collection",
-    stepsEyebrow: "GET STARTED", stepsTitle: "Three steps into CITY",
-    steps: [["Create your account", "Sign up and set up your profile."], ["Find your people", "Connect, chat and discover communities."], ["Make it yours", "Share moments and personalize your space."]],
-    finalEyebrow: "YOUR PLACE IN CITY IS WAITING", finalTitle: "Your next moment starts here.",
-    finalText: "Create an account and discover your digital space.", finalCta: "Join CITY",
-    footerLine: "YOUR CITY. YOUR RULES.", contact: "Contact", privacy: "Privacy", terms: "Terms of use"
+
+  ru: {
+    nav: {
+      discover: "Обзор", features: "Возможности",
+      about: "О платформе", login: "Войти",
+      register: "Создать аккаунт",
+    },
+    hero: {
+      eyebrow: "НОВОЕ ПРОСТРАНСТВО ДЛЯ ОБЩЕНИЯ",
+      title1: "Твоё пространство.",
+      title2: "Твои связи.",
+      title3: "Твой мир.",
+      description:
+        "Делись моментами, открывай новые сообщества и общайся с теми, кто тебе важен. Добро пожаловать в VICE CITY.",
+      primary: "Присоединиться к VICE CITY",
+      secondary: "О платформе",
+      note: "Пространство для общения, открытий и новых знакомств.",
+    },
+    preview: {
+      label: "ОБЗОР ПЛАТФОРМЫ",
+      title: "Весь твой мир в одном месте.",
+      feed: "Лента", stories: "Истории",
+      message: "Сообщения", discover: "Обзор",
+      post: "Создать публикацию",
+      placeholder: "Что нового сегодня?",
+      following: "Подписки", popular: "Популярное",
+      explore: "Интересное", community: "Сообщества",
+      marketplace: "Маркетплейс", store: "CITY Store",
+      profile: "Профиль", online: "Твоё личное пространство",
+      welcome: "Добро пожаловать в свой город.",
+      content: "Пространство для общения и новых открытий.",
+      comments: "Комментарии",
+      like: "Нравится", share: "Поделиться",
+    },
+    intro: {
+      eyebrow: "ДОБРО ПОЖАЛОВАТЬ",
+      title: "Социальная сеть, которая отражает тебя.",
+      description:
+        "VICE CITY объединяет публикации, переписки, сообщества и открытия в одном простом и удобном пространстве.",
+    },
+    features: {
+      social: {
+        title: "Делись своей жизнью",
+        description:
+          "Публикуй фотографии, видео и идеи. Следи за обновлениями людей, на которых подписан.",
+      },
+      messages: {
+        title: "Удобное общение",
+        description:
+          "Общайся лично, возвращайся к перепискам и связывайся с продавцами прямо из объявлений.",
+      },
+      communities: {
+        title: "Присоединяйся к сообществам",
+        description:
+          "Объединяйся по интересам, обменивайся идеями и участвуй в пространствах с собственными правилами.",
+      },
+      discovery: {
+        title: "Открывай новые миры",
+        description:
+          "Исследуй публикации, авторов, события и контент по своим интересам.",
+      },
+      marketplace: {
+        title: "Маркетплейс внутри платформы",
+        description:
+          "Находи товары и мероприятия от участников. Связывайся с авторами объявлений напрямую.",
+      },
+      personalization: {
+        title: "Твоё личное пространство",
+        description:
+          "Настраивай профиль, выбирай оформление и находи цифровые элементы в CITY Store.",
+      },
+    },
+    community: {
+      eyebrow: "ЖИЗНЬ СООБЩЕСТВ",
+      title: "Новые знакомства начинаются здесь.",
+      description:
+        "Общайся, делись интересами и участвуй в сообществах, которые тебе близки.",
+      card1: "Пространства по интересам",
+      card2: "Организованное общение",
+      card3: "Активные сообщества",
+      action: "Узнать больше",
+    },
+    marketplace: {
+      eyebrow: "ОТКРЫВАЙ И ОБЩАЙСЯ",
+      title: "Пространство новых возможностей.",
+      description:
+        "Просматривай объявления о товарах и мероприятиях. Связывайся с продавцами напрямую через сообщения.",
+      tag1: "Товары",
+      tag2: "Продвижение мероприятий",
+      tag3: "Прямое общение",
+      action: "Открыть VICE CITY",
+    },
+    store: {
+      eyebrow: "ТВОЯ ЦИФРОВАЯ ИДЕНТИЧНОСТЬ",
+      title: "Создай свой собственный стиль.",
+      description:
+        "Открой CITY Store и найди цифровые элементы: обложки, рамки аватара, значки и оформление.",
+      action: "Открыть CITY Store",
+    },
+    final: {
+      eyebrow: "ТВОЁ МЕСТО ЖДЁТ ТЕБЯ",
+      title: "Открой для себя новый мир.",
+      description:
+        "Создай аккаунт и начни делиться, открывать новое и общаться со своим сообществом.",
+      action: "Создать аккаунт",
+      login: "У меня уже есть аккаунт",
+    },
+    footer: {
+      description:
+        "Пространство для общения, открытий и новых знакомств.",
+      platform: "Платформа", discover: "Обзор",
+      account: "Аккаунт", home: "Главная",
+      communities: "Сообщества", marketplace: "Маркетплейс",
+      store: "CITY Store", login: "Войти",
+      register: "Регистрация", rights: "Все права защищены.",
+      privacy: "Конфиденциальность",
+      terms: "Условия использования",
+    },
+    misc: {
+      light: "Светлая тема", dark: "Тёмная тема",
+      language: "Язык", openMenu: "Открыть меню",
+      closeMenu: "Закрыть меню",
+    },
   },
-  es: {
-    nav: ["Funciones", "CITY Store", "Cómo funciona"],
-    eyebrow: "TU ESPACIO DIGITAL",
-    title: "TU MUNDO.\nTUS REGLAS.",
-    description: "Conecta, comparte tus momentos, descubre comunidades y explora nuevas posibilidades en un solo espacio digital.",
-    join: "Crear una cuenta", login: "Iniciar sesión", theme: "Cambiar tema", language: "Idioma",
-    previewLabel: "TU CITY — TU HISTORIA", previewTitle: "Todo lo importante, en un solo lugar.",
-    previewText: "Publicaciones, conversaciones y comunidades en un mismo espacio.",
-    featuresEyebrow: "UN ESPACIO — MUCHAS POSIBILIDADES",
-    featuresTitle: "CITY reúne lo que forma parte de tu vida.",
-    featuresText: "Descubre nuevas formas de estar conectado.",
-    features: [
-      ["Feed e historias", "Comparte momentos, descubre publicaciones y mantente al día."],
-      ["Mensajes", "Conecta mediante conversaciones privadas."],
-      ["Comunidades y eventos", "Encuentra personas con intereses comunes y descubre eventos."],
-      ["Marketplace", "Explora anuncios y contacta directamente con sus autores."]
-    ],
-    storeEyebrow: "TU ESTILO — TU ELECCIÓN", storeTitle: "Personaliza tu espacio.",
-    storeText: "CITY Store ofrece elementos digitales para tu perfil: portadas, marcos, temas y otras personalizaciones. Algunos son gratuitos y otros se pueden obtener con V-Coins.",
-    storeCta: "Descubrir CITY Store", storeNote: "La colección digital oficial de CITY",
-    stepsEyebrow: "ES MUY FÁCIL", stepsTitle: "CITY en tres pasos",
-    steps: [["Crea tu cuenta", "Regístrate y configura tu perfil."], ["Encuentra tu comunidad", "Conecta, conversa y descubre comunidades."], ["Exprésate", "Comparte momentos y personaliza tu espacio."]],
-    finalEyebrow: "TU LUGAR EN CITY TE ESPERA", finalTitle: "Tu próximo momento empieza aquí.",
-    finalText: "Crea tu cuenta y descubre tu espacio digital.", finalCta: "Únete a CITY",
-    footerLine: "TU CIUDAD. TUS REGLAS.", contact: "Contacto", privacy: "Privacidad", terms: "Términos de uso"
-  }
-} satisfies Record<Locale, any>;
+} as const;
 
-const featureIcons = ["◈", "✉", "◎", "↗"];
-const storeItems = [
-  { icon: "▱", label: "Covers" },
-  { icon: "◇", label: "Frames" },
-  { icon: "◐", label: "Themes" },
-  { icon: "✧", label: "Badges" }
-];
+function Icon({
+  name,
+  size = 20,
+  strokeWidth = 1.8,
+}: {
+  name: IconName;
+  size?: number;
+  strokeWidth?: number;
+}) {
+  const paths: Record<IconName, ReactNode> = {
+    arrow: <path d="M5 12h14m-7-7 7 7-7 7" />,
+    arrowUpRight: <path d="M7 17 17 7M7 7h10v10" />,
+    users: <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2 21a7 7 0 0 1 14 0M16 5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 4 5" />
+    </>,
+    message: <path d="M21 11.5a8.4 8.4 0 0 1-9 8.3 9.5 9.5 0 0 1-4-.9L3 21l1.5-4.4A8 8 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z" />,
+    image: <>
+      <rect x="3" y="3" width="18" height="18" rx="3" />
+      <circle cx="8.5" cy="8.5" r="1.5" />
+      <path d="m21 15-5-5L5 21" />
+    </>,
+    store: <>
+      <path d="M3 9h18l-2-6H5L3 9Z" />
+      <path d="M4 9v11h16V9M9 20v-6h6v6" />
+    </>,
+    shield: <>
+      <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
+      <path d="m9 12 2 2 4-4" />
+    </>,
+    sparkles: <>
+      <path d="m12 3 2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3Z" />
+      <path d="m19 15 .9 2.1L22 18l-2.1.9L19 21l-.9-2.1L17 18l2.1-.9L19 15Z" />
+    </>,
+    globe: <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
+    </>,
+    heart: <path d="M20.8 8.7c0 5.1-8.8 11-8.8 11S3.2 13.8 3.2 8.7A4.7 4.7 0 0 1 12 6.1a4.7 4.7 0 0 1 8.8 2.6Z" />,
+    bookmark: <path d="M6 4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17l-6-4-6 4V4Z" />,
+    play: <path d="m9 6 10 6-10 6V6Z" />,
+    check: <path d="m5 12 4 4L19 6" />,
+    moon: <path d="M20.5 14A8.5 8.5 0 0 1 10 3.5 8.5 8.5 0 1 0 20.5 14Z" />,
+    sun: <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4m12.8-12.8 1.4-1.4" />
+    </>,
+    menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+    close: <path d="m6 6 12 12M18 6 6 18" />,
+    search: <>
+      <circle cx="10.8" cy="10.8" r="7.2" />
+      <path d="m16 16 5 5" />
+    </>,
+    plus: <path d="M12 5v14M5 12h14" />,
+    bell: <>
+      <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+      <path d="M10 21h4" />
+    </>,
+    send: <path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" />,
+    more: <path d="M5 12h.01M12 12h.01M19 12h.01" />,
+    home: <path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7" />,
+    compass: <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8 4.8-2.2Z" />
+    </>,
+  };
 
-export default function Home() {
-  const { locale, setLocale } = useLanguage();
-  const [theme, setTheme] = useState<Theme>("dark");
-  const [mounted, setMounted] = useState(false);
-  const t = copy[locale] ?? copy.ru;
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
+
+function Brand() {
+  return (
+    <Link href="/" className="vc-brand" aria-label="VICE CITY">
+      <span className="vc-brand-symbol">V</span>
+      <span className="vc-brand-name">VICE CITY</span>
+    </Link>
+  );
+}
+
+function SectionLabel({ children }: { children: ReactNode }) {
+  return <div className="vc-section-label"><span />{children}</div>;
+}
+
+export default function HomePage() {
+  const [locale, setLocale] = useState<Locale>("fr");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { theme: savedTheme, setTheme: applyTheme } = useTheme();
+
+  const theme: Theme = savedTheme === "dark" ? "dark" : "light";
+  const t = translations[locale];
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("city-theme");
-    const initial: Theme = saved === "light" ? "light" : "dark";
-    setTheme(initial);
-    document.documentElement.dataset.theme = initial;
-    setMounted(true);
-  }, []);
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   function toggleTheme() {
-    const next: Theme = theme === "dark" ? "light" : "dark";
-    setTheme(next);
-    document.documentElement.dataset.theme = next;
-    window.localStorage.setItem("city-theme", next);
+    applyTheme(theme === "light" ? "dark" : "light");
   }
 
   return (
-    <main className="city-site">
-      <div className="city-ambient" aria-hidden="true"><span /><span /><i /></div>
-      <header className="city-header">
-        <Link href="/" className="city-brand" aria-label="VICE CITY home">
-          <span className="city-brand-mark">V</span><span className="city-brand-name">VICE <b>CITY</b></span>
-        </Link>
-        <nav className="city-nav" aria-label="Main navigation">
-          <a href="#features">{t.nav[0]}</a><a href="#store">{t.nav[1]}</a><a href="#how">{t.nav[2]}</a>
-        </nav>
-        <div className="city-tools">
-          <label className="sr-only" htmlFor="city-locale">{t.language}</label>
-          <select id="city-locale" value={locale} onChange={(e) => setLocale(e.target.value as Locale)}>
-            {LANGUAGE_OPTIONS.map((item) => <option key={item.code} value={item.code}>{item.nativeName}</option>)}
-          </select>
-          <button className="city-theme" onClick={toggleTheme} type="button" aria-label={t.theme} aria-pressed={theme === "light"}>{mounted ? (theme === "dark" ? "☼" : "☾") : "◐"}</button>
-          <Link className="city-login" href="/login">{t.login}</Link>
-          <Link className="city-signup" href="/register">{t.join}<span aria-hidden="true">↗</span></Link>
+    <div className={`vc-home ${theme === "dark" ? "vc-dark" : "vc-light"}`}>
+      <style jsx global>{`
+        :root { color-scheme: light; }
+        html[data-theme="dark"] { color-scheme: dark; }
+
+        .vc-home {
+          --vc-bg: #e0f3ef;
+          --vc-panel: rgba(235, 255, 251, .76);
+          --vc-panel-strong: rgba(225, 249, 245, .91);
+          --vc-text: #062d36;
+          --vc-soft: #315d62;
+          --vc-muted: #66878a;
+          --vc-border: rgba(24, 115, 116, .23);
+          --vc-gold: #c9a85b;
+          --vc-cyan: #08cde3;
+          --vc-blue: #087df5;
+          --vc-shadow: 0 22px 65px rgba(0, 48, 55, .16);
+          color: var(--vc-text);
+          min-height: 100vh;
+          position: relative;
+          isolation: isolate;
+          overflow: hidden;
+          font-family: Arial, Helvetica, sans-serif;
+          background:
+            radial-gradient(ellipse at 10% 12%, rgba(0, 190, 166, .45), transparent 35%),
+            radial-gradient(ellipse at 85% 22%, rgba(12, 157, 151, .35), transparent 34%),
+            radial-gradient(ellipse at 70% 75%, rgba(0, 183, 166, .28), transparent 36%),
+            linear-gradient(135deg, #d9efeb 0%, #a9d8d1 38%, #e1f3ed 65%, #77c8bc 100%);
+          transition: color .25s ease, background .25s ease;
+        }
+
+        .vc-home::before {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: -2;
+          pointer-events: none;
+          opacity: .8;
+          background:
+            radial-gradient(ellipse at 22% 30%, transparent 0 18%, rgba(0, 91, 91, .16) 18.2%, transparent 19.2%),
+            radial-gradient(ellipse at 72% 45%, transparent 0 22%, rgba(0, 91, 91, .14) 22.2%, transparent 23.2%),
+            radial-gradient(ellipse at 45% 80%, transparent 0 20%, rgba(0, 91, 91, .13) 20.2%, transparent 21.2%),
+            repeating-linear-gradient(128deg, transparent 0 115px, rgba(255,255,255,.13) 117px, transparent 120px);
+          filter: blur(1px);
+        }
+
+        .vc-home::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          z-index: -1;
+          pointer-events: none;
+          opacity: .58;
+          background:
+            linear-gradient(130deg, transparent 10%, rgba(255,255,255,.48) 10.15%, transparent 10.45%),
+            linear-gradient(145deg, transparent 31%, rgba(207,174,94,.85) 31.12%, rgba(255,239,181,.9) 31.25%, transparent 31.5%),
+            linear-gradient(155deg, transparent 58%, rgba(211,174,91,.65) 58.1%, transparent 58.35%),
+            linear-gradient(35deg, transparent 74%, rgba(255,255,255,.42) 74.12%, transparent 74.4%);
+          mix-blend-mode: screen;
+        }
+
+        .vc-home.vc-dark {
+          --vc-bg: #041d29;
+          --vc-panel: rgba(3, 35, 48, .79);
+          --vc-panel-strong: rgba(4, 28, 43, .94);
+          --vc-text: #efffff;
+          --vc-soft: #b6d8d9;
+          --vc-muted: #83b1b5;
+          --vc-border: rgba(75, 220, 224, .24);
+          --vc-gold: #e3c16d;
+          --vc-cyan: #28e6f4;
+          --vc-blue: #087df5;
+          --vc-shadow: 0 25px 75px rgba(0, 0, 0, .35);
+          background:
+            radial-gradient(ellipse at 12% 12%, rgba(0, 183, 164, .38), transparent 35%),
+            radial-gradient(ellipse at 86% 22%, rgba(0, 112, 121, .38), transparent 36%),
+            radial-gradient(ellipse at 65% 78%, rgba(0, 150, 145, .25), transparent 35%),
+            linear-gradient(135deg, #062c38, #031b2a 50%, #07514e);
+        }
+
+        .vc-home *, .vc-home *::before, .vc-home *::after {
+          box-sizing: border-box;
+        }
+
+        .vc-home a { color: inherit; text-decoration: none; }
+        .vc-home button, .vc-home select { font: inherit; }
+
+        .vc-container {
+          width: min(1240px, calc(100% - 64px));
+          margin: 0 auto;
+        }
+
+        .vc-glass {
+          background: var(--vc-panel);
+          border: 1px solid var(--vc-border);
+          box-shadow: var(--vc-shadow);
+          backdrop-filter: blur(22px);
+          -webkit-backdrop-filter: blur(22px);
+        }
+
+        .vc-header {
+          position: relative;
+          z-index: 20;
+          padding: 14px 0 0;
+        }
+
+        .vc-header-inner {
+          min-height: 66px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 25px;
+          padding: 10px 18px;
+          border-radius: 20px;
+        }
+
+        .vc-brand {
+          display: inline-flex;
+          align-items: center;
+          gap: 11px;
+          flex-shrink: 0;
+        }
+
+        .vc-brand-symbol {
+          width: 43px;
+          height: 43px;
+          display: grid;
+          place-items: center;
+          border-radius: 13px;
+          color: white;
+          font-size: 28px;
+          font-weight: 1000;
+          font-style: italic;
+          letter-spacing: -4px;
+          padding-right: 4px;
+          background: linear-gradient(145deg, #16e9fa, #0875ff 65%, #1647c9);
+          box-shadow: 0 0 22px rgba(0, 196, 255, .55), inset 0 1px 5px rgba(255,255,255,.65);
+          text-shadow: 0 2px 8px rgba(0,0,0,.25);
+        }
+
+        .vc-brand-name {
+          font-size: 16px;
+          font-weight: 900;
+          letter-spacing: 2px;
+        }
+
+        .vc-header-nav {
+          display: flex;
+          align-items: center;
+          gap: 34px;
+          margin-left: auto;
+        }
+
+        .vc-header-nav a {
+          font-size: 13px;
+          font-weight: 700;
+          color: var(--vc-soft);
+          transition: color .2s ease;
+        }
+
+        .vc-header-nav a:hover { color: var(--vc-cyan); }
+
+        .vc-header-actions {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+        }
+
+        .vc-language-select, .vc-theme-button, .vc-mobile-toggle {
+          border: 1px solid var(--vc-border);
+          background: rgba(255,255,255,.12);
+          color: var(--vc-text);
+          border-radius: 12px;
+          height: 40px;
+          cursor: pointer;
+          outline: none;
+        }
+
+        .vc-language-select {
+          padding: 0 11px;
+          font-size: 12px;
+          font-weight: 800;
+        }
+
+        .vc-theme-button, .vc-mobile-toggle {
+          width: 40px;
+          display: grid;
+          place-items: center;
+          transition: background .2s, border-color .2s, transform .2s;
+        }
+
+        .vc-theme-button:hover, .vc-mobile-toggle:hover {
+          background: rgba(0, 205, 230, .17);
+          border-color: var(--vc-cyan);
+          transform: translateY(-2px);
+        }
+
+        .vc-button {
+          min-height: 45px;
+          padding: 0 20px;
+          border-radius: 999px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 10px;
+          font-size: 13px;
+          font-weight: 800;
+          border: 1px solid transparent;
+          cursor: pointer;
+          transition: transform .2s, box-shadow .2s, background .2s;
+        }
+
+        .vc-button:hover {
+          transform: translateY(-3px);
+          box-shadow: 0 9px 28px rgba(0, 147, 220, .27);
+        }
+
+        .vc-button-primary {
+          color: #fff !important;
+          background: linear-gradient(115deg, #0875f5, #05b9e8);
+          border-color: rgba(87, 225, 255, .7);
+          box-shadow: 0 7px 25px rgba(0, 131, 244, .3), inset 0 1px 0 rgba(255,255,255,.3);
+        }
+
+        .vc-button-secondary {
+          color: var(--vc-text) !important;
+          background: rgba(255,255,255,.09);
+          border-color: rgba(56, 205, 218, .65);
+          backdrop-filter: blur(12px);
+        }
+
+        .vc-button-secondary:hover {
+          background: rgba(0, 205, 230, .14);
+        }
+
+        .vc-header-login {
+          font-size: 13px;
+          font-weight: 800;
+          padding: 10px 12px;
+        }
+
+        .vc-mobile-toggle, .vc-mobile-menu { display: none; }
+
+        .vc-hero {
+          padding: 85px 0 80px;
+          position: relative;
+        }
+
+        .vc-hero-grid {
+          display: grid;
+          grid-template-columns: .92fr 1.08fr;
+          align-items: center;
+          gap: 55px;
+        }
+
+        .vc-hero-copy { max-width: 570px; }
+
+        .vc-eyebrow, .vc-section-label {
+          display: inline-flex;
+          align-items: center;
+          gap: 10px;
+          padding: 8px 13px;
+          border-radius: 999px;
+          background: rgba(0, 123, 140, .12);
+          border: 1px solid rgba(0, 169, 190, .25);
+          color: var(--vc-soft);
+          font-size: 10px;
+          letter-spacing: 1.7px;
+          font-weight: 900;
+          text-transform: uppercase;
+          margin-bottom: 22px;
+        }
+
+        .vc-eyebrow::before, .vc-section-label span {
+          content: "";
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: var(--vc-cyan);
+          box-shadow: 0 0 12px var(--vc-cyan);
+        }
+
+        .vc-hero h1 {
+          font-size: clamp(45px, 5.2vw, 72px);
+          line-height: 1.04;
+          letter-spacing: -4px;
+          font-weight: 900;
+          margin: 0;
+          text-shadow: 0 3px 25px rgba(0, 85, 100, .12);
+        }
+
+        .vc-hero h1 span { display: block; }
+
+        .vc-hero h1 .vc-accent-line {
+          background: linear-gradient(95deg, #13e0e8, #0588ff 75%);
+          background-clip: text;
+          -webkit-background-clip: text;
+          color: transparent;
+          filter: drop-shadow(0 5px 15px rgba(0, 190, 235, .2));
+        }
+
+        .vc-hero-description {
+          color: var(--vc-soft);
+          font-size: 16px;
+          line-height: 1.8;
+          max-width: 490px;
+          margin: 25px 0 28px;
+        }
+
+        .vc-hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+        .vc-hero-note {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          color: var(--vc-soft);
+          font-size: 11px;
+          margin-top: 24px;
+        }
+
+        .vc-hero-note-dot {
+          width: 8px;
+          height: 8px;
+          background: var(--vc-cyan);
+          border-radius: 50%;
+          box-shadow: 0 0 12px var(--vc-cyan);
+        }
+
+        .vc-preview-wrap { position: relative; min-width: 0; }
+
+        .vc-preview-glow {
+          position: absolute;
+          inset: 10%;
+          background: var(--vc-cyan);
+          opacity: .3;
+          filter: blur(75px);
+          border-radius: 50%;
+        }
+
+        .vc-preview {
+          position: relative;
+          border-radius: 22px;
+          overflow: hidden;
+          transform: perspective(1200px) rotateY(-5deg) rotateX(2deg);
+          background: rgba(3, 30, 45, .94);
+          border: 1px solid rgba(79, 226, 238, .6);
+          color: #eaffff;
+          box-shadow: 0 28px 75px rgba(0, 35, 51, .42), 0 0 35px rgba(0, 206, 232, .2);
+        }
+
+        .vc-preview-top {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 17px 19px;
+          border-bottom: 1px solid rgba(105, 224, 232, .16);
+          background: rgba(0, 20, 34, .55);
+        }
+
+        .vc-preview-top-brand {
+          font-size: 12px;
+          font-weight: 900;
+          letter-spacing: 2px;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+        }
+
+        .vc-preview-top-brand::before {
+          content: "V";
+          display: grid;
+          place-items: center;
+          width: 25px;
+          height: 25px;
+          border-radius: 8px;
+          background: linear-gradient(135deg, #16e9fa, #0875ff);
+          font-size: 16px;
+          font-style: italic;
+        }
+
+        .vc-preview-top-actions {
+          display: flex;
+          align-items: center;
+          gap: 13px;
+          color: #a7dfe7;
+        }
+
+        .vc-preview-avatar {
+          width: 29px;
+          height: 29px;
+          border-radius: 50%;
+          background: linear-gradient(145deg, #16e9fa, #0875ff);
+          color: white;
+          display: grid;
+          place-items: center;
+          font-size: 11px;
+          font-weight: 900;
+          box-shadow: 0 0 12px rgba(0, 193, 255, .4);
+        }
+
+        .vc-preview-body {
+          display: grid;
+          grid-template-columns: 135px 1fr;
+          min-height: 355px;
+        }
+
+        .vc-preview-sidebar {
+          padding: 19px 10px;
+          border-right: 1px solid rgba(105, 224, 232, .14);
+          background: rgba(0, 18, 30, .45);
+        }
+
+        .vc-preview-sidebar-title {
+          font-size: 8px;
+          color: #6faeb9;
+          text-transform: uppercase;
+          letter-spacing: 1px;
+          font-weight: 800;
+          padding: 0 9px;
+          margin: 0 0 12px;
+        }
+
+        .vc-preview-nav {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 10px 8px;
+          border-radius: 8px;
+          color: #a8cbd1;
+          font-size: 9px;
+          margin-bottom: 4px;
+        }
+
+        .vc-preview-nav.active {
+          background: linear-gradient(100deg, #087ce9, #04a9c5);
+          color: white;
+          font-weight: 800;
+          box-shadow: 0 5px 15px rgba(0, 147, 255, .2);
+        }
+
+        .vc-preview-main { padding: 19px 16px; min-width: 0; }
+
+        .vc-preview-main-heading {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-bottom: 15px;
+        }
+
+        .vc-preview-main-heading strong { font-size: 14px; }
+        .vc-preview-main-heading span { font-size: 9px; color: #82b8c2; }
+
+        .vc-preview-stories {
+          display: flex;
+          gap: 12px;
+          margin-bottom: 16px;
+          overflow: hidden;
+        }
+
+        .vc-preview-story {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          gap: 5px;
+          font-size: 8px;
+          color: #b2d8de;
+          min-width: 39px;
+        }
+
+        .vc-preview-story-ring {
+          width: 39px;
+          height: 39px;
+          border-radius: 50%;
+          border: 2px solid #13d7ef;
+          padding: 3px;
+          box-shadow: 0 0 12px rgba(0, 211, 240, .28);
+        }
+
+        .vc-preview-story-ring span {
+          width: 100%;
+          height: 100%;
+          display: grid;
+          place-items: center;
+          background: #12566b;
+          border-radius: 50%;
+          font-size: 10px;
+          font-weight: 900;
+        }
+
+        .vc-preview-composer {
+          border: 1px solid rgba(98, 210, 225, .25);
+          border-radius: 10px;
+          padding: 11px;
+          margin-bottom: 13px;
+          background: rgba(255,255,255,.06);
+        }
+
+        .vc-preview-composer-top {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          color: #9dcbd2;
+          font-size: 9px;
+        }
+
+        .vc-preview-composer-bottom {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          margin-top: 11px;
+          padding-top: 9px;
+          border-top: 1px solid rgba(98, 210, 225, .16);
+          color: #8bc4ce;
+          font-size: 9px;
+        }
+
+        .vc-preview-composer-bottom span {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+        }
+
+        .vc-preview-post {
+          border: 1px solid rgba(98, 210, 225, .22);
+          border-radius: 10px;
+          overflow: hidden;
+          background: rgba(255,255,255,.045);
+        }
+
+        .vc-preview-post-head {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+          padding: 10px;
+        }
+
+        .vc-preview-post-user {
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+        }
+
+        .vc-preview-post-user strong { font-size: 9px; }
+        .vc-preview-post-user span { font-size: 8px; color: #91c0c8; }
+
+        .vc-preview-post-image {
+          margin: 0 10px;
+          height: 112px;
+          border-radius: 7px;
+          position: relative;
+          overflow: hidden;
+          background:
+            linear-gradient(0deg, rgba(0, 18, 38, .55), transparent 60%),
+            radial-gradient(ellipse at 50% 95%, #ffb978 0, transparent 30%),
+            linear-gradient(180deg, #112e57 0%, #1c6685 48%, #f5a66f 100%);
+        }
+
+        .vc-preview-post-image::before {
+          content: "";
+          position: absolute;
+          inset: 22% 0 0;
+          background:
+            linear-gradient(90deg, transparent 0 8%, #0a263d 8% 12%, transparent 12% 18%, #09253a 18% 24%, transparent 24% 31%, #0a2941 31% 39%, transparent 39% 45%, #0a2941 45% 53%, transparent 53% 59%, #0a2941 59% 68%, transparent 68% 74%, #09263b 74% 81%, transparent 81% 88%, #09263b 88% 94%, transparent 94%);
+          clip-path: polygon(0 45%, 8% 45%, 8% 20%, 14% 20%, 14% 55%, 22% 55%, 22% 10%, 29% 10%, 29% 50%, 38% 50%, 38% 0, 47% 0, 47% 60%, 55% 60%, 55% 22%, 64% 22%, 64% 55%, 74% 55%, 74% 12%, 83% 12%, 83% 55%, 91% 55%, 91% 28%, 100% 28%, 100% 100%, 0 100%);
+          opacity: .95;
+        }
+
+        .vc-preview-post-image::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(120deg, transparent 30%, rgba(255,255,255,.15), transparent 60%);
+        }
+
+        .vc-preview-post-actions {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 10px;
+          color: #a9d4db;
+          font-size: 8px;
+        }
+
+        .vc-preview-post-actions span {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+        }
+
+        .vc-preview-post-actions span:last-child { margin-left: auto; }
+
+        .vc-preview-float {
+          position: absolute;
+          background: rgba(3, 38, 51, .91);
+          border: 1px solid rgba(65, 224, 237, .45);
+          color: #efffff;
+          border-radius: 13px;
+          box-shadow: 0 15px 40px rgba(0, 35, 55, .3);
+          padding: 12px 14px;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          backdrop-filter: blur(15px);
+        }
+
+        .vc-preview-float-left { left: -23px; bottom: 25px; }
+        .vc-preview-float-right { right: -20px; top: 65px; }
+
+        .vc-float-icon {
+          width: 33px;
+          height: 33px;
+          border-radius: 10px;
+          display: grid;
+          place-items: center;
+          color: #27e5f3;
+          background: rgba(0, 199, 224, .13);
+        }
+
+        .vc-float-text { display: flex; flex-direction: column; gap: 4px; }
+        .vc-float-text strong { font-size: 10px; }
+        .vc-float-text span { font-size: 9px; color: #9bcbd2; }
+
+        .vc-section { padding: 85px 0; }
+
+        .vc-section-soft {
+          background: linear-gradient(115deg, rgba(1, 52, 62, .83), rgba(4, 90, 91, .67));
+          border-top: 1px solid rgba(91, 227, 223, .24);
+          border-bottom: 1px solid rgba(91, 227, 223, .24);
+          color: #f0ffff;
+          backdrop-filter: blur(15px);
+        }
+
+        .vc-section-heading { max-width: 730px; margin-bottom: 38px; }
+
+        .vc-section-label {
+          margin-bottom: 17px;
+          color: var(--vc-soft);
+        }
+
+        .vc-section-soft .vc-section-label {
+          color: #b4e8e7;
+          background: rgba(0, 210, 215, .1);
+        }
+
+        .vc-section-heading h2, .vc-split-copy h2, .vc-final h2 {
+          font-size: clamp(34px, 4vw, 50px);
+          line-height: 1.1;
+          letter-spacing: -2px;
+          margin: 0;
+          font-weight: 900;
+        }
+
+        .vc-section-heading p, .vc-split-copy p {
+          font-size: 14px;
+          line-height: 1.85;
+          color: var(--vc-soft);
+          margin: 17px 0 0;
+          max-width: 620px;
+        }
+
+        .vc-section-soft .vc-section-heading p { color: #c0e0df; }
+
+        .vc-feature-grid {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 14px;
+        }
+
+        .vc-feature-card {
+          background: var(--vc-panel);
+          border: 1px solid var(--vc-border);
+          border-radius: 17px;
+          padding: 25px;
+          min-height: 205px;
+          box-shadow: 0 12px 32px rgba(0, 40, 50, .09);
+          backdrop-filter: blur(18px);
+          transition: transform .25s, box-shadow .25s, border-color .25s;
+        }
+
+        .vc-section-soft .vc-feature-card {
+          background: rgba(4, 43, 55, .48);
+          border-color: rgba(89, 215, 222, .23);
+          color: #f0ffff;
+        }
+
+        .vc-feature-card:hover {
+          transform: translateY(-6px);
+          box-shadow: 0 18px 40px rgba(0, 75, 85, .18);
+          border-color: var(--vc-cyan);
+        }
+
+        .vc-feature-icon {
+          width: 44px;
+          height: 44px;
+          display: grid;
+          place-items: center;
+          border-radius: 13px;
+          color: #04a8d7;
+          background: linear-gradient(145deg, rgba(19, 222, 229, .2), rgba(0, 119, 255, .12));
+          border: 1px solid rgba(0, 192, 220, .3);
+          box-shadow: 0 0 20px rgba(0, 200, 220, .12);
+          margin-bottom: 20px;
+        }
+
+        .vc-section-soft .vc-feature-icon { color: #40e9f5; }
+
+        .vc-feature-card h3 {
+          font-size: 15px;
+          letter-spacing: -.3px;
+          margin: 0 0 10px;
+        }
+
+        .vc-feature-card p {
+          color: var(--vc-soft);
+          font-size: 12px;
+          line-height: 1.75;
+          margin: 0;
+        }
+
+        .vc-section-soft .vc-feature-card p { color: #b5d7d9; }
+
+        .vc-split {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          align-items: center;
+          gap: 65px;
+        }
+
+        .vc-split-visual {
+          min-height: 365px;
+          border-radius: 22px;
+          position: relative;
+          overflow: hidden;
+          border: 1px solid rgba(57, 214, 222, .48);
+          box-shadow: var(--vc-shadow);
+        }
+
+        .vc-community-visual {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background:
+            linear-gradient(120deg, rgba(0, 31, 48, .16), rgba(0, 128, 133, .2)),
+            radial-gradient(ellipse at 50% 85%, #f7bd83, transparent 25%),
+            linear-gradient(180deg, #123f61, #167d8c 60%, #092b3c);
+        }
+
+        .vc-community-visual::before {
+          content: "";
+          position: absolute;
+          inset: 32% 0 0;
+          background: linear-gradient(0deg, #071f34 0 35%, transparent);
+          clip-path: polygon(0 60%, 8% 50%, 14% 64%, 21% 42%, 28% 62%, 35% 35%, 43% 59%, 50% 20%, 58% 59%, 67% 37%, 75% 62%, 83% 40%, 91% 58%, 100% 35%, 100% 100%, 0 100%);
+        }
+
+        .vc-community-window {
+          position: relative;
+          z-index: 1;
+          width: 70%;
+          background: rgba(3, 37, 53, .87);
+          color: #f0ffff;
+          border: 1px solid rgba(78, 221, 229, .55);
+          border-radius: 17px;
+          padding: 20px;
+          box-shadow: 0 20px 60px rgba(0,0,0,.3);
+          transform: rotate(-3deg);
+          backdrop-filter: blur(14px);
+        }
+
+        .vc-community-window-top {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          border-bottom: 1px solid rgba(123, 221, 227, .2);
+          padding-bottom: 14px;
+        }
+
+        .vc-community-avatar {
+          width: 35px;
+          height: 35px;
+          border-radius: 50%;
+          background: linear-gradient(135deg, #12dce9, #0875ff);
+          color: white;
+          display: grid;
+          place-items: center;
+          font-weight: 900;
+        }
+
+        .vc-community-window-top strong { font-size: 12px; }
+        .vc-community-window-top small {
+          display: block;
+          color: #8bc3cb;
+          font-size: 9px;
+          margin-top: 3px;
+        }
+
+        .vc-community-line {
+          height: 8px;
+          border-radius: 10px;
+          background: rgba(130, 210, 218, .25);
+          margin-top: 13px;
+        }
+
+        .vc-community-line.short { width: 60%; }
+
+        .vc-community-members {
+          display: flex;
+          align-items: center;
+          margin-top: 22px;
+        }
+
+        .vc-community-member {
+          width: 30px;
+          height: 30px;
+          border: 2px solid #07394a;
+          border-radius: 50%;
+          margin-right: -7px;
+          background: linear-gradient(135deg, #14c9d8, #1478d9);
+          color: white;
+          display: grid;
+          place-items: center;
+          font-size: 8px;
+          font-weight: 900;
+        }
+
+        .vc-community-members small {
+          margin-left: 17px;
+          font-size: 9px;
+          color: #a9d8de;
+        }
+
+        .vc-split-copy { max-width: 540px; }
+
+        .vc-check-list {
+          display: grid;
+          gap: 14px;
+          margin: 25px 0 28px;
+        }
+
+        .vc-check-item {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          font-size: 13px;
+          color: var(--vc-soft);
+        }
+
+        .vc-check-item span {
+          width: 24px;
+          height: 24px;
+          display: grid;
+          place-items: center;
+          border-radius: 50%;
+          background: rgba(0, 194, 216, .15);
+          color: #009fc8;
+          border: 1px solid rgba(0, 194, 216, .3);
+          flex-shrink: 0;
+        }
+
+        .vc-market-visual {
+          padding: 25px;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 13px;
+          background:
+            radial-gradient(circle at 50% 50%, rgba(0, 207, 225, .25), transparent 65%),
+            linear-gradient(145deg, #06384a, #087b7c);
+        }
+
+        .vc-market-card {
+          background: rgba(2, 34, 48, .85);
+          border: 1px solid rgba(96, 220, 229, .35);
+          border-radius: 13px;
+          overflow: hidden;
+          min-width: 0;
+          box-shadow: 0 9px 22px rgba(0,0,0,.16);
+        }
+
+        .vc-market-image {
+          height: 118px;
+          position: relative;
+          overflow: hidden;
+          background:
+            radial-gradient(circle at 50% 30%, rgba(255,255,255,.3), transparent 18%),
+            linear-gradient(145deg, #0d8c99, #06314d);
+        }
+
+        .vc-market-image::after {
+          content: "V";
+          position: absolute;
+          right: 12px;
+          bottom: -27px;
+          font-size: 100px;
+          line-height: 1;
+          font-weight: 900;
+          font-style: italic;
+          color: rgba(61, 225, 237, .3);
+        }
+
+        .vc-market-image.second {
+          background: linear-gradient(145deg, #d3b56c, #246e72 65%, #062c42);
+        }
+
+        .vc-market-image.third {
+          background: linear-gradient(145deg, #0a4665, #0db7b2);
+        }
+
+        .vc-market-image.fourth {
+          background: linear-gradient(145deg, #07324b, #135d75 55%, #c5a45c);
+        }
+
+        .vc-market-details { padding: 11px; color: #eaffff; }
+        .vc-market-details strong { font-size: 10px; display: block; margin-bottom: 5px; }
+        .vc-market-details span { font-size: 9px; color: #9acbd1; }
+
+        .vc-store-section { padding: 75px 0; }
+
+        .vc-store-panel {
+          position: relative;
+          overflow: hidden;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          align-items: center;
+          gap: 35px;
+          padding: 55px;
+          border-radius: 24px;
+          color: #f0ffff;
+          border: 1px solid rgba(91, 227, 230, .6);
+          background:
+            radial-gradient(ellipse at 80% 45%, rgba(0, 225, 225, .3), transparent 40%),
+            linear-gradient(115deg, rgba(2, 39, 55, .97), rgba(0, 103, 105, .93));
+          box-shadow: 0 25px 70px rgba(0, 54, 65, .28);
+        }
+
+        .vc-store-panel::after {
+          content: "";
+          position: absolute;
+          width: 420px;
+          height: 420px;
+          border: 1px solid rgba(223, 195, 120, .5);
+          border-radius: 50%;
+          right: -100px;
+          top: -190px;
+          box-shadow: 0 0 0 35px rgba(223, 195, 120, .07), 0 0 0 70px rgba(223, 195, 120, .04);
+        }
+
+        .vc-store-panel .vc-section-label {
+          color: #b8e4e3;
+          background: rgba(0, 210, 220, .1);
+        }
+
+        .vc-store-panel h2 {
+          font-size: clamp(35px, 4vw, 49px);
+          letter-spacing: -2px;
+          line-height: 1.1;
+          margin: 0;
+          position: relative;
+          z-index: 1;
+        }
+
+        .vc-store-panel p {
+          color: #b9dfe0;
+          font-size: 14px;
+          line-height: 1.8;
+          max-width: 460px;
+          margin: 18px 0 25px;
+          position: relative;
+          z-index: 1;
+        }
+
+        .vc-store-objects {
+          min-height: 245px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          position: relative;
+          z-index: 1;
+        }
+
+        .vc-store-object {
+          width: 135px;
+          height: 175px;
+          border-radius: 17px;
+          border: 1px solid rgba(107, 233, 239, .65);
+          background: linear-gradient(145deg, rgba(20, 177, 190, .75), rgba(2, 43, 65, .96));
+          position: absolute;
+          box-shadow: 0 20px 50px rgba(0,0,0,.3), inset 0 1px 15px rgba(255,255,255,.16);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 50px;
+          font-weight: 900;
+          font-style: italic;
+          color: #29e5f5;
+          text-shadow: 0 0 25px rgba(0, 208, 255, .8);
+        }
+
+        .vc-store-object.one { transform: rotate(-17deg) translateX(-75px); }
+        .vc-store-object.two {
+          transform: rotate(12deg) translateX(65px) translateY(8px);
+          background: linear-gradient(145deg, #0a5664, #031b31);
+        }
+        .vc-store-object.three {
+          transform: translateY(-12px);
+          z-index: 2;
+          background: linear-gradient(145deg, #0d7790, #052b4a);
+        }
+
+        .vc-final {
+          text-align: center;
+          padding: 90px 0 100px;
+        }
+
+        .vc-final .vc-section-label { justify-content: center; }
+
+        .vc-final h2 {
+          max-width: 760px;
+          margin: 0 auto;
+          font-size: clamp(35px, 4vw, 52px);
+          line-height: 1.1;
+          letter-spacing: -2px;
+        }
+
+        .vc-final p {
+          max-width: 570px;
+          margin: 19px auto 27px;
+          color: var(--vc-soft);
+          line-height: 1.8;
+          font-size: 14px;
+        }
+
+        .vc-final-actions {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 12px;
+          flex-wrap: wrap;
+        }
+
+        .vc-footer {
+          border-top: 1px solid rgba(74, 205, 211, .3);
+          padding: 42px 0 23px;
+          background: rgba(2, 28, 42, .94);
+          color: #eaffff;
+          backdrop-filter: blur(20px);
+        }
+
+        .vc-footer-grid {
+          display: grid;
+          grid-template-columns: 1.7fr 1fr 1fr 1fr;
+          gap: 40px;
+          padding-bottom: 35px;
+        }
+
+        .vc-footer-about p {
+          color: #a3c8ce;
+          font-size: 12px;
+          line-height: 1.8;
+          max-width: 260px;
+          margin: 15px 0 0;
+        }
+
+        .vc-footer-column h4 {
+          font-size: 11px;
+          margin: 4px 0 17px;
+          letter-spacing: .5px;
+          color: #f0ffff;
+        }
+
+        .vc-footer-column a {
+          display: block;
+          color: #a3c8ce;
+          font-size: 11px;
+          margin-bottom: 12px;
+          transition: color .2s;
+        }
+
+        .vc-footer-column a:hover { color: #2ce3f2; }
+
+        .vc-footer-bottom {
+          border-top: 1px solid rgba(112, 205, 211, .2);
+          padding-top: 20px;
+          display: flex;
+          justify-content: space-between;
+          gap: 20px;
+          color: #8db4bc;
+          font-size: 10px;
+        }
+
+        .vc-footer-legal { display: flex; gap: 22px; }
+        .vc-footer-legal a:hover { color: #2ce3f2; }
+
+        @media (max-width: 1050px) {
+          .vc-header-nav { gap: 19px; }
+          .vc-hero-grid { gap: 35px; }
+          .vc-preview-float-left { left: -10px; }
+          .vc-preview-float-right { right: -10px; }
+          .vc-store-panel { padding: 42px; }
+        }
+
+        @media (max-width: 820px) {
+          .vc-container { width: min(100% - 40px, 650px); }
+          .vc-header { padding-top: 10px; }
+          .vc-header-inner { min-height: 60px; }
+          .vc-header-nav, .vc-header-login, .vc-header-register { display: none; }
+          .vc-mobile-toggle { display: grid; }
+
+          .vc-mobile-menu {
+            display: flex;
+            position: absolute;
+            top: 75px;
+            left: 20px;
+            right: 20px;
+            border: 1px solid var(--vc-border);
+            border-radius: 16px;
+            background: var(--vc-panel-strong);
+            backdrop-filter: blur(22px);
+            padding: 13px 18px 18px;
+            flex-direction: column;
+            box-shadow: var(--vc-shadow);
+          }
+
+          .vc-mobile-menu a {
+            padding: 13px 4px;
+            border-bottom: 1px solid var(--vc-border);
+            font-size: 13px;
+            font-weight: 700;
+          }
+
+          .vc-mobile-menu .vc-button { margin-top: 14px; }
+
+          .vc-hero { padding: 65px 0 75px; }
+          .vc-hero-grid { grid-template-columns: 1fr; gap: 55px; }
+          .vc-hero-copy { max-width: 650px; }
+          .vc-hero h1 { font-size: clamp(48px, 9vw, 70px); }
+          .vc-preview-wrap { width: min(100%, 590px); margin: 0 auto; }
+          .vc-section { padding: 70px 0; }
+          .vc-feature-grid { grid-template-columns: repeat(2, 1fr); }
+          .vc-split { grid-template-columns: 1fr; gap: 35px; }
+          .vc-split-visual { min-height: 330px; }
+          .vc-store-panel { grid-template-columns: 1fr; gap: 15px; padding: 40px 32px; }
+          .vc-store-objects { min-height: 200px; }
+          .vc-footer-grid { grid-template-columns: 1.5fr 1fr 1fr; gap: 30px; }
+          .vc-footer-about { grid-column: 1 / -1; }
+        }
+
+        @media (max-width: 560px) {
+          .vc-container { width: calc(100% - 34px); }
+          .vc-header-inner { gap: 10px; padding: 8px 11px; }
+          .vc-header-actions { gap: 6px; }
+          .vc-language-select { height: 36px; padding: 0 7px; font-size: 11px; }
+          .vc-theme-button, .vc-mobile-toggle { width: 36px; height: 36px; }
+          .vc-brand-symbol { width: 35px; height: 35px; font-size: 24px; }
+          .vc-brand-name { font-size: 13px; letter-spacing: 1.4px; }
+          .vc-hero { padding: 55px 0 65px; }
+          .vc-hero h1 { font-size: 43px; letter-spacing: -2.7px; }
+          .vc-hero-description { font-size: 14px; line-height: 1.75; }
+          .vc-hero-actions { display: grid; grid-template-columns: 1fr; }
+          .vc-hero-actions .vc-button { width: 100%; }
+          .vc-preview { border-radius: 15px; transform: none; }
+          .vc-preview-body { grid-template-columns: 1fr; }
+          .vc-preview-sidebar { display: none; }
+          .vc-preview-main { padding: 15px 12px; }
+          .vc-preview-float { padding: 8px; }
+          .vc-preview-float-left { left: -4px; bottom: -27px; }
+          .vc-preview-float-right { right: -4px; top: -25px; }
+          .vc-float-text strong { font-size: 9px; }
+          .vc-float-text span { font-size: 8px; }
+          .vc-section { padding: 62px 0; }
+          .vc-section-heading { margin-bottom: 30px; }
+          .vc-section-heading h2, .vc-split-copy h2, .vc-final h2 {
+            font-size: 34px;
+            letter-spacing: -1.5px;
+          }
+          .vc-section-heading p, .vc-split-copy p { font-size: 13px; }
+          .vc-feature-grid { grid-template-columns: 1fr; gap: 11px; }
+          .vc-feature-card { min-height: auto; padding: 22px; }
+          .vc-feature-icon { margin-bottom: 16px; }
+          .vc-split-visual { min-height: 270px; }
+          .vc-community-window { width: 83%; padding: 16px; }
+          .vc-market-visual { padding: 12px; gap: 9px; }
+          .vc-market-image { height: 90px; }
+          .vc-store-section { padding: 55px 0; }
+          .vc-store-panel { border-radius: 17px; padding: 30px 22px; }
+          .vc-store-panel h2 { font-size: 35px; letter-spacing: -1.5px; }
+          .vc-store-objects { min-height: 170px; }
+          .vc-store-object { width: 100px; height: 135px; }
+          .vc-final { padding: 65px 0; }
+          .vc-final-actions { display: grid; grid-template-columns: 1fr; }
+          .vc-footer-grid { grid-template-columns: 1fr 1fr; gap: 25px 18px; }
+          .vc-footer-about { grid-column: 1 / -1; }
+          .vc-footer-bottom { flex-direction: column; line-height: 1.7; }
+          .vc-footer-legal { flex-wrap: wrap; gap: 12px 18px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .vc-home *, .vc-home *::before, .vc-home *::after {
+            scroll-behavior: auto !important;
+            transition-duration: .01ms !important;
+            animation-duration: .01ms !important;
+          }
+        }
+      `}</style>
+
+      <header className="vc-header">
+        <div className="vc-container vc-header-inner vc-glass">
+          <Brand />
+
+          <nav className="vc-header-nav" aria-label="Navigation principale">
+            <a href="#discover">{t.nav.discover}</a>
+            <a href="#features">{t.nav.features}</a>
+            <a href="#about">{t.nav.about}</a>
+          </nav>
+
+          <div className="vc-header-actions">
+            <select
+              className="vc-language-select"
+              aria-label={t.misc.language}
+              value={locale}
+              onChange={(event) => setLocale(event.target.value as Locale)}
+            >
+              <option value="fr">FR</option>
+              <option value="ru">RU</option>
+            </select>
+
+            <button
+              type="button"
+              className="vc-theme-button"
+              onClick={toggleTheme}
+              aria-label={theme === "light" ? t.misc.dark : t.misc.light}
+              title={theme === "light" ? t.misc.dark : t.misc.light}
+            >
+              <Icon name={theme === "light" ? "moon" : "sun"} size={17} />
+            </button>
+
+            <Link href="/login" className="vc-header-login">
+              {t.nav.login}
+            </Link>
+
+            <Link href="/register" className="vc-button vc-button-primary vc-header-register">
+              {t.nav.register}
+              <Icon name="arrowUpRight" size={15} />
+            </Link>
+
+            <button
+              type="button"
+              className="vc-mobile-toggle"
+              onClick={() => setMobileMenuOpen((value) => !value)}
+              aria-label={mobileMenuOpen ? t.misc.closeMenu : t.misc.openMenu}
+              aria-expanded={mobileMenuOpen}
+            >
+              <Icon name={mobileMenuOpen ? "close" : "menu"} size={19} />
+            </button>
+          </div>
         </div>
+
+        {mobileMenuOpen && (
+          <nav className="vc-mobile-menu" aria-label="Navigation mobile">
+            <a href="#discover" onClick={() => setMobileMenuOpen(false)}>{t.nav.discover}</a>
+            <a href="#features" onClick={() => setMobileMenuOpen(false)}>{t.nav.features}</a>
+            <a href="#about" onClick={() => setMobileMenuOpen(false)}>{t.nav.about}</a>
+            <Link href="/login" onClick={() => setMobileMenuOpen(false)}>{t.nav.login}</Link>
+            <Link
+              href="/register"
+              className="vc-button vc-button-primary"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {t.nav.register}
+              <Icon name="arrowUpRight" size={15} />
+            </Link>
+          </nav>
+        )}
       </header>
 
-      <section className="city-hero">
-        <div className="city-hero-copy">
-          <div className="city-eyebrow"><span />{t.eyebrow}</div>
-          <h1>{t.title.split("\n").map((line, index) => <span key={line}>{index === 1 ? <em>{line}</em> : line}<br /></span>)}</h1>
-          <p>{t.description}</p>
-          <div className="city-hero-actions"><Link href="/register" className="city-primary">{t.join}<span>↗</span></Link><Link href="/login" className="city-secondary">{t.login}</Link></div>
-          <div className="city-hero-foot"><span className="city-live-dot" />{t.previewLabel}</div>
-        </div>
-        <div className="city-preview-wrap" aria-label="Illustrative preview of the CITY interface">
-          <div className="city-preview-glow" />
-          <div className="city-preview">
-            <div className="preview-top"><div className="preview-brand"><span>V</span> CITY</div><div className="preview-avatar">●</div></div>
-            <div className="preview-welcome"><small>{t.previewLabel}</small><h2>{t.previewTitle}</h2><p>{t.previewText}</p></div>
-            <div className="preview-stories"><span className="story-add">＋</span><span /><span /><span /><span /></div>
-            <div className="preview-post"><div className="preview-post-head"><i /> <b>CITY COMMUNITY</b><small>•••</small></div><div className="preview-post-art"><div className="art-lines" /><strong>YOUR<br />CITY.</strong><small>YOUR SPACE · YOUR STORY</small></div><div className="preview-post-actions"><span>♡　↗　▢</span><span>•••</span></div></div>
-            <div className="preview-bottom"><span>⌂</span><span>⌕</span><span>＋</span><span>♡</span><span>◉</span></div>
+      <main>
+        <section className="vc-hero" id="discover">
+          <div className="vc-container vc-hero-grid">
+            <div className="vc-hero-copy">
+              <div className="vc-eyebrow">{t.hero.eyebrow}</div>
+
+              <h1>
+                <span>{t.hero.title1}</span>
+                <span>{t.hero.title2}</span>
+                <span className="vc-accent-line">{t.hero.title3}</span>
+              </h1>
+
+              <p className="vc-hero-description">{t.hero.description}</p>
+
+              <div className="vc-hero-actions">
+                <Link href="/register" className="vc-button vc-button-primary">
+                  {t.hero.primary}
+                  <Icon name="arrowUpRight" size={16} />
+                </Link>
+                <a href="#features" className="vc-button vc-button-secondary">
+                  <Icon name="play" size={15} />
+                  {t.hero.secondary}
+                </a>
+              </div>
+
+              <div className="vc-hero-note">
+                <span className="vc-hero-note-dot" />
+                {t.hero.note}
+              </div>
+            </div>
+
+            <div className="vc-preview-wrap">
+              <div className="vc-preview-glow" />
+
+              <div className="vc-preview">
+                <div className="vc-preview-top">
+                  <span className="vc-preview-top-brand">VICE CITY</span>
+                  <div className="vc-preview-top-actions">
+                    <Icon name="search" size={15} />
+                    <Icon name="bell" size={15} />
+                    <span className="vc-preview-avatar">V</span>
+                  </div>
+                </div>
+
+                <div className="vc-preview-body">
+                  <aside className="vc-preview-sidebar">
+                    <p className="vc-preview-sidebar-title">{t.preview.online}</p>
+                    <div className="vc-preview-nav active"><Icon name="home" size={14} />{t.preview.feed}</div>
+                    <div className="vc-preview-nav"><Icon name="compass" size={14} />{t.preview.explore}</div>
+                    <div className="vc-preview-nav"><Icon name="users" size={14} />{t.preview.community}</div>
+                    <div className="vc-preview-nav"><Icon name="message" size={14} />{t.preview.message}</div>
+                    <div className="vc-preview-nav"><Icon name="store" size={14} />{t.preview.store}</div>
+                  </aside>
+
+                  <div className="vc-preview-main">
+                    <div className="vc-preview-main-heading">
+                      <strong>{t.preview.feed}</strong>
+                      <span>{t.preview.following}</span>
+                    </div>
+
+                    <div className="vc-preview-stories">
+                      {["V", "A", "M", "S", "K"].map((letter, index) => (
+                        <div className="vc-preview-story" key={letter}>
+                          <div className="vc-preview-story-ring"><span>{letter}</span></div>
+                          <span>{index === 0 ? t.preview.profile : `${t.preview.stories} ${index}`}</span>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="vc-preview-composer">
+                      <div className="vc-preview-composer-top">
+                        <span className="vc-preview-avatar">V</span>
+                        {t.preview.placeholder}
+                      </div>
+                      <div className="vc-preview-composer-bottom">
+                        <span><Icon name="image" size={12} />{t.preview.post}</span>
+                        <Icon name="plus" size={13} />
+                      </div>
+                    </div>
+
+                    <div className="vc-preview-post">
+                      <div className="vc-preview-post-head">
+                        <span className="vc-preview-avatar">C</span>
+                        <div className="vc-preview-post-user">
+                          <strong>VICE CITY</strong>
+                          <span>{t.preview.welcome}</span>
+                        </div>
+                        <span style={{ marginLeft: "auto", color: "#91c0c8" }}>
+                          <Icon name="more" size={16} />
+                        </span>
+                      </div>
+                      <div className="vc-preview-post-image" />
+                      <div className="vc-preview-post-actions">
+                        <span><Icon name="heart" size={13} />{t.preview.like}</span>
+                        <span><Icon name="message" size={13} />{t.preview.comments}</span>
+                        <span><Icon name="send" size={13} />{t.preview.share}</span>
+                        <span><Icon name="bookmark" size={13} /></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="vc-preview-float vc-preview-float-left">
+                <span className="vc-float-icon"><Icon name="users" size={16} /></span>
+                <span className="vc-float-text">
+                  <strong>{t.preview.community}</strong>
+                  <span>{t.community.card1}</span>
+                </span>
+              </div>
+
+              <div className="vc-preview-float vc-preview-float-right">
+                <span className="vc-float-icon"><Icon name="message" size={16} /></span>
+                <span className="vc-float-text">
+                  <strong>{t.preview.message}</strong>
+                  <span>{t.preview.online}</span>
+                </span>
+              </div>
+            </div>
           </div>
-          <div className="city-float city-float-one"><span>✦</span><div><b>CITY</b><small>YOUR DIGITAL SPACE</small></div></div>
-          <div className="city-float city-float-two"><span>◈</span><div><b>Make it yours</b><small>Personalize your profile</small></div></div>
+        </section>
+
+        <section className="vc-section vc-section-soft" id="about">
+          <div className="vc-container">
+            <div className="vc-section-heading">
+              <SectionLabel>{t.intro.eyebrow}</SectionLabel>
+              <h2>{t.intro.title}</h2>
+              <p>{t.intro.description}</p>
+            </div>
+
+            <div className="vc-feature-grid" id="features">
+              <article className="vc-feature-card">
+                <div className="vc-feature-icon"><Icon name="image" size={21} /></div>
+                <h3>{t.features.social.title}</h3>
+                <p>{t.features.social.description}</p>
+              </article>
+              <article className="vc-feature-card">
+                <div className="vc-feature-icon"><Icon name="message" size={21} /></div>
+                <h3>{t.features.messages.title}</h3>
+                <p>{t.features.messages.description}</p>
+              </article>
+              <article className="vc-feature-card">
+                <div className="vc-feature-icon"><Icon name="users" size={21} /></div>
+                <h3>{t.features.communities.title}</h3>
+                <p>{t.features.communities.description}</p>
+              </article>
+              <article className="vc-feature-card">
+                <div className="vc-feature-icon"><Icon name="compass" size={21} /></div>
+                <h3>{t.features.discovery.title}</h3>
+                <p>{t.features.discovery.description}</p>
+              </article>
+              <article className="vc-feature-card">
+                <div className="vc-feature-icon"><Icon name="store" size={21} /></div>
+                <h3>{t.features.marketplace.title}</h3>
+                <p>{t.features.marketplace.description}</p>
+              </article>
+              <article className="vc-feature-card">
+                <div className="vc-feature-icon"><Icon name="sparkles" size={21} /></div>
+                <h3>{t.features.personalization.title}</h3>
+                <p>{t.features.personalization.description}</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="vc-section">
+          <div className="vc-container vc-split">
+            <div className="vc-split-visual vc-community-visual">
+              <div className="vc-community-window">
+                <div className="vc-community-window-top">
+                  <div className="vc-community-avatar">C</div>
+                  <div>
+                    <strong>{t.preview.community}</strong>
+                    <small>VICE CITY</small>
+                  </div>
+                </div>
+                <div className="vc-community-line" />
+                <div className="vc-community-line short" />
+                <div className="vc-community-line" />
+                <div className="vc-community-members">
+                  {["A", "M", "S", "V"].map((letter) => (
+                    <span className="vc-community-member" key={letter}>{letter}</span>
+                  ))}
+                  <small>{t.community.card3}</small>
+                </div>
+              </div>
+            </div>
+
+            <div className="vc-split-copy">
+              <SectionLabel>{t.community.eyebrow}</SectionLabel>
+              <h2>{t.community.title}</h2>
+              <p>{t.community.description}</p>
+              <div className="vc-check-list">
+                {[t.community.card1, t.community.card2, t.community.card3].map((item) => (
+                  <div className="vc-check-item" key={item}>
+                    <span><Icon name="check" size={13} /></span>{item}
+                  </div>
+                ))}
+              </div>
+              <Link href="/register" className="vc-button vc-button-primary">
+                {t.community.action}<Icon name="arrowUpRight" size={15} />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <section className="vc-section vc-section-soft">
+          <div className="vc-container vc-split">
+            <div className="vc-split-copy">
+              <SectionLabel>{t.marketplace.eyebrow}</SectionLabel>
+              <h2>{t.marketplace.title}</h2>
+              <p>{t.marketplace.description}</p>
+              <div className="vc-check-list">
+                {[t.marketplace.tag1, t.marketplace.tag2, t.marketplace.tag3].map((item) => (
+                  <div className="vc-check-item" key={item}>
+                    <span><Icon name="check" size={13} /></span>{item}
+                  </div>
+                ))}
+              </div>
+              <Link href="/register" className="vc-button vc-button-primary">
+                {t.marketplace.action}<Icon name="arrowUpRight" size={15} />
+              </Link>
+            </div>
+
+            <div className="vc-split-visual vc-market-visual">
+              <div className="vc-market-card">
+                <div className="vc-market-image" />
+                <div className="vc-market-details"><strong>{t.marketplace.tag1}</strong><span>VICE CITY</span></div>
+              </div>
+              <div className="vc-market-card">
+                <div className="vc-market-image second" />
+                <div className="vc-market-details"><strong>{t.marketplace.tag2}</strong><span>VICE CITY</span></div>
+              </div>
+              <div className="vc-market-card">
+                <div className="vc-market-image third" />
+                <div className="vc-market-details"><strong>{t.marketplace.tag1}</strong><span>VICE CITY</span></div>
+              </div>
+              <div className="vc-market-card">
+                <div className="vc-market-image fourth" />
+                <div className="vc-market-details"><strong>{t.marketplace.tag2}</strong><span>VICE CITY</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="vc-store-section">
+          <div className="vc-container">
+            <div className="vc-store-panel">
+              <div>
+                <SectionLabel>{t.store.eyebrow}</SectionLabel>
+                <h2>{t.store.title}</h2>
+                <p>{t.store.description}</p>
+                <Link href="/register" className="vc-button vc-button-primary">
+                  {t.store.action}<Icon name="arrowUpRight" size={15} />
+                </Link>
+              </div>
+              <div className="vc-store-objects" aria-hidden="true">
+                <div className="vc-store-object one">V</div>
+                <div className="vc-store-object two">C</div>
+                <div className="vc-store-object three">V</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="vc-final">
+          <div className="vc-container">
+            <SectionLabel>{t.final.eyebrow}</SectionLabel>
+            <h2>{t.final.title}</h2>
+            <p>{t.final.description}</p>
+            <div className="vc-final-actions">
+              <Link href="/register" className="vc-button vc-button-primary">
+                {t.final.action}<Icon name="arrowUpRight" size={16} />
+              </Link>
+              <Link href="/login" className="vc-button vc-button-secondary">
+                {t.final.login}
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="vc-footer">
+        <div className="vc-container">
+          <div className="vc-footer-grid">
+            <div className="vc-footer-about">
+              <Brand />
+              <p>{t.footer.description}</p>
+            </div>
+
+            <div className="vc-footer-column">
+              <h4>{t.footer.platform}</h4>
+              <a href="#discover">{t.footer.home}</a>
+              <a href="#features">{t.nav.features}</a>
+              <a href="#about">{t.nav.about}</a>
+            </div>
+
+            <div className="vc-footer-column">
+              <h4>{t.footer.discover}</h4>
+              <Link href="/register">{t.footer.communities}</Link>
+              <Link href="/register">{t.footer.marketplace}</Link>
+              <Link href="/register">{t.footer.store}</Link>
+            </div>
+
+            <div className="vc-footer-column">
+              <h4>{t.footer.account}</h4>
+              <Link href="/login">{t.footer.login}</Link>
+              <Link href="/register">{t.footer.register}</Link>
+            </div>
+          </div>
+
+          <div className="vc-footer-bottom">
+            <span>© {new Date().getFullYear()} VICE CITY. {t.footer.rights}</span>
+            <div className="vc-footer-legal">
+              <Link href="/privacy">{t.footer.privacy}</Link>
+              <Link href="/terms">{t.footer.terms}</Link>
+            </div>
+          </div>
         </div>
-      </section>
-
-      <section className="city-section city-features" id="features">
-        <div className="city-section-heading"><div className="city-eyebrow">{t.featuresEyebrow}</div><h2>{t.featuresTitle}</h2><p>{t.featuresText}</p></div>
-        <div className="city-feature-grid">
-          {t.features.map((feature: string[], index: number) => <article className="city-feature-card" key={feature[0]}><div className="city-feature-icon">{featureIcons[index]}</div><span className="city-card-index">0{index + 1}</span><h3>{feature[0]}</h3><p>{feature[1]}</p><span className="city-card-line" /></article>)}
-        </div>
-      </section>
-
-      <section className="city-store-section" id="store">
-        <div className="city-store-copy"><div className="city-eyebrow">{t.storeEyebrow}</div><h2>{t.storeTitle}</h2><p>{t.storeText}</p><Link href="/register" className="city-primary">{t.storeCta}<span>↗</span></Link><small>{t.storeNote}</small></div>
-        <div className="city-store-showcase"><div className="store-orbit store-orbit-one" /><div className="store-orbit store-orbit-two" /><div className="store-center"><span>V</span><b>CITY</b><small>STORE</small></div><div className="store-items">{storeItems.map((item, index) => <div className={`store-item store-item-${index + 1}`} key={item.label}><span>{item.icon}</span><small>{item.label}</small></div>)}</div></div>
-      </section>
-
-      <section className="city-section city-how" id="how">
-        <div className="city-section-heading"><div className="city-eyebrow">{t.stepsEyebrow}</div><h2>{t.stepsTitle}</h2></div>
-        <div className="city-steps">{t.steps.map((step: string[], index: number) => <article className="city-step" key={step[0]}><span className="step-number">0{index + 1}</span><div><h3>{step[0]}</h3><p>{step[1]}</p></div>{index < 2 && <span className="step-arrow" aria-hidden="true">→</span>}</article>)}</div>
-      </section>
-
-      <section className="city-final"><div className="city-final-inner"><div className="city-eyebrow">{t.finalEyebrow}</div><h2>{t.finalTitle}</h2><p>{t.finalText}</p><Link href="/register" className="city-primary">{t.finalCta}<span>↗</span></Link></div></section>
-
-      <footer className="city-footer"><Link href="/" className="city-brand"><span className="city-brand-mark">V</span><span className="city-brand-name">VICE <b>CITY</b></span></Link><p>{t.footerLine}</p><div className="city-footer-links"><a href="mailto:contact@vicecity.social">{t.contact}</a><Link href="/privacy">{t.privacy}</Link><Link href="/terms">{t.terms}</Link></div><small>© 2026 VICE CITY</small></footer>
-
-      <style jsx global>{`
-        .city-site{--c-bg:#061326;--c-panel:#0b1c34;--c-panel2:#102541;--c-text:#f3f7ff;--c-muted:#9aabc2;--c-blue:#2878ef;--c-blue2:#59a0ff;--c-gold:#c9aa69;--c-border:rgba(167,193,226,.16);position:relative;min-height:100vh;overflow:hidden;background:var(--c-bg);color:var(--c-text);font-family:inherit}
-        :root[data-theme="light"] .city-site{--c-bg:#f4f7fc;--c-panel:#fff;--c-panel2:#eaf0f8;--c-text:#10233d;--c-muted:#64758d;--c-blue:#1e63c5;--c-blue2:#4389e9;--c-gold:#a98745;--c-border:rgba(25,55,92,.14)}
-        .city-ambient{position:absolute;inset:0;pointer-events:none;overflow:hidden}.city-ambient span{position:absolute;width:480px;height:480px;border-radius:50%;filter:blur(130px);background:rgba(35,111,231,.14)}.city-ambient span:first-child{top:80px;right:-180px}.city-ambient span:nth-child(2){top:850px;left:-240px;background:rgba(40,90,160,.12)}.city-ambient i{position:absolute;inset:0;background-image:linear-gradient(rgba(120,160,210,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,210,.025) 1px,transparent 1px);background-size:64px 64px;mask-image:linear-gradient(to bottom,#000,transparent 80%)}
-        .city-header{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;gap:24px;width:min(1240px,calc(100% - 64px));height:88px;margin:auto;border-bottom:1px solid var(--c-border)}
-        .city-brand{display:inline-flex;align-items:center;gap:11px;color:var(--c-text);text-decoration:none;flex-shrink:0}.city-brand-mark{display:grid;place-items:center;width:39px;height:39px;border:1px solid rgba(89,160,255,.45);border-radius:11px;color:var(--c-blue2);font-size:29px;font-weight:950;line-height:1;letter-spacing:-4px;padding-right:4px;box-shadow:0 0 24px rgba(40,120,239,.12)}.city-brand-name{font-size:15px;font-weight:800;letter-spacing:2px}.city-brand-name b{color:var(--c-blue2)}
-        .city-nav{display:flex;align-items:center;gap:34px}.city-nav a,.city-footer-links a{color:var(--c-muted);font-size:12px;text-decoration:none;transition:color .2s}.city-nav a:hover,.city-footer-links a:hover{color:var(--c-blue2)}
-        .city-tools{display:flex;align-items:center;gap:11px}.city-tools select,.city-theme{height:39px;border:1px solid var(--c-border);border-radius:9px;background:var(--c-panel);color:var(--c-text)}.city-tools select{padding:0 10px;font-size:12px}.city-theme{width:39px;color:var(--c-gold);font-size:17px;cursor:pointer}.city-login{padding:10px 12px;color:var(--c-text);font-size:12px;text-decoration:none}.city-signup{display:inline-flex;align-items:center;gap:10px;padding:12px 16px;border-radius:9px;background:var(--c-blue);color:white;font-size:12px;font-weight:750;text-decoration:none;box-shadow:0 8px 25px rgba(40,120,239,.2)}
-        .city-hero{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:60px;width:min(1160px,calc(100% - 64px));min-height:680px;margin:auto;padding:75px 0 100px}.city-hero-copy{max-width:560px}.city-eyebrow{display:inline-flex;align-items:center;gap:10px;color:var(--c-gold);font-size:9px;font-weight:850;letter-spacing:2.4px;line-height:1.6}.city-eyebrow>span{width:7px;height:7px;border-radius:50%;background:var(--c-blue2);box-shadow:0 0 13px var(--c-blue2)}.city-hero h1{margin:27px 0 20px;font-size:clamp(48px,6.2vw,78px);font-weight:950;letter-spacing:-4px;line-height:1.04}.city-hero h1 em{color:var(--c-blue2);font-style:normal}.city-hero-copy>p{max-width:470px;margin:0;color:var(--c-muted);font-size:15px;line-height:1.9}.city-hero-actions{display:flex;gap:13px;margin-top:32px}.city-primary,.city-secondary{display:inline-flex;align-items:center;justify-content:center;gap:17px;min-height:51px;padding:0 22px;border-radius:9px;font-size:12px;font-weight:800;text-decoration:none;transition:transform .2s,box-shadow .2s}.city-primary{background:linear-gradient(110deg,var(--c-blue),var(--c-blue2));color:#fff;box-shadow:0 10px 30px rgba(40,120,239,.2)}.city-primary:hover,.city-secondary:hover{transform:translateY(-2px)}.city-primary span{font-size:18px}.city-secondary{border:1px solid var(--c-border);background:var(--c-panel);color:var(--c-text)}.city-hero-foot{display:flex;align-items:center;gap:10px;margin-top:58px;color:var(--c-muted);font-size:9px;font-weight:800;letter-spacing:1.8px}.city-live-dot{width:6px;height:6px;border-radius:50%;background:#56c99a;box-shadow:0 0 10px #56c99a}
-        .city-preview-wrap{position:relative;display:grid;place-items:center;min-height:480px}.city-preview-glow{position:absolute;width:370px;height:370px;border-radius:50%;background:rgba(37,115,235,.17);filter:blur(75px)}.city-preview{position:relative;width:min(100%,390px);padding:19px;border:1px solid rgba(142,178,224,.22);border-radius:23px;background:linear-gradient(145deg,rgba(18,42,72,.94),rgba(6,18,35,.96));box-shadow:0 35px 100px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.06);transform:rotate(2deg)}:root[data-theme="light"] .city-preview{background:linear-gradient(145deg,#fff,#eaf1fa);box-shadow:0 35px 90px rgba(26,62,110,.15)}.preview-top,.preview-post-head,.preview-post-actions,.preview-bottom{display:flex;align-items:center;justify-content:space-between}.preview-brand{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:900;letter-spacing:2px}.preview-brand span{color:var(--c-blue2);font-size:24px}.preview-avatar{display:grid;place-items:center;width:29px;height:29px;border:1px solid var(--c-border);border-radius:50%;color:var(--c-blue2);font-size:12px}.preview-welcome{padding:25px 3px 17px}.preview-welcome small{color:var(--c-gold);font-size:8px;letter-spacing:1.6px}.preview-welcome h2{margin:9px 0 5px;font-size:22px;letter-spacing:-.7px}.preview-welcome p{margin:0;color:var(--c-muted);font-size:10px}.preview-stories{display:flex;gap:10px;padding:8px 2px 18px}.preview-stories span,.story-add{width:38px;height:38px;border:2px solid #4389e9;border-radius:50%;background:linear-gradient(145deg,#244c7e,#10223b)}.preview-stories span:nth-child(3){border-color:var(--c-gold)}.preview-stories span:nth-child(4){border-color:#6b80bd}.story-add{display:grid;place-items:center;color:var(--c-blue2);font-size:19px}.preview-post{padding:11px;border:1px solid var(--c-border);border-radius:13px;background:rgba(5,15,29,.45)}:root[data-theme="light"] .preview-post{background:#f5f8fc}.preview-post-head{justify-content:flex-start;gap:8px;font-size:8px;letter-spacing:.7px}.preview-post-head i{width:21px;height:21px;border-radius:50%;background:linear-gradient(135deg,#3b8cff,#c5a45f)}.preview-post-head small{margin-left:auto;color:var(--c-muted)}.preview-post-art{position:relative;display:flex;min-height:170px;flex-direction:column;justify-content:center;overflow:hidden;margin-top:10px;padding:18px;border-radius:8px;background:radial-gradient(ellipse at 75% 40%,rgba(62,133,229,.5),transparent 40%),linear-gradient(135deg,#102b4d,#050e1d 75%)}.preview-post-art strong{position:relative;color:#fff;font-size:40px;font-weight:950;letter-spacing:-2px;line-height:.95}.preview-post-art small{position:relative;margin-top:12px;color:#b9c9de;font-size:7px;letter-spacing:1.5px}.art-lines{position:absolute;right:-5px;top:-35px;width:150px;height:220px;border:1px solid rgba(122,177,242,.24);transform:skew(-20deg);box-shadow:0 0 0 15px rgba(122,177,242,.035),0 0 0 30px rgba(122,177,242,.025)}.preview-post-actions{padding:10px 2px 0;color:var(--c-muted);font-size:13px}.preview-bottom{justify-content:space-around;margin-top:16px;padding-top:12px;border-top:1px solid var(--c-border);color:var(--c-muted);font-size:16px}.preview-bottom span:nth-child(3){color:var(--c-blue2)}.city-float{position:absolute;display:flex;align-items:center;gap:10px;padding:12px 15px;border:1px solid var(--c-border);border-radius:12px;background:rgba(11,29,52,.9);box-shadow:0 15px 40px rgba(0,0,0,.2);backdrop-filter:blur(14px)}:root[data-theme="light"] .city-float{background:rgba(255,255,255,.92)}.city-float>span{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:rgba(48,126,236,.15);color:var(--c-blue2)}.city-float b,.city-float small{display:block}.city-float b{font-size:10px}.city-float small{margin-top:3px;color:var(--c-muted);font-size:8px}.city-float-one{top:55px;right:-25px}.city-float-two{bottom:52px;left:-38px}
-        .city-section{position:relative;z-index:1;width:min(1160px,calc(100% - 64px));margin:auto;padding:100px 0}.city-section-heading{max-width:650px;margin-bottom:42px}.city-section-heading h2,.city-store-copy h2,.city-final h2{margin:15px 0 12px;font-size:clamp(32px,4vw,48px);font-weight:900;letter-spacing:-2px;line-height:1.12}.city-section-heading p,.city-store-copy>p,.city-final p{max-width:570px;margin:0;color:var(--c-muted);font-size:14px;line-height:1.8}.city-feature-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:15px}.city-feature-card{position:relative;min-height:230px;overflow:hidden;padding:24px;border:1px solid var(--c-border);border-radius:14px;background:linear-gradient(145deg,rgba(17,42,72,.72),rgba(8,24,44,.7));transition:transform .25s,border-color .25s}:root[data-theme="light"] .city-feature-card{background:linear-gradient(145deg,#fff,#edf3fa)}.city-feature-card:hover{transform:translateY(-5px);border-color:rgba(75,145,240,.5)}.city-feature-icon{display:grid;place-items:center;width:43px;height:43px;border:1px solid rgba(74,143,239,.25);border-radius:11px;background:rgba(46,119,224,.12);color:var(--c-blue2);font-size:22px}.city-card-index{position:absolute;top:27px;right:24px;color:var(--c-gold);font-size:9px;letter-spacing:1px}.city-feature-card h3{margin:25px 0 9px;font-size:16px}.city-feature-card p{margin:0;color:var(--c-muted);font-size:12px;line-height:1.75}.city-card-line{position:absolute;right:24px;bottom:0;left:24px;height:2px;background:linear-gradient(90deg,var(--c-blue),transparent);opacity:.7}
-        .city-store-section{position:relative;z-index:1;display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:60px;width:min(1160px,calc(100% - 64px));margin:35px auto;padding:70px 65px;border:1px solid var(--c-border);border-radius:22px;background:linear-gradient(120deg,rgba(13,34,60,.96),rgba(7,20,38,.96));overflow:hidden}:root[data-theme="light"] .city-store-section{background:linear-gradient(120deg,#fff,#eaf1fa)}.city-store-copy h2{max-width:480px}.city-store-copy>p{margin-bottom:26px}.city-store-copy>small{display:block;margin-top:15px;color:var(--c-muted);font-size:9px}.city-store-showcase{position:relative;display:grid;place-items:center;min-height:330px}.store-orbit{position:absolute;width:260px;height:260px;border:1px solid rgba(76,144,236,.25);border-radius:50%;transform:rotate(-25deg) scaleY(.55)}.store-orbit-two{width:330px;height:330px;border-color:rgba(201,170,105,.2);transform:rotate(55deg) scaleY(.48)}.store-center{position:relative;z-index:1;display:flex;width:135px;height:155px;flex-direction:column;align-items:center;justify-content:center;border:1px solid rgba(102,164,241,.35);border-radius:20px;background:linear-gradient(145deg,#173b68,#07172c);box-shadow:0 20px 60px rgba(0,0,0,.3),0 0 45px rgba(43,117,224,.17);transform:rotate(-7deg)}.store-center span{color:#70aaff;font-size:65px;font-weight:950;line-height:1;letter-spacing:-8px;padding-right:8px}.store-center b{margin-top:6px;color:#fff;font-size:12px;letter-spacing:3px}.store-center small{margin-top:4px;color:#c9aa69;font-size:8px;letter-spacing:3px}.store-item{position:absolute;z-index:2;display:grid;place-items:center;width:78px;height:78px;border:1px solid var(--c-border);border-radius:16px;background:var(--c-panel);box-shadow:0 12px 35px rgba(0,0,0,.2);transform:rotate(5deg)}.store-item span{color:var(--c-blue2);font-size:27px}.store-item small{color:var(--c-muted);font-size:8px}.store-item-1{top:18px;left:12%}.store-item-2{top:45px;right:7%}.store-item-3{right:12%;bottom:8px}.store-item-4{bottom:28px;left:7%}
-        .city-how{padding-top:120px;padding-bottom:120px}.city-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:25px}.city-step{position:relative;display:flex;gap:17px;padding:24px 20px;border-top:1px solid var(--c-border)}.step-number{color:var(--c-blue2);font-size:23px;font-weight:900;letter-spacing:-1px}.city-step h3{margin:3px 0 8px;font-size:15px}.city-step p{margin:0;color:var(--c-muted);font-size:12px;line-height:1.7}.step-arrow{position:absolute;top:23px;right:0;color:var(--c-gold);font-size:18px}
-        .city-final{position:relative;z-index:1;width:min(1160px,calc(100% - 64px));margin:0 auto 90px;padding:75px 30px;border:1px solid rgba(78,143,230,.22);border-radius:20px;background:radial-gradient(ellipse at 50% 110%,rgba(42,112,219,.23),transparent 55%),linear-gradient(135deg,#0d2544,#07172c);text-align:center;overflow:hidden}.city-final-inner{position:relative;z-index:1}.city-final h2{max-width:700px;margin:16px auto}.city-final p{margin:0 auto 25px}.city-footer{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:25px;width:min(1240px,calc(100% - 64px));min-height:105px;margin:auto;border-top:1px solid var(--c-border)}.city-footer>p{color:var(--c-gold);font-size:9px;font-weight:800;letter-spacing:1.5px}.city-footer-links{display:flex;gap:20px}.city-footer>small{color:var(--c-muted);font-size:9px}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-        @media(max-width:950px){.city-nav{display:none}.city-hero{gap:25px;min-height:600px}.city-hero h1{font-size:clamp(45px,7vw,65px)}.city-feature-grid{grid-template-columns:repeat(2,1fr)}.city-store-section{padding:55px 35px;gap:25px}.city-footer{flex-wrap:wrap;padding:25px 0}.city-footer>p{display:none}}
-        @media(max-width:650px){.city-header{width:calc(100% - 34px);height:72px;gap:10px}.city-brand{gap:7px}.city-brand-mark{width:34px;height:34px;font-size:25px}.city-brand-name{font-size:12px;letter-spacing:1px}.city-tools{gap:6px}.city-tools select{max-width:64px;height:35px;padding:0 4px;font-size:10px}.city-theme{width:34px;height:35px}.city-login{display:none}.city-signup{gap:5px;padding:10px;font-size:10px}.city-hero{grid-template-columns:1fr;width:calc(100% - 40px);gap:5px;padding:75px 0 55px}.city-hero h1{font-size:clamp(45px,12vw,65px);letter-spacing:-3px}.city-hero-copy>p{font-size:13px}.city-hero-foot{margin-top:35px;font-size:8px}.city-preview-wrap{min-height:420px;margin-top:10px}.city-preview{width:min(90%,350px)}.city-float-one{top:30px;right:-4px}.city-float-two{bottom:22px;left:-4px}.city-section{width:calc(100% - 40px);padding:75px 0}.city-section-heading{margin-bottom:28px}.city-section-heading h2,.city-store-copy h2,.city-final h2{font-size:34px;letter-spacing:-1.5px}.city-feature-grid{grid-template-columns:1fr;gap:11px}.city-feature-card{min-height:185px}.city-feature-card h3{margin-top:18px}.city-store-section{grid-template-columns:1fr;width:calc(100% - 30px);margin:15px auto;padding:35px 22px}.city-store-showcase{min-height:290px}.city-how{padding-top:75px;padding-bottom:80px}.city-steps{grid-template-columns:1fr;gap:4px}.city-step{padding:20px 8px}.step-arrow{display:none}.city-final{width:calc(100% - 30px);margin-bottom:55px;padding:55px 20px}.city-footer{width:calc(100% - 36px);justify-content:center;gap:15px;padding:25px 0}.city-footer .city-brand{display:none}.city-footer-links{flex-wrap:wrap;justify-content:center;gap:12px 18px}.city-footer-links a{font-size:10px}.city-footer>small{width:100%;text-align:center}}
-        @media(prefers-reduced-motion:reduce){.city-site *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
-      `}</style>
-    </main>
+      </footer>
+    </div>
   );
 }

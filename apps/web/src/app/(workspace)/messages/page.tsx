@@ -1,7 +1,24 @@
+"use client";
 
-import Link from "next/link";
-import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Search, Plus, MessageCircle, ArrowLeft, X,
+  Check, Pin, VolumeX, Users, LoaderCircle
+} from "lucide-react";
+import { Button } from "@/components/vc-button";
+import { createClient } from "@/lib/supabase/client";
+import { useLanguage } from "@/components/LanguageProvider";
+import "./messages.css";
+
+type Profile = {
+  id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  is_verified?: boolean;
+  status?: string;
+};
 
 type Conversation = {
   id: string;
@@ -12,489 +29,542 @@ type Conversation = {
   created_at: string;
 };
 
-function formatDate(value: string | null) {
+type Message = {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  content: string | null;
+  message_type: string;
+  created_at: string;
+};
+
+type ConversationItem = {
+  conversation: Conversation;
+  members: Profile[];
+  lastMessage: Message | null;
+  unread: boolean;
+  pinned: boolean;
+  muted: boolean;
+};
+
+const db = () => createClient();
+
+function initials(name: string) {
+  return name.trim().slice(0, 1).toUpperCase() || "?";
+}
+
+function timeLabel(value: string | null, locale: string) {
   if (!value) return "";
-
   const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) return "";
-
   const now = new Date();
   const sameDay = date.toDateString() === now.toDateString();
 
   if (sameDay) {
-    return new Intl.DateTimeFormat("fr-FR", {
+    return date.toLocaleTimeString(locale, {
       hour: "2-digit",
       minute: "2-digit",
-    }).format(date);
+    });
   }
 
   const yesterday = new Date(now);
   yesterday.setDate(now.getDate() - 1);
 
   if (date.toDateString() === yesterday.toDateString()) {
-    return "Hier";
+    return locale === "ru" ? "Вчера" : "Hier";
   }
 
-  return new Intl.DateTimeFormat("fr-FR", {
+  return date.toLocaleDateString(locale, {
     day: "2-digit",
-    month: "short",
-  }).format(date);
+    month: "2-digit",
+  });
 }
 
-function initials(value: string) {
+function Avatar({
+  src,
+  name,
+  size = "normal",
+}: {
+  src: string | null;
+  name: string;
+  size?: "normal" | "large" | "small";
+}) {
   return (
-    value
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0])
-      .join("")
-      .toUpperCase() || "C"
+    <div className={`vc-dm-avatar vc-dm-avatar--${size}`}>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" />
+      ) : (
+        <span>{initials(name)}</span>
+      )}
+    </div>
   );
 }
 
-function getMessagePreview(message: {
-  content: string | null;
-  message_type: string;
-  deleted_at: string | null;
-} | undefined) {
-  if (!message) return "Aucun message pour le moment";
+export default function MessagesPage() {
+  const router = useRouter();
+  const { locale } = useLanguage();
+  const ru = locale === "ru";
 
-  if (message.deleted_at) return "Message supprimé";
+  const [userId, setUserId] = useState("");
+  const [items, setItems] = useState<ConversationItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [filter, setFilter] = useState<"all" | "unread" | "groups" | "archived">("all");
+  const [showNew, setShowNew] = useState(false);
+  const [people, setPeople] = useState<Profile[]>([]);
+  const [peopleLoading, setPeopleLoading] = useState(false);
+  const [peopleSearch, setPeopleSearch] = useState("");
+  const [starting, setStarting] = useState("");
+  const [error, setError] = useState("");
 
-  switch (message.message_type) {
-    case "image":
-      return "📷 Photo";
-    case "video":
-      return "🎬 Vidéo";
-    case "file":
-      return "📎 Fichier";
-    case "voice":
-      return "🎤 Message vocal";
-    case "system":
-      return message.content || "Notification système";
-    default:
-      return message.content || "Message";
-  }
-}
+  const loadConversations = useCallback(async () => {
+    const client = db();
 
-export default async function MessagesPage() {
-  const supabase = await createClient();
+    const { data: auth } = await client.auth.getUser();
+    const user = auth?.user;
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+    if (!user) {
+      setLoading(false);
+      return;
+    }
 
-  if (authError || !user) {
-    redirect("/login");
-  }
+    setUserId(user.id);
 
-  // Conversations auxquelles l'utilisateur appartient.
-  const { data: memberships, error: membershipsError } = await supabase
-    .from("conversation_members")
-    .select("conversation_id,user_id,last_read_at,member_role")
-    .eq("user_id", user.id);
+    const { data: memberships, error: memberError } = await client
+      .from("conversation_members")
+      .select("conversation_id,last_read_at")
+      .eq("user_id", user.id);
 
-  if (membershipsError) {
-    console.error("Messages memberships:", membershipsError.message);
-  }
+    if (memberError) {
+      setError(ru ? "Не удалось загрузить сообщения." : "Impossible de charger les messages.");
+      setLoading(false);
+      return;
+    }
 
-  const conversationIds = [
-    ...new Set((memberships ?? []).map((item) => item.conversation_id)),
-  ];
+    const ids = (memberships ?? []).map((m: { conversation_id: string }) => m.conversation_id);
 
-  let conversations: Conversation[] = [];
-  let latestMessages: {
-    id: string;
-    conversation_id: string;
-    sender_id: string;
-    content: string | null;
-    message_type: string;
-    deleted_at: string | null;
-    created_at: string;
-  }[] = [];
+    if (!ids.length) {
+      setItems([]);
+      setLoading(false);
+      return;
+    }
 
-  let allMembers: {
-    conversation_id: string;
-    user_id: string;
-    member_role: string;
-  }[] = [];
-
-  let profiles: {
-    id: string;
-    username: string | null;
-    display_name: string | null;
-    avatar_url: string | null;
-    is_verified: boolean | null;
-  }[] = [];
-
-  if (conversationIds.length > 0) {
     const [
       conversationsResult,
-      messagesResult,
       membersResult,
+      settingsResult,
+      messagesResult,
     ] = await Promise.all([
-      supabase
-        .from("conversations")
-        .select(
-          "id,conversation_type,title,avatar_url,last_message_at,created_at"
-        )
-        .in("id", conversationIds)
+      client.from("conversations")
+        .select("id,conversation_type,title,avatar_url,last_message_at,created_at")
+        .in("id", ids)
         .order("last_message_at", { ascending: false, nullsFirst: false }),
 
-      supabase
-        .from("messages")
-        .select(
-          "id,conversation_id,sender_id,content,message_type,deleted_at,created_at"
-        )
-        .in("conversation_id", conversationIds)
-        .order("created_at", { ascending: false })
-        .limit(200),
+      client.from("conversation_members")
+        .select("conversation_id,user_id,last_read_at")
+        .in("conversation_id", ids),
 
-      supabase
-        .from("conversation_members")
-        .select("conversation_id,user_id,member_role")
-        .in("conversation_id", conversationIds),
+      client.from("conversation_user_settings")
+        .select("conversation_id,user_id,is_muted,is_archived,is_pinned")
+        .eq("user_id", user.id)
+        .in("conversation_id", ids),
+
+      client.from("messages")
+        .select("id,conversation_id,sender_id,content,message_type,created_at")
+        .in("conversation_id", ids)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false })
+        .limit(300),
     ]);
 
     if (conversationsResult.error) {
-      console.error(
-        "Messages conversations:",
-        conversationsResult.error.message
-      );
+      setError(ru ? "Ошибка загрузки диалогов." : "Erreur lors du chargement des discussions.");
+      setLoading(false);
+      return;
     }
 
-    if (messagesResult.error) {
-      console.error(
-        "Messages latest messages:",
-        messagesResult.error.message
-      );
-    }
+    const members = membersResult.data ?? [];
+    const profileIds = [...new Set(members.map((m: { user_id: string }) => m.user_id))];
 
-    if (membersResult.error) {
-      console.error(
-        "Messages participants:",
-        membersResult.error.message
-      );
-    }
+    const { data: profiles } = profileIds.length
+      ? await client.from("profiles")
+          .select("id,username,display_name,avatar_url,is_verified,status")
+          .in("id", profileIds)
+      : { data: [] };
 
-    conversations = (conversationsResult.data ?? []) as Conversation[];
+    const profileMap = new Map<string, Profile>(
+      (profiles ?? []).map((p: Profile) => [p.id, p])
+    );
 
-    latestMessages = (messagesResult.data ?? []) as typeof latestMessages;
+    const membershipMap = new Map<string, { conversation_id: string; last_read_at: string | null }>(
+      (memberships ?? []).map((m: { conversation_id: string; last_read_at: string | null }) => [m.conversation_id, m] as const)
+    );
 
-    allMembers = (membersResult.data ?? []) as typeof allMembers;
-
-    const participantIds = [
-      ...new Set(allMembers.map((member) => member.user_id)),
-    ];
-
-    if (participantIds.length > 0) {
-      const profilesResult = await supabase
-        .from("profiles")
-        .select("id,username,display_name,avatar_url,is_verified")
-        .in("id", participantIds);
-
-      if (profilesResult.error) {
-        console.error(
-          "Messages profiles:",
-          profilesResult.error.message
-        );
+    const messageMap = new Map<string, Message>();
+    for (const message of messagesResult.data ?? []) {
+      if (!messageMap.has(message.conversation_id)) {
+        messageMap.set(message.conversation_id, message);
       }
-
-      profiles = (profilesResult.data ?? []) as typeof profiles;
     }
-  }
 
-  const profileById = new Map(
-    profiles.map((profile) => [profile.id, profile])
-  );
+    const settingsMap = new Map<string, { conversation_id: string; is_muted: boolean; is_archived: boolean; is_pinned: boolean }>(
+      (settingsResult.data ?? []).map((s: { conversation_id: string; is_muted: boolean; is_archived: boolean; is_pinned: boolean }) => [s.conversation_id, s] as const)
+    );
 
-  const latestMessageByConversation = new Map<
-    string,
-    (typeof latestMessages)[number]
-  >();
+    const result: ConversationItem[] = (conversationsResult.data ?? []).map((conversation: Conversation) => {
+      const conversationMembers = members
+        .filter((m: { conversation_id: string; user_id: string }) => m.conversation_id === conversation.id)
+        .map((m: { conversation_id: string; user_id: string }) => profileMap.get(m.user_id))
+        .filter(Boolean) as Profile[];
 
-  for (const message of latestMessages) {
-    if (!latestMessageByConversation.has(message.conversation_id)) {
-      latestMessageByConversation.set(
-        message.conversation_id,
-        message
+      const lastMessage = messageMap.get(conversation.id) ?? null;
+      const membership = membershipMap.get(conversation.id);
+      const settings = settingsMap.get(conversation.id);
+
+      const unread = Boolean(
+        lastMessage &&
+        lastMessage.sender_id !== user.id &&
+        (!membership?.last_read_at ||
+          new Date(lastMessage.created_at) > new Date(membership.last_read_at))
       );
+
+      return {
+        conversation,
+        members: conversationMembers,
+        lastMessage,
+        unread,
+        pinned: Boolean(settings?.is_pinned),
+        muted: Boolean(settings?.is_muted),
+      };
+    });
+
+    result.sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return new Date(b.conversation.last_message_at ?? b.conversation.created_at).getTime()
+        - new Date(a.conversation.last_message_at ?? a.conversation.created_at).getTime();
+    });
+
+    setItems(result);
+    setLoading(false);
+  }, [ru]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadConversations();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [loadConversations]);
+
+  const openNewMessage = async () => {
+    setShowNew(true);
+    setPeopleSearch("");
+    setPeople([]);
+    setPeopleLoading(true);
+
+    const client = db();
+    const { data: auth } = await client.auth.getUser();
+
+    if (!auth.user) {
+      setPeopleLoading(false);
+      return;
     }
-  }
 
-  const membershipByConversation = new Map(
-    (memberships ?? []).map((membership) => [
-      membership.conversation_id,
-      membership,
-    ])
-  );
+    const { data } = await client
+      .from("profiles")
+      .select("id,username,display_name,avatar_url,is_verified,status")
+      .eq("status", "active")
+      .neq("id", auth.user.id)
+      .order("display_name", { ascending: true })
+      .limit(30);
 
-  const conversationCards = conversations.map((conversation) => {
-    const participants = allMembers.filter(
-      (member) => member.conversation_id === conversation.id
+    setPeople(data ?? []);
+    setPeopleLoading(false);
+  };
+
+  const searchPeople = async (value: string) => {
+    setPeopleSearch(value);
+
+    if (!value.trim()) {
+      return;
+    }
+
+    setPeopleLoading(true);
+
+    const client = db();
+    const { data: auth } = await client.auth.getUser();
+
+    if (!auth.user) {
+      setPeopleLoading(false);
+      return;
+    }
+
+    const term = value.trim().replace(/[,%()]/g, " ");
+
+    const { data } = await client
+      .from("profiles")
+      .select("id,username,display_name,avatar_url,is_verified,status")
+      .eq("status", "active")
+      .neq("id", auth.user.id)
+      .or(`username.ilike.%${term}%,display_name.ilike.%${term}%`)
+      .limit(25);
+
+    setPeople(data ?? []);
+    setPeopleLoading(false);
+  };
+
+  const startConversation = async (targetId: string) => {
+    setStarting(targetId);
+    setError("");
+
+    const client = db();
+    const { data, error: rpcError } = await client.rpc(
+      "get_or_create_direct_conversation",
+      { target_user: targetId }
     );
 
-    const otherMembers = participants.filter(
-      (member) => member.user_id !== user.id
-    );
+    if (rpcError || !data) {
+      setError(ru ? "Не удалось открыть диалог." : "Impossible d'ouvrir la discussion.");
+      setStarting("");
+      return;
+    }
 
-    const otherProfiles = otherMembers
-      .map((member) => profileById.get(member.user_id))
-      .filter(Boolean);
+    router.push(`/messages/${data}`);
+  };
 
-    const isGroup = conversation.conversation_type === "group";
+  const filteredItems = useMemo(() => {
+    return items.filter((item) => {
+      const otherMembers = item.members.filter((member) => member.id !== userId);
+      const conversationName = item.conversation.conversation_type === "group"
+        ? item.conversation.title ?? ""
+        : otherMembers.map((p) => p.display_name || p.username).join(" ");
 
-    const firstOtherProfile = otherProfiles[0];
+      const matchesSearch = !search.trim() ||
+        conversationName.toLowerCase().includes(search.toLowerCase()) ||
+        otherMembers.some((p) => p.username.toLowerCase().includes(search.toLowerCase()));
 
-    const displayName = isGroup
-      ? conversation.title || "Groupe VICE CITY"
-      : firstOtherProfile?.display_name ||
-        firstOtherProfile?.username ||
-        "Membre VICE CITY";
+      if (!matchesSearch) return false;
 
-    const avatarUrl = isGroup
-      ? conversation.avatar_url
-      : firstOtherProfile?.avatar_url;
+      const archived = false; // Les discussions archivées restent gérées par leurs paramètres.
+      if (filter === "unread" && !item.unread) return false;
+      if (filter === "groups" && item.conversation.conversation_type !== "group") return false;
+      if (filter === "archived" && !archived) return false;
+      if (filter === "all" && archived) return false;
 
-    const lastMessage = latestMessageByConversation.get(
-      conversation.id
-    );
+      return true;
+    });
+  }, [items, search, filter, userId]);
 
-    const membership = membershipByConversation.get(
-      conversation.id
-    );
+  const titleFor = (item: ConversationItem) => {
+    if (item.conversation.conversation_type === "group") {
+      return item.conversation.title || (ru ? "Группа" : "Groupe");
+    }
 
-    const lastMessageIsUnread =
-      !!lastMessage &&
-      lastMessage.sender_id !== user.id &&
-      (!membership?.last_read_at ||
-        new Date(lastMessage.created_at).getTime() >
-          new Date(membership.last_read_at).getTime());
+    const other = item.members.find((member) => member.id !== userId);
+    return other?.display_name || other?.username || (ru ? "Пользователь" : "Utilisateur");
+  };
 
-    const preview = getMessagePreview(lastMessage);
+  const avatarFor = (item: ConversationItem) => {
+    if (item.conversation.conversation_type === "group") {
+      return item.conversation.avatar_url;
+    }
 
-    const senderPrefix =
-      lastMessage?.sender_id === user.id ? "Vous : " : "";
+    return item.members.find((member) => member.id !== userId)?.avatar_url ?? null;
+  };
 
-    return {
-      id: conversation.id,
-      displayName,
-      avatarUrl,
-      isGroup,
-      participantCount: participants.length,
-      verified: !isGroup && !!firstOtherProfile?.is_verified,
-      preview: `${senderPrefix}${preview}`,
-      date: formatDate(
-        lastMessage?.created_at || conversation.last_message_at
-      ),
-      unread: lastMessageIsUnread,
-      sortDate:
-        lastMessage?.created_at ||
-        conversation.last_message_at ||
-        conversation.created_at,
-    };
-  });
-
-  conversationCards.sort(
-    (a, b) =>
-      new Date(b.sortDate).getTime() -
-      new Date(a.sortDate).getTime()
-  );
+  const snippetFor = (item: ConversationItem) => {
+    if (!item.lastMessage) return ru ? "Начните общение" : "Commencez la conversation";
+    if (item.lastMessage.sender_id === userId) {
+      return `${ru ? "Вы: " : "Vous : "}${item.lastMessage.content ?? ""}`;
+    }
+    return item.lastMessage.content || (ru ? "Вложение" : "Pièce jointe");
+  };
 
   return (
-    <main className="min-h-screen bg-[#100b10] px-4 py-6 text-white sm:px-6 lg:px-10 lg:py-10">
-      <div className="mx-auto max-w-[1250px]">
-
-        {/* HEADER */}
-        <header className="mb-9 flex flex-wrap items-center justify-between gap-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#d9b66d]/30 bg-[#d9b66d]/10 text-2xl text-[#e7c982]">
-              ◇
-            </div>
-
+    <main className="vc-messages-page">
+      <section className="vc-inbox">
+        <header className="vc-inbox-header">
+          <div className="vc-inbox-heading">
             <div>
-              <p className="text-sm font-black tracking-[0.2em]">
-                VICE CITY
-              </p>
-              <p className="text-[9px] font-semibold tracking-[0.3em] text-[#d9b66d]">
-                PRIVATE MESSAGING
-              </p>
+              <span className="vc-inbox-eyebrow">VICE CITY</span>
+              <h1>{ru ? "Сообщения" : "Messages"}</h1>
             </div>
+            <Button variant="primary" size="sm"
+              className="vc-new-message"
+              onClick={openNewMessage}
+              aria-label={ru ? "Новое сообщение" : "Nouveau message"}
+            >
+              <Plus size={21} />
+            </Button>
           </div>
 
-          <Link
-            href="/marketplace"
-            className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-xs font-bold text-white/65 transition hover:border-[#d9b66d]/30 hover:text-[#e7c982]"
-          >
-            Marketplace →
-          </Link>
+          <label className="vc-inbox-search">
+            <Search size={18} />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={ru ? "Поиск" : "Rechercher"}
+            />
+            {search && (
+              <Button variant="ghost" onClick={() => setSearch("")} aria-label="Effacer">
+                <X size={16} />
+              </Button>
+            )}
+          </label>
+
+          <div className="vc-inbox-filters">
+            {[
+              ["all", ru ? "Все" : "Tout"],
+              ["unread", ru ? "Непрочитанные" : "Non lus"],
+              ["groups", ru ? "Группы" : "Groupes"],
+            ].map(([value, label]) => (
+              <Button variant="ghost"
+                key={value}
+                className={filter === value ? "active" : ""}
+                onClick={() => setFilter(value as typeof filter)}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
         </header>
 
-        {/* TITLE */}
-        <section className="mb-8">
-          <p className="text-[10px] font-bold tracking-[0.3em] text-[#d9b66d]">
-            YOUR CONNECTIONS
-          </p>
-
-          <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="text-4xl font-black tracking-tight sm:text-5xl">
-                Messages<span className="text-[#d9b66d]">.</span>
-              </h1>
-
-              <p className="mt-3 max-w-xl text-sm leading-7 text-white/45">
-                Tes conversations privées et tes échanges avec
-                les membres de la communauté VICE CITY.
-              </p>
+        <div className="vc-inbox-list">
+          {loading ? (
+            <div className="vc-inbox-loading">
+              <LoaderCircle className="vc-spin" size={25} />
+              <span>{ru ? "Загрузка..." : "Chargement..."}</span>
             </div>
-
-            <div className="rounded-2xl border border-[#d9b66d]/20 bg-[#d9b66d]/[0.06] px-5 py-3">
-              <p className="text-2xl font-black text-[#e7c982]">
-                {conversationCards.length}
-              </p>
-              <p className="mt-1 text-[9px] font-bold uppercase tracking-wider text-white/40">
-                Conversation{conversationCards.length > 1 ? "s" : ""}
-              </p>
+          ) : error ? (
+            <div className="vc-inbox-empty">
+              <MessageCircle size={30} />
+              <p>{error}</p>
+              <Button variant="secondary" size="sm" onClick={() => void loadConversations()}>
+                {ru ? "Повторить" : "Réessayer"}
+              </Button>
             </div>
-          </div>
-        </section>
-
-        {/* INBOX */}
-        <section className="overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#1a131b]">
-
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-6 py-5">
-            <div>
-              <h2 className="text-base font-black">
-                Boîte de réception
-              </h2>
-              <p className="mt-1 text-[11px] text-white/35">
-                Tes discussions récentes
+          ) : filteredItems.length === 0 ? (
+            <div className="vc-inbox-empty">
+              <div className="vc-empty-icon"><MessageCircle size={27} /></div>
+              <h3>{ru ? "Пока нет сообщений" : "Pas encore de messages"}</h3>
+              <p>
+                {search
+                  ? (ru ? "Ничего не найдено." : "Aucune discussion trouvée.")
+                  : (ru ? "Начните общение с кем-нибудь." : "Commencez une conversation avec quelqu'un.")}
               </p>
-            </div>
-
-            <span className="rounded-full border border-[#d9b66d]/20 bg-[#d9b66d]/[0.06] px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-[#e7c982]">
-              Privé
-            </span>
-          </div>
-
-          {membershipsError ? (
-            <div className="px-6 py-16 text-center">
-              <p className="text-sm font-bold text-red-300">
-                Impossible de charger tes conversations.
-              </p>
-              <p className="mt-2 text-xs text-white/40">
-                Vérifie ta connexion et réessaie.
-              </p>
-            </div>
-          ) : conversationCards.length === 0 ? (
-            <div className="px-6 py-20 text-center sm:px-12">
-              <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] border border-[#d9b66d]/20 bg-[#d9b66d]/[0.06] text-4xl text-[#d9b66d]">
-                ✉
-              </div>
-
-              <h3 className="mt-7 text-2xl font-black">
-                Ta boîte est encore vide.
-              </h3>
-
-              <p className="mx-auto mt-3 max-w-md text-sm leading-7 text-white/40">
-                Lorsque tu commenceras à échanger avec un membre
-                de VICE CITY, tes conversations apparaîtront ici.
-              </p>
-
-              <Link
-                href="/marketplace"
-                className="mt-8 inline-flex rounded-xl bg-[#a52d4c] px-6 py-4 text-xs font-black transition hover:bg-[#bd385b]"
-              >
-                Découvrir le Marketplace →
-              </Link>
+              {!search && (
+                <Button variant="primary" size="md" onClick={openNewMessage}>
+                  <Plus size={16} /> {ru ? "Новое сообщение" : "Nouveau message"}
+                </Button>
+              )}
             </div>
           ) : (
-            <div className="divide-y divide-white/[0.06]">
-              {conversationCards.map((conversation) => (
-                <Link
-                  key={conversation.id}
-                  href={`/messages/${conversation.id}`}
-                  className="group flex items-center gap-4 px-5 py-5 transition hover:bg-white/[0.035] sm:px-6"
+            filteredItems.map((item) => {
+              const name = titleFor(item);
+
+              return (
+                <Button variant="ghost"
+                  className={`vc-conversation-row ${item.unread ? "is-unread" : ""}`}
+                  key={item.conversation.id}
+                  onClick={() => router.push(`/messages/${item.conversation.id}`)}
                 >
-                  {/* AVATAR */}
-                  <div className="relative shrink-0">
-                    {conversation.avatarUrl ? (
-                      <img
-                        src={conversation.avatarUrl}
-                        alt=""
-                        className="h-14 w-14 rounded-2xl border border-white/10 object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[#a52d4c]/25 bg-[#a52d4c]/15 text-lg font-black text-[#e7c982]">
-                        {initials(conversation.displayName)}
-                      </div>
-                    )}
-
-                    {conversation.unread && (
-                      <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full border-[3px] border-[#1a131b] bg-[#d9b66d]" />
-                    )}
-                  </div>
-
-                  {/* CONTENT */}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate text-sm font-black text-white transition group-hover:text-[#e7c982]">
-                        {conversation.displayName}
-                      </h3>
-
-                      {conversation.verified && (
-                        <span className="text-xs text-[#d9b66d]">
-                          ✓
-                        </span>
-                      )}
-
-                      {conversation.isGroup && (
-                        <span className="rounded-full border border-white/10 px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white/40">
-                          Groupe · {conversation.participantCount}
-                        </span>
-                      )}
+                  <Avatar src={avatarFor(item)} name={name} />
+                  <div className="vc-conversation-copy">
+                    <div className="vc-conversation-topline">
+                      <strong>{name}</strong>
+                      <time>{timeLabel(
+                        item.lastMessage?.created_at ?? item.conversation.last_message_at,
+                        locale
+                      )}</time>
                     </div>
-
-                    <p
-                      className={`mt-2 truncate text-xs ${
-                        conversation.unread
-                          ? "font-bold text-white/85"
-                          : "text-white/40"
-                      }`}
-                    >
-                      {conversation.preview}
-                    </p>
+                    <div className="vc-conversation-bottomline">
+                      <span>{snippetFor(item)}</span>
+                      <div className="vc-conversation-indicators">
+                        {item.pinned && <Pin size={13} />}
+                        {item.muted && <VolumeX size={13} />}
+                        {item.unread && <i />}
+                      </div>
+                    </div>
                   </div>
+                </Button>
+              );
+            })
+          )}
+        </div>
+      </section>
 
-                  {/* DATE + ARROW */}
-                  <div className="flex shrink-0 flex-col items-end gap-3">
-                    <span className="text-[10px] text-white/30">
-                      {conversation.date}
-                    </span>
+      <section className="vc-inbox-preview">
+        <div className="vc-preview-content">
+          <div className="vc-preview-icon"><MessageCircle size={34} /></div>
+          <h2>{ru ? "Ваши сообщения" : "Vos messages"}</h2>
+          <p>
+            {ru
+              ? "Выберите переписку, чтобы продолжить общение."
+              : "Sélectionnez une conversation pour reprendre vos échanges."}
+          </p>
+          <Button variant="primary" size="md" onClick={openNewMessage}>
+            <Plus size={17} /> {ru ? "Новое сообщение" : "Nouveau message"}
+          </Button>
+        </div>
+      </section>
 
-                    <span className="text-sm text-[#d9b66d]/50 transition group-hover:translate-x-1 group-hover:text-[#e7c982]">
-                      →
-                    </span>
-                  </div>
-                </Link>
+      {showNew && (
+        <div className="vc-new-overlay" onMouseDown={(e) => {
+          if (e.target === e.currentTarget) setShowNew(false);
+        }}>
+          <section className="vc-new-modal">
+            <header>
+              <Button variant="ghost" onClick={() => setShowNew(false)} aria-label="Fermer">
+                <ArrowLeft size={20} />
+              </Button>
+              <h2>{ru ? "Новое сообщение" : "Nouveau message"}</h2>
+              <Button variant="ghost" onClick={() => setShowNew(false)} aria-label="Fermer">
+                <X size={19} />
+              </Button>
+            </header>
+
+            <label className="vc-new-search">
+              <span>{ru ? "Кому:" : "À :"}</span>
+              <input
+                autoFocus
+                value={peopleSearch}
+                onChange={(event) => void searchPeople(event.target.value)}
+                placeholder={ru ? "Имя пользователя..." : "Nom d'utilisateur..."}
+              />
+            </label>
+
+            <div className="vc-people-list">
+              {peopleLoading ? (
+                <div className="vc-inbox-loading">
+                  <LoaderCircle className="vc-spin" size={23} />
+                </div>
+              ) : people.length === 0 ? (
+                <p className="vc-people-empty">
+                  {ru ? "Пользователи не найдены." : "Aucun utilisateur trouvé."}
+                </p>
+              ) : people.map((person) => (
+                <Button variant="ghost"
+                  key={person.id}
+                  className="vc-person-row"
+                  disabled={Boolean(starting)}
+                  onClick={() => void startConversation(person.id)}
+                >
+                  <Avatar src={person.avatar_url} name={person.display_name || person.username} />
+                  <span>
+                    <strong>{person.display_name || person.username}</strong>
+                    <small>@{person.username}</small>
+                  </span>
+                  {starting === person.id
+                    ? <LoaderCircle className="vc-spin" size={18} />
+                    : <span className="vc-person-arrow">›</span>}
+                </Button>
               ))}
             </div>
-          )}
-        </section>
 
-        {/* FOOTER */}
-        <footer className="mt-10 border-t border-white/[0.07] py-7 text-center">
-          <p className="text-[9px] font-bold tracking-[0.3em] text-[#d9b66d]/55">
-            VICE CITY / PRIVATE MESSAGING
-          </p>
-          <p className="mt-2 text-[10px] text-white/25">
-            Your city. Your people. Your conversations.
-          </p>
-        </footer>
-      </div>
+            {error && <p className="vc-modal-error">{error}</p>}
+          </section>
+        </div>
+      )}
     </main>
   );
 }

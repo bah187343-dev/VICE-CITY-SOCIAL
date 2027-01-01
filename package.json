@@ -1,16 +1,13 @@
-﻿{
-  "name": "vice-city-social",
+{
+  "name": "vice-city-rebuild",
   "version": "1.0.0",
   "private": true,
-  "workspaces": [
-    "apps/web",
-    "apps/mobile",
-    "packages/*"
-  ],
+  "packageManager": "pnpm@10.0.0",
   "scripts": {
-    "web": "npm run dev --workspace=apps/web",
-    "mobile": "npm run start --workspace=apps/mobile",
-    "build:web": "npm run build --workspace=apps/web",
-    "lint:web": "npm run lint --workspace=apps/web"
+    "dev": "pnpm --filter @vice-city/web dev",
+    "build": "pnpm --filter @vice-city/web build",
+    "start": "pnpm --filter @vice-city/web start",
+    "lint": "pnpm --filter @vice-city/web lint",
+    "typecheck": "pnpm --filter @vice-city/web typecheck"
   }
 }

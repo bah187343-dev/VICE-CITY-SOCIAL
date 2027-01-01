@@ -1,18 +1,23 @@
-﻿import { createBrowserClient } from "@supabase/ssr";
+import { createBrowserClient } from "@supabase/ssr";
 
-let supabaseClient: ReturnType<typeof createBrowserClient> | undefined;
+let browserClient: ReturnType<typeof createBrowserClient> | undefined;
 
 export function createClient() {
-  if (!supabaseClient) {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
-    if (!supabaseUrl || !supabaseKey) {
-      throw new Error("Configuration Supabase manquante.");
-    }
-
-    supabaseClient = createBrowserClient(supabaseUrl, supabaseKey);
+  if (!supabaseUrl || !supabaseKey) {
+    throw new Error(
+      "Configuration Supabase manquante. Vérifiez les variables d'environnement."
+    );
   }
 
-  return supabaseClient;
+  if (!browserClient) {
+    browserClient = createBrowserClient(
+      supabaseUrl,
+      supabaseKey
+    );
+  }
+
+  return browserClient;
 }

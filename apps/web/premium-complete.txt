@@ -1,0 +1,461 @@
+﻿"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  Coins,
+  Crown,
+  LoaderCircle,
+  LockKeyhole,
+  ShieldCheck,
+  Sparkles,
+  Wallet,
+  Zap,
+} from "lucide-react";
+
+import { createClient } from "@/lib/supabase/client";
+import { useLanguage } from "@/components/LanguageProvider";
+import "./premium.css";
+
+type WalletData = {
+  purchased_balance: number;
+  earned_balance: number;
+  reserved_purchased: number;
+  reserved_earned: number;
+};
+
+type SubscriptionData = {
+  status: string;
+  current_period_end: string | null;
+};
+
+const PRICE = 10000;
+const DURATION_DAYS = 30;
+
+export default function PremiumPage() {
+  const router = useRouter();
+  const { locale } = useLanguage();
+  const fr = locale === "fr";
+  const supabase = useMemo(() => createClient(), []);
+
+  const [loading, setLoading] = useState(true);
+  const [processing, setProcessing] = useState(false);
+  const [balance, setBalance] = useState(0);
+  const [now, setNow] = useState(0);
+  const [subscription, setSubscription] = useState<SubscriptionData | null>(null);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+  const [insufficient, setInsufficient] = useState(false);
+
+  const loadAccount = useCallback(async () => {
+    const { data: authData, error: authError } =
+      await supabase.auth.getUser();
+
+    setNow(Date.now());
+    setError("");
+
+    if (authError || !authData.user) {
+      router.replace("/login");
+      return;
+    }
+
+    const [walletResult, subscriptionResult] = await Promise.all([
+      supabase
+        .from("wallets")
+        .select(
+          "purchased_balance,earned_balance,reserved_purchased,reserved_earned"
+        )
+        .eq("user_id", authData.user.id)
+        .maybeSingle(),
+
+      supabase
+        .from("user_subscriptions")
+        .select("status,current_period_end")
+        .eq("user_id", authData.user.id)
+        .eq("plan_id", "a7792add-2fa2-4424-a0d7-a1513b358b7a")
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+
+    if (walletResult.error) {
+      setError(
+        fr
+          ? "Impossible de consulter ton portefeuille."
+          : "ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð·Ð°Ð³Ñ€ÑƒÐ·Ð¸Ñ‚ÑŒ ÐºÐ¾ÑˆÐµÐ»Ñ‘Ðº."
+      );
+    } else {
+      const wallet = walletResult.data as WalletData | null;
+
+      const purchased = Number(wallet?.purchased_balance ?? 0);
+      const earned = Number(wallet?.earned_balance ?? 0);
+      const reservedPurchased = Number(wallet?.reserved_purchased ?? 0);
+      const reservedEarned = Number(wallet?.reserved_earned ?? 0);
+
+      setBalance(
+        Math.max(0, purchased - reservedPurchased) +
+        Math.max(0, earned - reservedEarned)
+      );
+    }
+
+    if (subscriptionResult.error) {
+      setSubscription(null);
+    } else {
+      setSubscription(subscriptionResult.data as SubscriptionData | null);
+    }
+
+    setLoading(false);
+  }, [supabase, router, fr]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void loadAccount();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [loadAccount]);
+
+  const activeSubscription =
+    now > 0 &&
+    subscription?.status === "active" &&
+    !!subscription.current_period_end &&
+    new Date(subscription.current_period_end).getTime() > now;
+
+  const formattedBalance = new Intl.NumberFormat(
+    fr ? "fr-FR" : "ru-RU"
+  ).format(balance);
+
+  const formattedPrice = new Intl.NumberFormat(
+    fr ? "fr-FR" : "ru-RU"
+  ).format(PRICE);
+
+  const endDate = subscription?.current_period_end
+    ? new Intl.DateTimeFormat(fr ? "fr-FR" : "ru-RU", {
+        dateStyle: "long",
+      }).format(new Date(subscription.current_period_end))
+    : "";
+
+  async function purchasePremium() {
+    if (processing || loading) return;
+
+    if (balance < PRICE) {
+      setInsufficient(true);
+      return;
+    }
+
+    setProcessing(true);
+    setError("");
+    setSuccess(false);
+    setInsufficient(false);
+
+    try {
+      const storageKey = "vice-city-premium-purchase-idempotency";
+      let idempotencyKey = window.sessionStorage.getItem(storageKey);
+      if (!idempotencyKey) {
+        idempotencyKey = crypto.randomUUID();
+        window.sessionStorage.setItem(storageKey, idempotencyKey);
+      }
+
+      const response = await fetch("/api/premium/purchase", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ idempotencyKey }),
+      });
+
+      const result = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        const message = String(result.error ?? result.message ?? "");
+
+        if (
+          response.status === 409 ||
+          message.toLowerCase().includes("insufficient") ||
+          message.toLowerCase().includes("insuffisant")
+        ) {
+          setInsufficient(true);
+        } else {
+          setError(
+            message ||
+            (fr
+              ? "L'achat n'a pas pu Ãªtre effectuÃ©. RÃ©essaie."
+              : "ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð²Ñ‹Ð¿Ð¾Ð»Ð½Ð¸Ñ‚ÑŒ Ð¿Ð¾ÐºÑƒÐ¿ÐºÑƒ. ÐŸÐ¾Ð¿Ñ€Ð¾Ð±ÑƒÐ¹ ÐµÑ‰Ñ‘ Ñ€Ð°Ð·.")
+          );
+        }
+
+        return;
+      }
+
+      window.sessionStorage.removeItem(storageKey);
+      setSuccess(true);
+      await loadAccount();
+    } catch {
+      setError(
+        fr
+          ? "Une erreur rÃ©seau est survenue. VÃ©rifie ta connexion."
+          : "ÐŸÑ€Ð¾Ð¸Ð·Ð¾ÑˆÐ»Ð° Ð¾ÑˆÐ¸Ð±ÐºÐ° ÑÐµÑ‚Ð¸. ÐŸÑ€Ð¾Ð²ÐµÑ€ÑŒ Ð¿Ð¾Ð´ÐºÐ»ÑŽÑ‡ÐµÐ½Ð¸Ðµ."
+      );
+    } finally {
+      setProcessing(false);
+    }
+  }
+
+  return (
+    <main className="premium-page">
+      <div className="premium-container">
+        <button
+          type="button"
+          className="premium-back"
+          onClick={() => router.push("/store")}
+        >
+          <ArrowLeft size={17} />
+          {fr ? "Retour au CITY Store" : "ÐÐ°Ð·Ð°Ð´ Ð² CITY Store"}
+        </button>
+
+        <section className="premium-hero">
+          <div className="premium-hero-glow" />
+
+          <div className="premium-hero-content">
+            <div className="premium-eyebrow">
+              <Crown size={15} />
+              {fr ? "ABONNEMENT OFFICIEL" : "ÐžÐ¤Ð˜Ð¦Ð˜ÐÐ›Ð¬ÐÐÐ¯ ÐŸÐžÐ”ÐŸÐ˜Ð¡ÐšÐ"}
+            </div>
+
+            <div className="premium-title-row">
+              <div>
+                <h1>VICE CITY <span>PREMIUM</span></h1>
+                <p>
+                  {fr
+                    ? "DÃ©veloppe ta prÃ©sence. Publie. Fais dÃ©couvrir tes projets."
+                    : "Ð Ð°Ð·Ð²Ð¸Ð²Ð°Ð¹ ÑÐ²Ð¾Ñ‘ Ð¿Ñ€Ð¸ÑÑƒÑ‚ÑÑ‚Ð²Ð¸Ðµ. ÐŸÑƒÐ±Ð»Ð¸ÐºÑƒÐ¹. ÐŸÐ¾ÐºÐ°Ð·Ñ‹Ð²Ð°Ð¹ ÑÐ²Ð¾Ð¸ Ð¿Ñ€Ð¾ÐµÐºÑ‚Ñ‹."}
+                </p>
+              </div>
+
+              <div className="premium-crown">
+                <Crown size={39} strokeWidth={1.5} />
+                <Sparkles size={16} />
+              </div>
+            </div>
+
+            <div className="premium-hero-bottom">
+              <span>
+                <CheckCircle2 size={15} />
+                {fr ? "AccÃ¨s pendant 30 jours" : "Ð”Ð¾ÑÑ‚ÑƒÐ¿ Ð½Ð° 30 Ð´Ð½ÐµÐ¹"}
+              </span>
+              <span>
+                <ShieldCheck size={15} />
+                {fr ? "Activation sÃ©curisÃ©e" : "Ð‘ÐµÐ·Ð¾Ð¿Ð°ÑÐ½Ð°Ñ Ð°ÐºÑ‚Ð¸Ð²Ð°Ñ†Ð¸Ñ"}
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <div className="premium-layout">
+          <section className="premium-benefits">
+            <div className="premium-section-heading">
+              <span>{fr ? "TON ACCÃˆS PREMIUM" : "Ð¢Ð’ÐžÐ™ PREMIUM Ð”ÐžÐ¡Ð¢Ð£ÐŸ"}</span>
+              <h2>
+                {fr ? "Plus de possibilitÃ©s pour publier." : "Ð‘Ð¾Ð»ÑŒÑˆÐµ Ð²Ð¾Ð·Ð¼Ð¾Ð¶Ð½Ð¾ÑÑ‚ÐµÐ¹ Ð´Ð»Ñ Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸Ð¹."}
+              </h2>
+              <p>
+                {fr
+                  ? "L'abonnement active les outils de publication de VICE CITY."
+                  : "ÐŸÐ¾Ð´Ð¿Ð¸ÑÐºÐ° Ð¾Ñ‚ÐºÑ€Ñ‹Ð²Ð°ÐµÑ‚ Ð²Ð¾Ð·Ð¼Ð¾Ð¶Ð½Ð¾ÑÑ‚Ð¸ Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸Ð¸ Ð² VICE CITY."}
+              </p>
+            </div>
+
+            <div className="premium-benefit-list">
+              <article className="premium-benefit">
+                <div className="premium-benefit-icon">
+                  <Zap size={21} />
+                </div>
+                <div>
+                  <h3>{fr ? "Marketplace" : "Marketplace"}</h3>
+                  <p>
+                    {fr
+                      ? "Publie tes annonces de produits physiques, numÃ©riques et services."
+                      : "ÐŸÑƒÐ±Ð»Ð¸ÐºÑƒÐ¹ Ð¾Ð±ÑŠÑÐ²Ð»ÐµÐ½Ð¸Ñ Ð¾ Ñ„Ð¸Ð·Ð¸Ñ‡ÐµÑÐºÐ¸Ñ… Ð¸ Ñ†Ð¸Ñ„Ñ€Ð¾Ð²Ñ‹Ñ… Ñ‚Ð¾Ð²Ð°Ñ€Ð°Ñ… Ð¸ ÑƒÑÐ»ÑƒÐ³Ð°Ñ…."}
+                  </p>
+                </div>
+                <Check size={18} />
+              </article>
+
+              <article className="premium-benefit">
+                <div className="premium-benefit-icon">
+                  <CalendarDays size={21} />
+                </div>
+                <div>
+                  <h3>{fr ? "Ã‰vÃ©nements" : "ÐœÐµÑ€Ð¾Ð¿Ñ€Ð¸ÑÑ‚Ð¸Ñ"}</h3>
+                  <p>
+                    {fr
+                      ? "PrÃ©sente tes soirÃ©es, confÃ©rences, rencontres et compÃ©titions."
+                      : "Ð¡Ð¾Ð·Ð´Ð°Ð²Ð°Ð¹ Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸Ð¸ Ð¾ Ð²ÐµÑ‡ÐµÑ€Ð¸Ð½ÐºÐ°Ñ…, ÐºÐ¾Ð½Ñ„ÐµÑ€ÐµÐ½Ñ†Ð¸ÑÑ…, Ð²ÑÑ‚Ñ€ÐµÑ‡Ð°Ñ… Ð¸ ÑÐ¾Ñ€ÐµÐ²Ð½Ð¾Ð²Ð°Ð½Ð¸ÑÑ…."}
+                  </p>
+                </div>
+                <Check size={18} />
+              </article>
+
+              <article className="premium-benefit">
+                <div className="premium-benefit-icon">
+                  <ShieldCheck size={21} />
+                </div>
+                <div>
+                  <h3>{fr ? "VisibilitÃ© prÃ©servÃ©e" : "Ð¡Ð¾Ñ…Ñ€Ð°Ð½ÐµÐ½Ð¸Ðµ Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸Ð¹"}</h3>
+                  <p>
+                    {fr
+                      ? "Ã€ expiration, tes publications sont masquÃ©es, pas supprimÃ©es. Elles rÃ©apparaissent aprÃ¨s renouvellement."
+                      : "ÐŸÐ¾ÑÐ»Ðµ Ð¾ÐºÐ¾Ð½Ñ‡Ð°Ð½Ð¸Ñ Ð¿Ð¾Ð´Ð¿Ð¸ÑÐºÐ¸ Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸Ð¸ ÑÐºÑ€Ñ‹Ð²Ð°ÑŽÑ‚ÑÑ, Ð½Ð¾ Ð½Ðµ ÑƒÐ´Ð°Ð»ÑÑŽÑ‚ÑÑ. ÐŸÐ¾ÑÐ»Ðµ Ð¿Ñ€Ð¾Ð´Ð»ÐµÐ½Ð¸Ñ Ð¾Ð½Ð¸ ÑÐ½Ð¾Ð²Ð° ÑÑ‚Ð°Ð½Ð¾Ð²ÑÑ‚ÑÑ Ð²Ð¸Ð´Ð¸Ð¼Ñ‹Ð¼Ð¸."}
+                  </p>
+                </div>
+                <Check size={18} />
+              </article>
+            </div>
+
+            <div className="premium-contact-note">
+              <LockKeyhole size={17} />
+              <p>
+                {fr
+                  ? "Les Ã©changes entre acheteurs, vendeurs et organisateurs restent directs via la messagerie VICE CITY."
+                  : "ÐžÐ±Ñ‰ÐµÐ½Ð¸Ðµ Ð¼ÐµÐ¶Ð´Ñƒ Ð¿Ð¾ÐºÑƒÐ¿Ð°Ñ‚ÐµÐ»ÑÐ¼Ð¸, Ð¿Ñ€Ð¾Ð´Ð°Ð²Ñ†Ð°Ð¼Ð¸ Ð¸ Ð¾Ñ€Ð³Ð°Ð½Ð¸Ð·Ð°Ñ‚Ð¾Ñ€Ð°Ð¼Ð¸ Ð¿Ñ€Ð¾Ñ…Ð¾Ð´Ð¸Ñ‚ Ð½Ð°Ð¿Ñ€ÑÐ¼ÑƒÑŽ Ñ‡ÐµÑ€ÐµÐ· ÑÐ¾Ð¾Ð±Ñ‰ÐµÐ½Ð¸Ñ VICE CITY."}
+              </p>
+            </div>
+          </section>
+
+          <aside className="premium-purchase-card">
+            <div className="premium-card-top">
+              <span>{fr ? "FORMULE UNIQUE" : "Ð•Ð”Ð˜ÐÐ«Ð™ Ð¢ÐÐ Ð˜Ð¤"}</span>
+              <BadgeCheck size={20} />
+            </div>
+
+            <h2>PREMIUM</h2>
+            <p className="premium-duration">
+              {fr ? `${DURATION_DAYS} jours d'accÃ¨s` : `${DURATION_DAYS} Ð´Ð½ÐµÐ¹ Ð´Ð¾ÑÑ‚ÑƒÐ¿Ð°`}
+            </p>
+
+            <div className="premium-price">
+              <Coins size={25} />
+              <strong>{formattedPrice}</strong>
+              <span>V-Coins</span>
+            </div>
+
+            <div className="premium-equivalent">
+              {fr ? "Ã‰quivalent Ã  500 RUB" : "Ð­ÐºÐ²Ð¸Ð²Ð°Ð»ÐµÐ½Ñ‚ 500 RUB"}
+            </div>
+
+            <div className="premium-card-divider" />
+
+            <div className="premium-wallet-row">
+              <div>
+                <span>{fr ? "Solde disponible" : "Ð”Ð¾ÑÑ‚ÑƒÐ¿Ð½Ñ‹Ð¹ Ð±Ð°Ð»Ð°Ð½Ñ"}</span>
+                <strong>
+                  <Wallet size={16} />
+                  {loading ? "â€”" : formattedBalance} V-Coins
+                </strong>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push("/wallet")}
+                className="premium-wallet-link"
+              >
+                {fr ? "Recharger" : "ÐŸÐ¾Ð¿Ð¾Ð»Ð½Ð¸Ñ‚ÑŒ"}
+                <ArrowRight size={14} />
+              </button>
+            </div>
+
+            {loading ? (
+              <div className="premium-loading">
+                <LoaderCircle size={19} />
+                {fr ? "Chargement du compte..." : "Ð—Ð°Ð³Ñ€ÑƒÐ·ÐºÐ° Ð°ÐºÐºÐ°ÑƒÐ½Ñ‚Ð°..."}
+              </div>
+            ) : activeSubscription ? (
+              <div className="premium-active">
+                <CheckCircle2 size={19} />
+                <div>
+                  <strong>
+                    {fr ? "Abonnement actif" : "ÐŸÐ¾Ð´Ð¿Ð¸ÑÐºÐ° Ð°ÐºÑ‚Ð¸Ð²Ð½Ð°"}
+                  </strong>
+                  <span>
+                    {fr ? "Valable jusqu'au " : "Ð”ÐµÐ¹ÑÑ‚Ð²ÑƒÐµÑ‚ Ð´Ð¾ "}
+                    {endDate}
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="premium-buy-button"
+                onClick={purchasePremium}
+                disabled={processing || loading}
+              >
+                {processing ? (
+                  <>
+                    <LoaderCircle size={18} className="premium-button-spinner" />
+                    {fr ? "Activation en cours..." : "ÐÐºÑ‚Ð¸Ð²Ð°Ñ†Ð¸Ñ..."}
+                  </>
+                ) : (
+                  <>
+                    <Crown size={18} />
+                    {fr ? "Activer Premium" : "ÐŸÐ¾Ð´ÐºÐ»ÑŽÑ‡Ð¸Ñ‚ÑŒ Premium"}
+                    <ArrowRight size={17} />
+                  </>
+                )}
+              </button>
+            )}
+
+            {insufficient && (
+              <div className="premium-message premium-warning">
+                <p>
+                  {fr
+                    ? "Ton solde disponible est insuffisant. Il te faut 10 000 V-Coins."
+                    : "ÐÐµÐ´Ð¾ÑÑ‚Ð°Ñ‚Ð¾Ñ‡Ð½Ð¾ ÑÑ€ÐµÐ´ÑÑ‚Ð². ÐÐµÐ¾Ð±Ñ…Ð¾Ð´Ð¸Ð¼Ð¾ 10 000 V-Coins."}
+                </p>
+                <button type="button" onClick={() => router.push("/wallet")}>
+                  {fr ? "Obtenir des V-Coins" : "ÐŸÐ¾Ð»ÑƒÑ‡Ð¸Ñ‚ÑŒ V-Coins"}
+                  <ArrowRight size={14} />
+                </button>
+              </div>
+            )}
+
+            {error && (
+              <div className="premium-message premium-error">
+                {error}
+              </div>
+            )}
+
+            {success && (
+              <div className="premium-message premium-success">
+                <CheckCircle2 size={18} />
+                {fr
+                  ? "VICE CITY PREMIUM a Ã©tÃ© activÃ© avec succÃ¨s."
+                  : "VICE CITY PREMIUM ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð°ÐºÑ‚Ð¸Ð²Ð¸Ñ€Ð¾Ð²Ð°Ð½."}
+              </div>
+            )}
+
+            <p className="premium-secure-note">
+              <LockKeyhole size={13} />
+              {fr
+                ? "Paiement dÃ©bitÃ© de ton portefeuille V-Coins."
+                : "ÐžÐ¿Ð»Ð°Ñ‚Ð° ÑÐ¿Ð¸ÑÑ‹Ð²Ð°ÐµÑ‚ÑÑ Ñ Ñ‚Ð²Ð¾ÐµÐ³Ð¾ ÐºÐ¾ÑˆÐµÐ»ÑŒÐºÐ° V-Coins."}
+            </p>
+          </aside>
+        </div>
+
+        <footer className="premium-footer">
+          <ShieldCheck size={16} />
+          {fr
+            ? "Un abonnement de 30 jours. Renouvellement par nouvel achat, sans prÃ©lÃ¨vement automatique."
+            : "ÐŸÐ¾Ð´Ð¿Ð¸ÑÐºÐ° Ð½Ð° 30 Ð´Ð½ÐµÐ¹. ÐŸÑ€Ð¾Ð´Ð»ÐµÐ½Ð¸Ðµ Ð½Ð¾Ð²Ð¾Ð¹ Ð¿Ð¾ÐºÑƒÐ¿ÐºÐ¾Ð¹, Ð±ÐµÐ· Ð°Ð²Ñ‚Ð¾Ð¼Ð°Ñ‚Ð¸Ñ‡ÐµÑÐºÐ¾Ð³Ð¾ ÑÐ¿Ð¸ÑÐ°Ð½Ð¸Ñ."}
+        </footer>
+      </div>
+    </main>
+  );
+}

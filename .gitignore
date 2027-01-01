@@ -1,43 +1,35 @@
-﻿# Dependencies
 node_modules/
-**/node_modules/
-
-# Next.js
 .next/
-**/.next/
-out/
-**/out/
+.env*
+!.env.example
+# Local dependencies and build output
+node_modules/
+.next/
+.turbo/
 
-# Expo
-.expo/
-dist/
-web-build/
-
-# Environment variables and secrets
+# Secrets
 .env
 .env.*
 !.env.example
-!.env.*.example
 
-# Build outputs
+# Local backups
+backup-*/
+*-backup-*/
+*-BACKUP-*/
+eslint-report.txt
+
+# Vercel
+.vercel/
+
+# Backups and temporary files
+backup-*/
+*-backup-*/
+*-BACKUP-*/
+eslint-report.txt
+
+# Build artifacts
+dist/
 build/
 coverage/
-.turbo/
-
-# Logs
-*.log
-npm-debug.log*
-
-# Operating system and editors
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
-
-# Supabase local temporary files
-supabase/.temp/
-
-# Local migration archives and backups
-VICE-CITY-SOCIAL-MIGRATIONS.zip
-migrations-corrigees-temp/
-supabase/migrations-backup-originales/
+.vercel
+.env*

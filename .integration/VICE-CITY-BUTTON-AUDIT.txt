@@ -1,0 +1,308 @@
+﻿VICE CITY - AUDIT DES BOUTONS
+Date : 01/01/2027 18:23:32
+Fichiers sources inspectés : 114
+Occurrences détectées : 299
+
+========== IMPORTS DE BOUTONS ==========
+src\app\boutons\page.tsx:7 } from "@/components/vc-button";
+
+========== OCCURRENCES ==========
+src\app\page.tsx:1913 | <button
+src\app\page.tsx:1916 | onClick={toggleTheme}
+src\app\page.tsx:1921 | </button>
+src\app\page.tsx:1935 | <button
+src\app\page.tsx:1938 | onClick={() => setMobileMenuOpen((value) => !value)}
+src\app\page.tsx:1943 | </button>
+src\app\page.tsx:1949 | <a href="#discover" onClick={() => setMobileMenuOpen(false)}>
+src\app\page.tsx:1952 | <a href="#features" onClick={() => setMobileMenuOpen(false)}>
+src\app\page.tsx:1955 | <a href="#about" onClick={() => setMobileMenuOpen(false)}>
+src\app\page.tsx:1958 | <Link href="/login" onClick={() => setMobileMenuOpen(false)}>
+src\app\page.tsx:1964 | onClick={() => setMobileMenuOpen(false)}
+src\app\(auth)\login\page.tsx:485 | <button
+src\app\(auth)\login\page.tsx:488 | onClick={() => setLocale("fr")}
+src\app\(auth)\login\page.tsx:491 | </button>
+src\app\(auth)\login\page.tsx:492 | <button
+src\app\(auth)\login\page.tsx:495 | onClick={() => setLocale("ru")}
+src\app\(auth)\login\page.tsx:498 | </button>
+src\app\(auth)\login\page.tsx:501 | <button
+src\app\(auth)\login\page.tsx:504 | onClick={() => setTheme(isDark ? "light" : "dark")}
+src\app\(auth)\login\page.tsx:509 | </button>
+src\app\(auth)\login\page.tsx:525 | <form onSubmit={handleSubmit}>
+src\app\(auth)\login\page.tsx:559 | <button
+src\app\(auth)\login\page.tsx:562 | onClick={() => setShowPassword(!showPassword)}
+src\app\(auth)\login\page.tsx:568 | </button>
+src\app\(auth)\login\page.tsx:584 | <button
+src\app\(auth)\login\page.tsx:600 | </button>
+src\app\(auth)\register\page.tsx:355 | <button
+src\app\(auth)\register\page.tsx:357 | onClick={() => setLanguage("fr")}
+src\app\(auth)\register\page.tsx:361 | </button>
+src\app\(auth)\register\page.tsx:362 | <button
+src\app\(auth)\register\page.tsx:364 | onClick={() => setLanguage("ru")}
+src\app\(auth)\register\page.tsx:368 | </button>
+src\app\(auth)\register\page.tsx:371 | <button
+src\app\(auth)\register\page.tsx:374 | onClick={() => setDark(!dark)}
+src\app\(auth)\register\page.tsx:378 | </button>
+src\app\(auth)\register\page.tsx:392 | <form onSubmit={handleSubmit} className="register-form">
+src\app\(auth)\register\page.tsx:483 | <button
+src\app\(auth)\register\page.tsx:486 | onClick={() => setShowPassword(!showPassword)}
+src\app\(auth)\register\page.tsx:490 | </button>
+src\app\(auth)\register\page.tsx:514 | <button
+src\app\(auth)\register\page.tsx:517 | onClick={() => setShowConfirm(!showConfirm)}
+src\app\(auth)\register\page.tsx:521 | </button>
+src\app\(auth)\register\page.tsx:546 | <button
+src\app\(auth)\register\page.tsx:554 | </button>
+src\app\(workspace)\dashboard\page.tsx:363 | <button type="button" onClick={() => void loadDashboard()}>
+src\app\(workspace)\dashboard\page.tsx:365 | </button>
+src\app\(workspace)\events\page.tsx:124 | <button key={value} className={type === value ? "active" : ""} onClick={() => setType(value)}>{label}</button>
+src\app\(workspace)\marketplace\page.tsx:263 | {search && <button onClick={() => setSearch("")} aria-label="Clear search">×</button>}
+src\app\(workspace)\marketplace\page.tsx:272 | <button key={value} className={type === value ? "active" : ""} onClick={() => setType(value)}>{label}</button>
+src\app\(workspace)\marketplace\page.tsx:293 | <button className={category === "all" ? "active" : ""} onClick={() => setCategory("all")}>{t.all}</button>
+src\app\(workspace)\marketplace\page.tsx:295 | <button key={item.id} className={category === item.id ? "active" : ""} onClick={() => setCategory(item.id)}>{getCategoryLabel(item, locale === "ru" ? "ru" : "fr")}</button>
+src\app\(workspace)\marketplace\page.tsx:309 | <button onClick={() => { setSearch(""); setType("all"); setCategory("all"); }}>{t.all}</button>
+src\app\(workspace)\marketplace\create\page.tsx:402 | <form className="market-create-form" onSubmit={handleSubmit}>
+src\app\(workspace)\marketplace\create\page.tsx:443 | <button
+src\app\(workspace)\marketplace\create\page.tsx:447 | onClick={() => setListingType(value)}
+src\app\(workspace)\marketplace\create\page.tsx:451 | </button>
+src\app\(workspace)\marketplace\create\page.tsx:511 | <button
+src\app\(workspace)\marketplace\create\page.tsx:515 | onClick={() => setPriceType(value)}
+src\app\(workspace)\marketplace\create\page.tsx:518 | </button>
+src\app\(workspace)\marketplace\create\page.tsx:578 | <button
+src\app\(workspace)\marketplace\create\page.tsx:580 | onClick={() => setPhotos((current) => current.filter((_, i) => i !== index))}
+src\app\(workspace)\marketplace\create\page.tsx:583 | </button>
+src\app\(workspace)\marketplace\create\page.tsx:599 | <button type="submit" name="intent" value="publish" disabled={submitting}>
+src\app\(workspace)\marketplace\create\page.tsx:602 | </button>
+src\app\(workspace)\marketplace\create\page.tsx:604 | <button
+src\app\(workspace)\marketplace\create\page.tsx:612 | </button>
+src\app\(workspace)\marketplace\[listingId]\page.tsx:218 | <button
+src\app\(workspace)\marketplace\[listingId]\page.tsx:222 | onClick={() => setSelectedImage(index)}
+src\app\(workspace)\marketplace\[listingId]\page.tsx:233 | </button>
+src\app\(workspace)\messages\page.tsx:391 | <button
+src\app\(workspace)\messages\page.tsx:393 | onClick={openNewMessage}
+src\app\(workspace)\messages\page.tsx:397 | </button>
+src\app\(workspace)\messages\page.tsx:408 | <button onClick={() => setSearch("")} aria-label="Effacer">
+src\app\(workspace)\messages\page.tsx:410 | </button>
+src\app\(workspace)\messages\page.tsx:420 | <button
+src\app\(workspace)\messages\page.tsx:423 | onClick={() => setFilter(value as typeof filter)}
+src\app\(workspace)\messages\page.tsx:426 | </button>
+src\app\(workspace)\messages\page.tsx:441 | <button onClick={() => void loadConversations()}>
+src\app\(workspace)\messages\page.tsx:443 | </button>
+src\app\(workspace)\messages\page.tsx:455 | <button onClick={openNewMessage}>
+src\app\(workspace)\messages\page.tsx:457 | </button>
+src\app\(workspace)\messages\page.tsx:465 | <button
+src\app\(workspace)\messages\page.tsx:468 | onClick={() => router.push(`/messages/${item.conversation.id}`)}
+src\app\(workspace)\messages\page.tsx:488 | </button>
+src\app\(workspace)\messages\page.tsx:504 | <button onClick={openNewMessage}>
+src\app\(workspace)\messages\page.tsx:506 | </button>
+src\app\(workspace)\messages\page.tsx:516 | <button onClick={() => setShowNew(false)} aria-label="Fermer">
+src\app\(workspace)\messages\page.tsx:518 | </button>
+src\app\(workspace)\messages\page.tsx:520 | <button onClick={() => setShowNew(false)} aria-label="Fermer">
+src\app\(workspace)\messages\page.tsx:522 | </button>
+src\app\(workspace)\messages\page.tsx:545 | <button
+src\app\(workspace)\messages\page.tsx:549 | onClick={() => void startConversation(person.id)}
+src\app\(workspace)\messages\page.tsx:559 | </button>
+src\app\(workspace)\messages\[conversationId]\page.tsx:271 | <button
+src\app\(workspace)\messages\[conversationId]\page.tsx:273 | onClick={() => router.push("/messages")}
+src\app\(workspace)\messages\[conversationId]\page.tsx:277 | </button>
+src\app\(workspace)\messages\[conversationId]\page.tsx:292 | <button
+src\app\(workspace)\messages\[conversationId]\page.tsx:296 | onClick={() => {
+src\app\(workspace)\messages\[conversationId]\page.tsx:301 | </button>
+src\app\(workspace)\messages\[conversationId]\page.tsx:315 | <button onClick={() => router.push("/messages")}>
+src\app\(workspace)\messages\[conversationId]\page.tsx:317 | </button>
+src\app\(workspace)\messages\[conversationId]\page.tsx:322 | <button onClick={() => void loadMessages()}>
+src\app\(workspace)\messages\[conversationId]\page.tsx:324 | </button>
+src\app\(workspace)\messages\[conversationId]\page.tsx:397 | <button
+src\app\(workspace)\messages\[conversationId]\page.tsx:405 | </button>
+src\app\(workspace)\messages\[conversationId]\page.tsx:422 | <button
+src\app\(workspace)\messages\[conversationId]\page.tsx:425 | onClick={() => void sendMessage()}
+src\app\(workspace)\messages\[conversationId]\page.tsx:432 | </button>
+src\app\(workspace)\profile\page.tsx:161 | <button onClick={() => window.location.reload()}>
+src\app\(workspace)\profile\page.tsx:163 | </button>
+src\app\(workspace)\profile\[username]\page.tsx:122 | <button type="button" onClick={() => router.back()}>
+src\app\(workspace)\profile\[username]\page.tsx:125 | </button>
+src\app\(workspace)\profile\[username]\page.tsx:143 | <button
+src\app\(workspace)\profile\[username]\page.tsx:146 | onClick={() => router.push("/settings/profile")}
+src\app\(workspace)\profile\[username]\page.tsx:149 | </button>
+src\app\(workspace)\settings\privacy\page.tsx:146 | <button
+src\app\(workspace)\settings\privacy\page.tsx:148 | onClick={save}
+src\app\(workspace)\settings\privacy\page.tsx:154 | </button>
+src\app\(workspace)\settings\profile\page.tsx:321 | <button
+src\app\(workspace)\settings\profile\page.tsx:324 | onClick={() => fileInput.current?.click()}
+src\app\(workspace)\settings\profile\page.tsx:328 | </button>
+src\app\(workspace)\settings\profile\page.tsx:331 | <button
+src\app\(workspace)\settings\profile\page.tsx:334 | onClick={uploadAvatar}
+src\app\(workspace)\settings\profile\page.tsx:338 | </button>
+src\app\(workspace)\settings\profile\page.tsx:347 | <form className="settings-card settings-form" onSubmit={saveProfile}>
+src\app\(workspace)\settings\profile\page.tsx:385 | <button className="primary-button save-profile-button" type="submit" disabled={saving}>
+src\app\(workspace)\settings\profile\page.tsx:387 | </button>
+src\app\(workspace)\settings\security\page.tsx:100 | <form onSubmit={changePassword}>
+src\app\(workspace)\settings\security\page.tsx:133 | <button className="vc-settings-button" type="submit" disabled={saving}>
+src\app\(workspace)\settings\security\page.tsx:137 | </button>
+src\app\(workspace)\settings\security\page.tsx:149 | <button className="vc-settings-button danger" onClick={logout}>
+src\app\(workspace)\settings\security\page.tsx:151 | </button>
+src\app\(workspace)\store\page.tsx:244 | <button
+src\app\(workspace)\store\page.tsx:247 | onClick={() => router.push("/store/premium")}
+src\app\(workspace)\store\page.tsx:265 | </button>
+src\app\(workspace)\store\page.tsx:292 | <button
+src\app\(workspace)\store\page.tsx:295 | onClick={() => setSearch("")}
+src\app\(workspace)\store\page.tsx:298 | </button>
+src\app\(workspace)\store\page.tsx:318 | <button
+src\app\(workspace)\store\page.tsx:321 | onClick={() => setCategory("all")}
+src\app\(workspace)\store\page.tsx:325 | </button>
+src\app\(workspace)\store\page.tsx:331 | <button
+src\app\(workspace)\store\page.tsx:337 | onClick={() => setCategory(entry.id)}
+src\app\(workspace)\store\page.tsx:341 | </button>
+src\app\(workspace)\store\page.tsx:357 | <button
+src\app\(workspace)\store\page.tsx:359 | onClick={() => setReloadKey((value) => value + 1)}
+src\app\(workspace)\store\page.tsx:362 | </button>
+src\app\(workspace)\store\page.tsx:381 | <button
+src\app\(workspace)\store\page.tsx:384 | onClick={() => router.push("/store/" + item.id)}
+src\app\(workspace)\store\page.tsx:412 | </button>
+src\app\(workspace)\store\page.tsx:451 | <button
+src\app\(workspace)\store\page.tsx:454 | onClick={() => router.push("/store/" + item.id)}
+src\app\(workspace)\store\page.tsx:458 | </button>
+src\app\(workspace)\store\page.tsx:471 | onClick={() => setSelectedItem(null)}
+src\app\(workspace)\store\page.tsx:478 | onClick={(event) => event.stopPropagation()}
+src\app\(workspace)\store\page.tsx:480 | <button
+src\app\(workspace)\store\page.tsx:483 | onClick={() => setSelectedItem(null)}
+src\app\(workspace)\store\page.tsx:487 | </button>
+src\app\(workspace)\store\page.tsx:540 | <button
+src\app\(workspace)\store\page.tsx:543 | onClick={() => setSelectedItem(null)}
+src\app\(workspace)\store\page.tsx:546 | </button>
+src\app\(workspace)\store\premium\page.tsx:215 | <button
+src\app\(workspace)\store\premium\page.tsx:218 | onClick={() => router.push("/store")}
+src\app\(workspace)\store\premium\page.tsx:222 | </button>
+src\app\(workspace)\store\premium\page.tsx:364 | <button
+src\app\(workspace)\store\premium\page.tsx:366 | onClick={() => router.push("/wallet")}
+src\app\(workspace)\store\premium\page.tsx:371 | </button>
+src\app\(workspace)\store\premium\page.tsx:393 | <button
+src\app\(workspace)\store\premium\page.tsx:396 | onClick={purchasePremium}
+src\app\(workspace)\store\premium\page.tsx:411 | </button>
+src\app\(workspace)\store\premium\page.tsx:421 | <button type="button" onClick={() => router.push("/wallet")}>
+src\app\(workspace)\store\premium\page.tsx:424 | </button>
+src\app\(workspace)\store\[itemId]\page.tsx:122 | <button type="button" onClick={() => router.push("/store")}>
+src\app\(workspace)\store\[itemId]\page.tsx:125 | </button>
+src\app\(workspace)\store\[itemId]\page.tsx:153 | <button
+src\app\(workspace)\store\[itemId]\page.tsx:156 | onClick={() => router.push("/store")}
+src\app\(workspace)\store\[itemId]\page.tsx:160 | </button>
+src\app\(workspace)\wallet\page.tsx:494 | <button type="button" disabled>
+src\app\(workspace)\wallet\page.tsx:497 | </button>
+src\app\boutons\page.tsx:26 | <Button rightIcon={<ArrowRight />} onClick={() => setMessage("Publié")}>Publier</Button>
+src\app\boutons\page.tsx:27 | <Button variant="secondary" leftIcon={<UserPlus />}>Inviter un ami</Button>
+src\app\boutons\page.tsx:28 | <Button variant="outline" leftIcon={<Send />}>Envoyer un message</Button>
+src\app\boutons\page.tsx:29 | <Button variant="ghost">Annuler</Button>
+src\app\boutons\page.tsx:30 | <Button variant="danger" leftIcon={<Trash2 />}>Supprimer</Button>
+src\app\boutons\page.tsx:31 | <Button variant="success" leftIcon={<Check />}>Confirmer</Button>
+src\app\boutons\page.tsx:33 | <IconButton icon={<Heart />} label="J’aime" />
+src\app\boutons\page.tsx:34 | <IconButton icon={<Bell />} label="Notifications" variant="ghost" size="sm" />
+src\app\boutons\page.tsx:35 | <Button aria-label="Ajouter" leftIcon={<Plus />} />
+src\app\boutons\page.tsx:36 | <PremiumButton onClick={() => setMessage("Offre Premium")} />
+src\app\boutons\page.tsx:38 | <Button
+src\app\boutons\page.tsx:41 | onClick={async () => { setLoading(true); await wait(); setLoading(false); }}
+src\app\boutons\page.tsx:44 | </Button>
+src\app\boutons\page.tsx:45 | <AsyncButton variant="secondary" onAction={follow}>Suivre</AsyncButton>
+src\app\boutons\page.tsx:47 | <Button size="sm" disabled>Indisponible</Button>
+src\app\boutons\page.tsx:48 | <Button size="lg" variant="outline" fullWidth>Bouton pleine largeur</Button>
+src\app\boutons\page.tsx:51 | <FloatingActionButton icon={<Plus />} label="Créer" extended onClick={() => setMessage("Nouvelle publication")} />
+src\components\ComingSoonPage.tsx:78 | <button
+src\components\ComingSoonPage.tsx:80 | onClick={() => router.push("/feed")}
+src\components\ComingSoonPage.tsx:99 | </button>
+src\components\MobileNavigation.tsx:60 | <button
+src\components\MobileNavigation.tsx:65 | onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+src\components\MobileNavigation.tsx:68 | </button>
+src\components\Sidebar.tsx:32 | <button
+src\components\Sidebar.tsx:35 | onClick={() => setCollapsed((value) => !value)}
+src\components\Sidebar.tsx:40 | </button>
+src\components\feed\FeedComposer.tsx:128 | <form className="vc-composer" onSubmit={submitPost}>
+src\components\feed\FeedComposer.tsx:150 | <button
+src\components\feed\FeedComposer.tsx:153 | onClick={() => setCustomizeOpen((value) => !value)}
+src\components\feed\FeedComposer.tsx:159 | </button>
+src\components\feed\FeedComposer.tsx:171 | <button
+src\components\feed\FeedComposer.tsx:176 | onClick={() => setStyle((current) => ({ ...current, background: color }))}
+src\components\feed\FeedComposer.tsx:182 | </button>
+src\components\feed\FeedComposer.tsx:193 | <button
+src\components\feed\FeedComposer.tsx:197 | onClick={() => setStyle((current) => ({ ...current, fontFamily: font.id }))}
+src\components\feed\FeedComposer.tsx:201 | </button>
+src\components\feed\FeedComposer.tsx:212 | <button
+src\components\feed\FeedComposer.tsx:216 | onClick={() => setStyle((current) => ({ ...current, fontSize: size.id }))}
+src\components\feed\FeedComposer.tsx:220 | </button>
+src\components\feed\FeedComposer.tsx:237 | <button
+src\components\feed\FeedComposer.tsx:240 | onClick={() => setStyle(DEFAULT_STYLE)}
+src\components\feed\FeedComposer.tsx:243 | </button>
+src\components\feed\FeedComposer.tsx:264 | <button
+src\components\feed\FeedComposer.tsx:273 | </button>
+src\components\feed\FeedList.tsx:258 | <button
+src\components\feed\FeedList.tsx:264 | onClick={() => setMode(item.id)}
+src\components\feed\FeedList.tsx:268 | </button>
+src\components\feed\FeedList.tsx:309 | <button
+src\components\feed\FeedList.tsx:313 | onClick={() => void loadFeed(false)}
+src\components\feed\FeedList.tsx:318 | </button>
+src\components\feed\FeedPost.tsx:286 | <button
+src\components\feed\FeedPost.tsx:289 | onClick={() => setMenuOpen((value) => !value)}
+src\components\feed\FeedPost.tsx:293 | </button>
+src\components\feed\FeedPost.tsx:296 | <button type="button" onClick={() => void copyPostLink()}>
+src\components\feed\FeedPost.tsx:298 | </button>
+src\components\feed\FeedPost.tsx:299 | <button type="button" onClick={() => setMenuOpen(false)}>
+src\components\feed\FeedPost.tsx:301 | </button>
+src\components\feed\FeedPost.tsx:302 | <button
+src\components\feed\FeedPost.tsx:305 | onClick={() => void deletePost()}
+src\components\feed\FeedPost.tsx:309 | </button>
+src\components\feed\FeedPost.tsx:348 | <button type="button" onClick={() => {
+src\components\feed\FeedPost.tsx:354 | </button>
+src\components\feed\FeedPost.tsx:358 | <button
+src\components\feed\FeedPost.tsx:361 | onClick={() => onLike(post)}
+src\components\feed\FeedPost.tsx:366 | </button>
+src\components\feed\FeedPost.tsx:367 | <button
+src\components\feed\FeedPost.tsx:370 | onClick={() => {
+src\components\feed\FeedPost.tsx:379 | </button>
+src\components\feed\FeedPost.tsx:380 | <button
+src\components\feed\FeedPost.tsx:383 | onClick={() => void copyPostLink()}
+src\components\feed\FeedPost.tsx:387 | </button>
+src\components\feed\FeedPost.tsx:392 | <form className="vc-comment-form" onSubmit={submitComment}>
+src\components\feed\FeedPost.tsx:399 | <button type="submit" disabled={!commentText.trim() || commentLoading}>
+src\components\feed\FeedPost.tsx:401 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedComposer.tsx:66 | <form className="vc-composer" onSubmit={submitPost}>
+src\components\feed\backup-feed-style-20270101-124428\FeedComposer.tsx:103 | <button
+src\components\feed\backup-feed-style-20270101-124428\FeedComposer.tsx:112 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:289 | <button
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:295 | onClick={() => setMode(item.id)}
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:299 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:303 | <button
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:306 | onClick={() => setSettingsOpen((value) => !value)}
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:310 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:325 | <button type="button" onClick={() => setSettingsOpen(false)} aria-label="Fermer">×</button>
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:348 | <button type="button" onClick={resetWeights}>
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:350 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:391 | <button
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:395 | onClick={() => void loadFeed(false)}
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:400 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:413 | <button type="button" onClick={() => setSettingsOpen(true)}>
+src\components\feed\backup-feed-style-20270101-124428\FeedList.tsx:415 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:214 | <button
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:217 | onClick={() => setMenuOpen((value) => !value)}
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:221 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:224 | <button type="button" onClick={() => void navigator.clipboard.writeText(`${window.location.origin}/feed#${post.id}`)}>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:226 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:227 | <button type="button" onClick={() => setMenuOpen(false)}>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:229 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:230 | <button type="button" className="vc-danger-action" onClick={() => void deletePost()} disabled={deleteLoading}>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:232 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:261 | <button type="button" onClick={() => setShowComments((value) => !value)}>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:263 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:267 | <button
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:270 | onClick={() => onLike(post)}
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:275 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:276 | <button
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:279 | onClick={() => setShowComments((value) => !value)}
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:284 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:285 | <button
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:288 | onClick={() => void navigator.clipboard.writeText(`${window.location.origin}/feed#${post.id}`)}
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:292 | </button>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:297 | <form className="vc-comment-form" onSubmit={submitComment}>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:304 | <button type="submit" disabled={!commentText.trim() || commentLoading}>
+src\components\feed\backup-feed-style-20270101-124428\FeedPost.tsx:306 | </button>
+src\components\profile\ProfileTabs.tsx:18 | <button
+src\components\profile\ProfileTabs.tsx:23 | onClick={() => onChange("overview")}
+src\components\profile\ProfileTabs.tsx:26 | </button>
+src\components\profile\ProfileTabs.tsx:28 | <button
+src\components\profile\ProfileTabs.tsx:33 | onClick={() => onChange("publications")}
+src\components\profile\ProfileTabs.tsx:36 | </button>

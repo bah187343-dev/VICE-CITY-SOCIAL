@@ -1,41 +1,12 @@
-﻿
-import { Suspense, type ReactNode } from "react";
-import { io } from "next/cache";
-import { redirect } from "next/navigation";
+﻿import React from "react";
+import { LanguageProvider } from "@/components/LanguageProvider";
+import WorkspaceShell from "@/components/WorkspaceShell";
+import "./workspace.css";
 
-import { createClient } from "@/lib/supabase/server";
-import { WorkspaceShell } from "@/components/workspace/WorkspaceShell";
-
-async function AuthenticatedWorkspace({
-  children,
-}: {
-  children: ReactNode;
-}) {
-  // Attend la requête réelle avant de lire les données dynamiques.
-  await io();
-
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getUser();
-
-  if (error || !data.user) {
-    redirect("/login");
-  }
-
-  return <WorkspaceShell>{children}</WorkspaceShell>;
-}
-
-export default function WorkspaceLayout({
-  children,
-}: Readonly<{ children: ReactNode }>) {
+export default function WorkspaceLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen flex items-center justify-center">
-          <p>Chargement de CITY...</p>
-        </div>
-      }
-    >
-      <AuthenticatedWorkspace>{children}</AuthenticatedWorkspace>
-    </Suspense>
+    <LanguageProvider>
+      <WorkspaceShell>{children}</WorkspaceShell>
+    </LanguageProvider>
   );
 }

@@ -17,13 +17,16 @@ export default function FeedPage() {
               <span className="vc-feed-live-dot" />
               VICE CITY SOCIAL
             </div>
+
             <h1>{isRu ? "Лента" : "Fil d’actualité"}</h1>
+
             <p>
               {isRu
-                ? "Откройте для себя публикации сообщества."
+                ? "Открывайте для себя публикации сообщества."
                 : "Découvre les publications de ta communauté."}
             </p>
           </div>
+
           <a className="vc-feed-explore" href="/explore">
             <span>✦</span>
             {isRu ? "Обзор" : "Découvrir"}

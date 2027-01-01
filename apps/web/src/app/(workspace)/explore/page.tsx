@@ -1,5 +1,6 @@
-﻿import ComingSoonPage from "@/components/ComingSoonPage";
+import DiscoveryHub from "@/components/discovery/DiscoveryHub";
+import "../discovery.css";
 
 export default function ExplorePage() {
-  return <ComingSoonPage title="Explore" description="Découvre bientôt de nouveaux profils, publications et tendances sur VICE CITY." />;
+  return <DiscoveryHub mode="explore" />;
 }

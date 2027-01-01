@@ -1,16 +1,19 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BadgeCheck,
+  Check,
   Coins,
   Frame,
   Image as ImageIcon,
+  LockKeyhole,
   Palette,
   ShieldCheck,
+  ShoppingBag,
   Sparkles,
   WandSparkles,
 } from "lucide-react";
@@ -35,16 +38,40 @@ type StoreItem = {
   metadata: Record<string, unknown> | null;
 };
 
-const typeInfo: Record<string, {
-  fr: string;
-  ru: string;
-  icon: typeof ImageIcon;
-}> = {
-  cover: { fr: "Couverture de profil", ru: "Обложка профиля", icon: ImageIcon },
-  avatar_frame: { fr: "Cadre d'avatar", ru: "Рамка аватара", icon: Frame },
-  badge: { fr: "Badge", ru: "Значок", icon: BadgeCheck },
-  theme: { fr: "Thème", ru: "Тема", icon: Palette },
-  effect: { fr: "Effet visuel", ru: "Визуальный эффект", icon: WandSparkles },
+type StoreInventory = {
+  id: string;
+  item_id: string;
+};
+
+const typeInfo: Record<
+  string,
+  { fr: string; ru: string; icon: typeof ImageIcon }
+> = {
+  cover: {
+    fr: "Couverture de profil",
+    ru: "Обложка профиля",
+    icon: ImageIcon,
+  },
+  avatar_frame: {
+    fr: "Cadre d'avatar",
+    ru: "Рамка аватара",
+    icon: Frame,
+  },
+  badge: {
+    fr: "Badge",
+    ru: "Значок",
+    icon: BadgeCheck,
+  },
+  theme: {
+    fr: "Thème",
+    ru: "Тема",
+    icon: Palette,
+  },
+  effect: {
+    fr: "Effet visuel",
+    ru: "Визуальный эффект",
+    icon: WandSparkles,
+  },
 };
 
 export default function StoreItemDetailPage() {
@@ -58,20 +85,62 @@ export default function StoreItemDetailPage() {
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
 
+  const [userId, setUserId] = useState<string | null>(null);
+  const [inventoryId, setInventoryId] = useState<string | null>(null);
+  const [isEquipped, setIsEquipped] = useState(false);
+  const [accountLoading, setAccountLoading] = useState(true);
+
+  const [actionLoading, setActionLoading] = useState(false);
+  const [notice, setNotice] = useState<{
+    type: "success" | "error" | "info";
+    message: string;
+  } | null>(null);
+
   const itemId = params.itemId;
+
+  const loadOwnership = useCallback(async (targetUserId: string) => {
+    const { data: inventory } = await supabase
+      .from("city_store_inventory")
+      .select("id,item_id")
+      .eq("user_id", targetUserId)
+      .eq("item_id", itemId)
+      .maybeSingle();
+
+    const owned = (inventory as StoreInventory | null) ?? null;
+    setInventoryId(owned?.id ?? null);
+
+    if (!owned) {
+      setIsEquipped(false);
+      return;
+    }
+
+    const { data: equippedRows } = await supabase
+      .from("city_store_equipped")
+      .select("inventory_id")
+      .eq("user_id", targetUserId)
+      .eq("inventory_id", owned.id);
+
+    setIsEquipped(Boolean(equippedRows?.length));
+  }, [supabase, itemId]);
 
   useEffect(() => {
     let cancelled = false;
 
-    async function loadItem() {
-      const { data, error } = await supabase
-        .from("city_store_items")
-        .select(
-          "id,slug,item_type,name,description,asset_url,preview_url,price_vcoins,is_active,is_featured,is_default,display_order,metadata"
-        )
-        .eq("id", itemId)
-        .eq("is_active", true)
-        .maybeSingle();
+    async function loadPage() {
+      setLoading(true);
+      setAccountLoading(true);
+
+      const [{ data, error }, { data: authData }] = await Promise.all([
+        supabase
+          .from("city_store_items")
+          .select(
+            "id,slug,item_type,name,description,asset_url,preview_url,price_vcoins,is_active,is_featured,is_default,display_order,metadata"
+          )
+          .eq("id", itemId)
+          .eq("is_active", true)
+          .maybeSingle(),
+        supabase.auth.getUser(),
+      ]);
 
       if (cancelled) return;
 
@@ -83,17 +152,184 @@ export default function StoreItemDetailPage() {
         setUnavailable(false);
       }
 
-      setLoading(false);
+      const currentUserId = authData.user?.id ?? null;
+      setUserId(currentUserId);
+
+      if (currentUserId && data) {
+        const { data: inventory } = await supabase
+          .from("city_store_inventory")
+          .select("id,item_id")
+          .eq("user_id", currentUserId)
+          .eq("item_id", itemId)
+          .maybeSingle();
+
+        if (cancelled) return;
+
+        const owned = (inventory as StoreInventory | null) ?? null;
+        setInventoryId(owned?.id ?? null);
+
+        if (owned) {
+          const { data: equippedRows } = await supabase
+            .from("city_store_equipped")
+            .select("inventory_id")
+            .eq("user_id", currentUserId)
+            .eq("inventory_id", owned.id);
+
+          if (cancelled) return;
+          setIsEquipped(Boolean(equippedRows?.length));
+        } else {
+          setIsEquipped(false);
+        }
+      } else {
+        setInventoryId(null);
+        setIsEquipped(false);
+      }
+
+      if (!cancelled) {
+        setLoading(false);
+        setAccountLoading(false);
+      }
     }
 
     if (itemId) {
-      void loadItem();
+      void loadPage();
     }
 
     return () => {
       cancelled = true;
     };
   }, [supabase, itemId]);
+
+  const handlePurchase = async () => {
+    if (!item || actionLoading) return;
+
+    if (!userId) {
+      router.push("/login");
+      return;
+    }
+
+    setActionLoading(true);
+    setNotice(null);
+
+    try {
+      const storageKey = `vc-store-purchase:${userId}:${item.id}`;
+      let idempotencyKey = window.sessionStorage.getItem(storageKey);
+
+      if (!idempotencyKey) {
+        idempotencyKey = window.crypto.randomUUID();
+        window.sessionStorage.setItem(storageKey, idempotencyKey);
+      }
+
+      const { data, error } = await supabase.rpc(
+        "purchase_city_store_item",
+        {
+          target_user: userId,
+          target_item_id: item.id,
+          target_idempotency_key: idempotencyKey,
+        }
+      );
+
+      if (error) {
+        const rawMessage = error.message.toLowerCase();
+
+        if (
+          rawMessage.includes("insufficient") ||
+          rawMessage.includes("balance") ||
+          rawMessage.includes("vcoin")
+        ) {
+          setNotice({
+            type: "error",
+            message: fr
+              ? "Solde de V-Coins insuffisant. Recharge ton portefeuille pour continuer."
+              : "Недостаточно V-Coins. Пополните кошелёк, чтобы продолжить.",
+          });
+        } else {
+          setNotice({
+            type: "error",
+            message: fr
+              ? `L'achat n'a pas abouti : ${error.message}`
+              : `Покупка не выполнена: ${error.message}`,
+          });
+        }
+        return;
+      }
+
+      if (!data) {
+        setNotice({
+          type: "error",
+          message: fr
+            ? "Le service n'a pas retourné de confirmation d'achat."
+            : "Сервис не подтвердил покупку.",
+        });
+        return;
+      }
+
+      window.sessionStorage.removeItem(storageKey);
+
+      const returnedInventoryId = String(data);
+      setInventoryId(returnedInventoryId);
+      setIsEquipped(false);
+
+      await loadOwnership(userId);
+
+      setNotice({
+        type: "success",
+        message: fr
+          ? "Article acheté avec succès ! Il est maintenant dans ton inventaire."
+          : "Товар успешно куплен! Теперь он находится в вашем инвентаре.",
+      });
+    } catch {
+      setNotice({
+        type: "error",
+        message: fr
+          ? "Une erreur inattendue est survenue. Réessaie."
+          : "Произошла непредвиденная ошибка. Попробуйте ещё раз.",
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleEquip = async () => {
+    if (!inventoryId || !userId || actionLoading || isEquipped) return;
+
+    setActionLoading(true);
+    setNotice(null);
+
+    try {
+      const { error } = await supabase.rpc("equip_city_store_item", {
+        target_inventory_id: inventoryId,
+      });
+
+      if (error) {
+        setNotice({
+          type: "error",
+          message: fr
+            ? `Impossible d'équiper cet article : ${error.message}`
+            : `Не удалось применить товар: ${error.message}`,
+        });
+        return;
+      }
+
+      setIsEquipped(true);
+
+      setNotice({
+        type: "success",
+        message: fr
+          ? "Article équipé avec succès !"
+          : "Товар успешно применён!",
+      });
+    } catch {
+      setNotice({
+        type: "error",
+        message: fr
+          ? "Une erreur inattendue est survenue. Réessaie."
+          : "Произошла непредвиденная ошибка. Попробуйте ещё раз.",
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
 
   if (loading) {
     return (
@@ -136,16 +372,48 @@ export default function StoreItemDetailPage() {
 
   const TypeIcon = info.icon;
   const imageUrl = item.preview_url || item.asset_url;
-  const rarity = typeof item.metadata?.rarity === "string"
-    ? item.metadata.rarity
-    : null;
-  const background = typeof item.metadata?.background === "string"
-    ? item.metadata.background
-    : null;
+
+  const rarity =
+    typeof item.metadata?.rarity === "string"
+      ? item.metadata.rarity
+      : null;
+
+  const background =
+    typeof item.metadata?.background === "string"
+      ? item.metadata.background
+      : null;
 
   const price = new Intl.NumberFormat(fr ? "fr-FR" : "ru-RU").format(
     item.price_vcoins
   );
+
+  const actionLabel = accountLoading
+    ? fr
+      ? "Vérification..."
+      : "Проверка..."
+    : actionLoading
+      ? fr
+        ? "Traitement..."
+        : "Обработка..."
+      : !userId
+        ? fr
+          ? "Se connecter pour continuer"
+          : "Войти, чтобы продолжить"
+        : inventoryId
+          ? isEquipped
+            ? fr
+              ? "Article déjà équipé"
+              : "Уже применено"
+            : fr
+              ? "Équiper cet article"
+              : "Применить товар"
+          : item.price_vcoins === 0
+            ? fr
+              ? "Obtenir gratuitement"
+              : "Получить бесплатно"
+            : fr
+              ? "Acheter cet article"
+              : "Купить товар";
 
   return (
     <main className="city-detail-page">
@@ -233,6 +501,13 @@ export default function StoreItemDetailPage() {
                   {rarity}
                 </span>
               )}
+
+              {inventoryId && (
+                <span className="city-detail-tag owned">
+                  <Check size={14} />
+                  {fr ? "Dans ton inventaire" : "В инвентаре"}
+                </span>
+              )}
             </div>
 
             <div className="city-detail-separator" />
@@ -255,12 +530,60 @@ export default function StoreItemDetailPage() {
               )}
             </div>
 
-            <div className="city-detail-notice">
-              <ShieldCheck size={19} />
-              <p>
+            {notice && (
+              <div
+                className={`city-detail-notice ${notice.type}`}
+                role="status"
+              >
+                {notice.type === "success" ? (
+                  <BadgeCheck size={19} />
+                ) : notice.type === "error" ? (
+                  <ShieldCheck size={19} />
+                ) : (
+                  <LockKeyhole size={19} />
+                )}
+                <p>{notice.message}</p>
+              </div>
+            )}
+
+            <div className="city-detail-actions">
+              {inventoryId ? (
+                <button
+                  type="button"
+                  className={`city-detail-action-button ${isEquipped ? "is-equipped" : ""}`}
+                  onClick={handleEquip}
+                  disabled={accountLoading || actionLoading || isEquipped}
+                >
+                  {isEquipped ? (
+                    <Check size={19} />
+                  ) : (
+                    <Sparkles size={19} />
+                  )}
+                  {actionLabel}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="city-detail-action-button"
+                  onClick={handlePurchase}
+                  disabled={accountLoading || actionLoading}
+                >
+                  {!userId ? (
+                    <LockKeyhole size={19} />
+                  ) : item.price_vcoins === 0 ? (
+                    <ShoppingBag size={19} />
+                  ) : (
+                    <Coins size={19} />
+                  )}
+                  {actionLabel}
+                </button>
+              )}
+
+              <p className="city-detail-secure-caption">
+                <ShieldCheck size={14} />
                 {fr
-                  ? "Les achats seront activés via un service sécurisé après finalisation du système de transaction."
-                  : "Покупки будут доступны через защищённый сервис после завершения системы транзакций."}
+                  ? "Transaction vérifiée et traitée de manière sécurisée."
+                  : "Покупка проверяется и обрабатывается безопасно."}
               </p>
             </div>
 
@@ -271,7 +594,15 @@ export default function StoreItemDetailPage() {
               </div>
               <div>
                 <span>{fr ? "Disponibilité" : "Доступность"}</span>
-                <strong>{fr ? "Disponible" : "Доступен"}</strong>
+                <strong>
+                  {inventoryId
+                    ? fr
+                      ? "Possédé"
+                      : "Приобретён"
+                    : fr
+                      ? "Disponible"
+                      : "Доступен"}
+                </strong>
               </div>
               <div>
                 <span>{fr ? "Référence" : "Артикул"}</span>

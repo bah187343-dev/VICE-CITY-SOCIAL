@@ -54,6 +54,9 @@ export default function MarketplaceDetailPage() {
     let active = true;
 
     async function loadListing() {
+      setLoading(true);
+      setError(false);
+
       try {
         const supabase = createClient();
 
@@ -61,6 +64,7 @@ export default function MarketplaceDetailPage() {
           .from("marketplace_listings")
           .select("*")
           .eq("id", params.listingId)
+          .eq("status", "published")
           .maybeSingle();
 
         if (result.error) throw result.error;
@@ -78,7 +82,6 @@ export default function MarketplaceDetailPage() {
             .select("id,username,display_name,avatar_url")
             .eq("id", listing.seller_id)
             .maybeSingle(),
-
           supabase
             .from("marketplace_listing_media")
             .select("id,asset_url,thumbnail_url,media_type")
@@ -92,7 +95,8 @@ export default function MarketplaceDetailPage() {
         setSeller((profileResult.data as Profile | null) ?? null);
         setMedia((mediaResult.data ?? []) as Media[]);
         setSelectedImage(0);
-      } catch {
+      } catch (caught) {
+        console.error("Marketplace detail error:", caught);
         if (active) setError(true);
       } finally {
         if (active) setLoading(false);
@@ -109,6 +113,7 @@ export default function MarketplaceDetailPage() {
   if (loading) {
     return (
       <div className="vc-market market-detail-state">
+        <span className="market-spinner" />
         {ru ? "Загрузка объявления..." : "Chargement de l'annonce..."}
       </div>
     );
@@ -117,16 +122,15 @@ export default function MarketplaceDetailPage() {
   if (error || !item) {
     return (
       <div className="vc-market market-detail-state">
-        <h2>
-          {ru ? "Объявление недоступно" : "Annonce indisponible"}
-        </h2>
+        <div className="market-detail-state-symbol">VC</div>
+        <h2>{ru ? "Объявление недоступно" : "Annonce indisponible"}</h2>
         <p>
           {ru
             ? "Объявление не найдено или больше недоступно."
             : "Cette annonce est introuvable ou n'est plus disponible."}
         </p>
-        <Link href="/marketplace">
-          {ru ? "Вернуться в Marketplace" : "Retour au Marketplace"}
+        <Link href="/marketplace" className="market-back-link">
+          {ru ? "Вернуться в Marketplace" : "Retour au Marketplace"} ↗
         </Link>
       </div>
     );
@@ -155,9 +159,7 @@ export default function MarketplaceDetailPage() {
             maximumFractionDigits: 2,
           }).format(item.price_minor / 100);
 
-  const location = [item.city, item.country]
-    .filter(Boolean)
-    .join(", ");
+  const location = [item.city, item.country].filter(Boolean).join(", ");
 
   const conditionLabels: Record<string, { fr: string; ru: string }> = {
     new: { fr: "Neuf", ru: "Новое" },
@@ -177,7 +179,6 @@ export default function MarketplaceDetailPage() {
     : null;
 
   const publishedDate = item.published_at || item.created_at;
-
   const formattedDate = publishedDate
     ? new Intl.DateTimeFormat(ru ? "ru-RU" : "fr-FR", {
         day: "numeric",
@@ -187,7 +188,7 @@ export default function MarketplaceDetailPage() {
     : null;
 
   return (
-    <div className="vc-market">
+    <main className="vc-market market-detail-page">
       <div className="market-detail-breadcrumb">
         <Link href="/marketplace">Marketplace</Link>
         <span>/</span>
@@ -205,11 +206,10 @@ export default function MarketplaceDetailPage() {
             ) : (
               <div className="market-image-placeholder">
                 <span>VC</span>
-                <small>
-                  {ru ? "Нет изображения" : "Aucune image disponible"}
-                </small>
+                <small>{ru ? "Нет изображения" : "Aucune image disponible"}</small>
               </div>
             )}
+            <span className="market-detail-image-mark">VICE CITY / MARKET</span>
           </div>
 
           {media.length > 1 && (
@@ -226,10 +226,7 @@ export default function MarketplaceDetailPage() {
                       : `Afficher l'image ${index + 1}`
                   }
                 >
-                  <img
-                    src={image.thumbnail_url || image.asset_url}
-                    alt=""
-                  />
+                  <img src={image.thumbnail_url || image.asset_url} alt="" />
                 </button>
               ))}
             </div>
@@ -244,41 +241,29 @@ export default function MarketplaceDetailPage() {
 
           <h1>{item.title}</h1>
 
-          <div className="market-detail-price">
-            {price}
-          </div>
+          <div className="market-detail-price">{price}</div>
+          <span className="market-detail-currency-note">
+            {ru ? "Российский рубль (RUB)" : "Rouble russe (RUB)"}
+          </span>
 
           <div className="market-detail-meta">
             <span>
               <span aria-hidden="true">⌖</span>{" "}
-              {location ||
-                (ru
-                  ? "Местоположение не указано"
-                  : "Localisation non précisée")}
+              {location || (ru ? "Местоположение не указано" : "Localisation non précisée")}
             </span>
-
             {condition && (
-              <span>
-                {ru ? "Состояние" : "État"} : {condition}
-              </span>
+              <span>{ru ? "Состояние" : "État"} : {condition}</span>
             )}
-
             {formattedDate && (
-              <span>
-                {ru ? "Опубликовано" : "Publié le"} : {formattedDate}
-              </span>
+              <span>{ru ? "Опубликовано" : "Publié le"} : {formattedDate}</span>
             )}
           </div>
 
           <div className="market-detail-divider" />
 
           <h2>{ru ? "Описание" : "Description"}</h2>
-
           <p className="market-detail-description">
-            {item.description ||
-              (ru
-                ? "Описание не добавлено."
-                : "Aucune description fournie.")}
+            {item.description || (ru ? "Описание не добавлено." : "Aucune description fournie.")}
           </p>
 
           <div className="market-detail-divider" />
@@ -299,9 +284,7 @@ export default function MarketplaceDetailPage() {
 
               <div>
                 <strong>{sellerName}</strong>
-                {seller?.username && (
-                  <span>@{seller.username}</span>
-                )}
+                {seller?.username && <span>@{seller.username}</span>}
               </div>
 
               {seller?.username && (
@@ -313,15 +296,12 @@ export default function MarketplaceDetailPage() {
 
             <p>
               {ru
-                ? "Свяжитесь с продавцом через сообщения VICE CITY. Покупка и оплата осуществляются напрямую между вами вне платформы."
-                : "Contacte le vendeur via la messagerie VICE CITY. L'achat et le paiement sont organisés directement entre vous, hors plateforme."}
+                ? "Свяжитесь с продавцом через сообщения VICE CITY. Покупка и оплата организуются напрямую между участниками, вне платформы."
+                : "Contacte le vendeur via la messagerie VICE CITY. L'achat et le paiement sont organisés directement entre les membres, hors plateforme."}
             </p>
           </div>
 
-          <Link
-            className="market-contact-button"
-            href="/messages"
-          >
+          <Link className="market-contact-button" href="/messages">
             {ru ? "Написать продавцу" : "Contacter le vendeur"}
             <span aria-hidden="true">↗</span>
           </Link>
@@ -331,6 +311,6 @@ export default function MarketplaceDetailPage() {
           </Link>
         </section>
       </div>
-    </div>
+    </main>
   );
 }

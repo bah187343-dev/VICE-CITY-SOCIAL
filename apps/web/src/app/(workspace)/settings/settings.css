@@ -1,4 +1,4 @@
-.vc-settings {
+﻿.vc-settings {
   width: 100%;
   max-width: 1240px;
   margin: 0 auto;
@@ -598,5 +598,334 @@
 
   .vc-settings-choice {
     width: 100%;
+  }
+}
+
+
+/* ===== VICE CITY JADE & GOLD SETTINGS ===== */
+
+.vc-settings {
+  --settings-jade: #087c70;
+  --settings-jade-dark: #07564f;
+  --settings-gold: #c49a52;
+  --settings-gold-light: #ead5a4;
+  --settings-mint: #dcefe8;
+  background:
+    radial-gradient(ellipse at 4% 5%, rgba(196,154,82,.08), transparent 28%),
+    radial-gradient(ellipse at 96% 35%, rgba(13,132,119,.07), transparent 32%);
+}
+
+/* Header */
+.vc-settings-heading {
+  isolation: isolate;
+  border: 1px solid rgba(231,210,163,.38);
+  border-radius: 23px;
+  background:
+    radial-gradient(ellipse at 83% 12%, rgba(231,210,163,.24), transparent 30%),
+    radial-gradient(ellipse at 12% 100%, rgba(88,190,166,.22), transparent 38%),
+    repeating-linear-gradient(132deg, transparent 0 42px, rgba(255,255,255,.025) 43px, transparent 46px 85px),
+    linear-gradient(120deg, #073b38, #08665d 55%, #108b7a);
+  box-shadow: 0 17px 40px rgba(7,75,67,.16);
+}
+
+.vc-settings-heading::after {
+  position: absolute;
+  z-index: -1;
+  top: -90px;
+  right: -55px;
+  width: 230px;
+  height: 230px;
+  content: "";
+  border: 1px solid rgba(234,213,164,.18);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 24px rgba(234,213,164,.035),
+    0 0 0 50px rgba(234,213,164,.025);
+  pointer-events: none;
+}
+
+.vc-settings-eyebrow {
+  color: #e5cf9f;
+}
+
+.vc-settings-heading p {
+  color: rgba(238,247,241,.78);
+}
+
+.vc-settings-heading-mark {
+  border-color: rgba(234,213,164,.40);
+  background: rgba(255,255,255,.08);
+  color: #ead5a4;
+  box-shadow: 0 12px 40px rgba(0,0,0,.15);
+  backdrop-filter: blur(12px);
+}
+
+/* Sidebar */
+.vc-settings-sidebar {
+  border-color: rgba(13,132,119,.15);
+  box-shadow: 0 9px 28px rgba(9,75,67,.045);
+}
+
+.vc-settings-nav-link {
+  transition: background .2s ease, color .2s ease, transform .2s ease;
+}
+
+.vc-settings-nav-link:hover {
+  background: rgba(13,132,119,.08);
+  color: var(--settings-jade);
+}
+
+.vc-settings-nav-link.active {
+  background: linear-gradient(100deg, rgba(13,132,119,.14), rgba(196,154,82,.09));
+  color: var(--settings-jade);
+}
+
+.vc-settings-nav-icon {
+  background: rgba(13,132,119,.09);
+}
+
+.vc-settings-nav-active {
+  background: var(--settings-gold);
+  box-shadow: 0 0 9px rgba(196,154,82,.5);
+}
+
+/* Cards */
+.vc-settings-card {
+  border-color: rgba(13,132,119,.14);
+  border-radius: 19px;
+  box-shadow:
+    0 9px 28px rgba(9,75,67,.045),
+    inset 0 1px 0 rgba(255,255,255,.55);
+}
+
+.vc-settings-card-heading h2 {
+  letter-spacing: -.3px;
+}
+
+/* Tiles */
+.vc-settings-tile {
+  border-color: rgba(13,132,119,.14);
+  border-radius: 16px;
+  background: linear-gradient(145deg, var(--card, #fff), rgba(220,239,232,.28));
+}
+
+.vc-settings-tile:hover {
+  border-color: rgba(196,154,82,.55);
+  box-shadow: 0 11px 27px rgba(9,75,67,.08);
+}
+
+.vc-settings-tile-icon {
+  border: 1px solid rgba(196,154,82,.22);
+  background: linear-gradient(145deg, rgba(13,132,119,.13), rgba(196,154,82,.12));
+  color: var(--settings-jade);
+}
+
+/* Inputs and choices */
+.vc-settings-choice,
+.vc-settings-input,
+.vc-settings-textarea {
+  border-color: rgba(13,132,119,.20);
+  border-radius: 11px;
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+
+.vc-settings-choice:focus,
+.vc-settings-input:focus,
+.vc-settings-textarea:focus {
+  border-color: var(--settings-jade);
+  box-shadow: 0 0 0 3px rgba(13,132,119,.12);
+}
+
+/* Buttons */
+.vc-settings-button {
+  border: 1px solid rgba(231,210,163,.32);
+  border-radius: 11px;
+  background: linear-gradient(115deg, #075b53, #0d8c7c);
+  box-shadow: 0 6px 17px rgba(7,91,85,.15);
+}
+
+.vc-settings-button:hover {
+  filter: brightness(1.08);
+  box-shadow: 0 9px 21px rgba(7,91,85,.20);
+}
+
+.vc-settings-button.secondary {
+  border-color: rgba(13,132,119,.19);
+  background: var(--card, #fff);
+  color: var(--settings-jade);
+  box-shadow: none;
+}
+
+.vc-settings-button.danger {
+  background: linear-gradient(110deg, #a92f40, #ca4857);
+}
+
+/* Radio selection */
+.vc-settings-radio {
+  border-color: rgba(13,132,119,.16);
+  border-radius: 13px;
+  transition: border-color .2s ease, background .2s ease;
+}
+
+.vc-settings-radio:has(input:checked) {
+  border-color: rgba(196,154,82,.75);
+  background: linear-gradient(110deg, rgba(13,132,119,.08), rgba(196,154,82,.07));
+}
+
+.vc-settings-radio input {
+  accent-color: var(--settings-jade);
+}
+
+/* Switches */
+.vc-settings-switch input:checked + span {
+  background: linear-gradient(90deg, #075b53, #0d9a85);
+}
+
+/* Notes and feedback */
+.vc-settings-note {
+  border: 1px solid rgba(196,154,82,.20);
+  background: linear-gradient(110deg, rgba(13,132,119,.07), rgba(196,154,82,.07));
+}
+
+.vc-settings-message.success {
+  border: 1px solid rgba(13,132,119,.17);
+  background: rgba(13,132,119,.08);
+  color: #087c70;
+}
+
+.vc-settings-message.error {
+  border: 1px solid rgba(197,53,72,.15);
+}
+
+.vc-settings-status-dot {
+  background: #159b7c;
+  box-shadow: 0 0 8px rgba(21,155,124,.35);
+}
+
+/* Dark mode */
+.dark .vc-settings,
+html.dark .vc-settings,
+[data-theme="dark"] .vc-settings {
+  --settings-jade: #75cbbb;
+  --settings-jade-dark: #0c746a;
+  --settings-gold: #d5b16d;
+  --settings-gold-light: #ead5a4;
+  --settings-mint: #183c38;
+}
+
+.dark .vc-settings-sidebar,
+.dark .vc-settings-card,
+.dark .vc-settings-tile,
+html.dark .vc-settings-sidebar,
+html.dark .vc-settings-card,
+html.dark .vc-settings-tile,
+[data-theme="dark"] .vc-settings-sidebar,
+[data-theme="dark"] .vc-settings-card,
+[data-theme="dark"] .vc-settings-tile {
+  border-color: rgba(115,190,176,.16);
+  background: var(--card, #102725);
+  box-shadow: 0 10px 28px rgba(0,0,0,.13);
+}
+
+.dark .vc-settings-nav-link,
+html.dark .vc-settings-nav-link,
+[data-theme="dark"] .vc-settings-nav-link {
+  color: #c4ddd5;
+}
+
+.dark .vc-settings-nav-link:hover,
+.dark .vc-settings-nav-link.active,
+html.dark .vc-settings-nav-link:hover,
+html.dark .vc-settings-nav-link.active,
+[data-theme="dark"] .vc-settings-nav-link:hover,
+[data-theme="dark"] .vc-settings-nav-link.active {
+  color: #75cbbb;
+}
+
+.dark .vc-settings-nav-link.active,
+html.dark .vc-settings-nav-link.active,
+[data-theme="dark"] .vc-settings-nav-link.active {
+  background: linear-gradient(100deg, rgba(13,132,119,.20), rgba(196,154,82,.08));
+}
+
+.dark .vc-settings-tile,
+html.dark .vc-settings-tile,
+[data-theme="dark"] .vc-settings-tile {
+  background: linear-gradient(145deg, #102725, #153b35);
+}
+
+.dark .vc-settings-choice,
+.dark .vc-settings-input,
+.dark .vc-settings-textarea,
+html.dark .vc-settings-choice,
+html.dark .vc-settings-input,
+html.dark .vc-settings-textarea,
+[data-theme="dark"] .vc-settings-choice,
+[data-theme="dark"] .vc-settings-input,
+[data-theme="dark"] .vc-settings-textarea {
+  border-color: rgba(115,190,176,.20);
+  background: #0c211f;
+  color: #e2f0eb;
+}
+
+.dark .vc-settings-radio,
+html.dark .vc-settings-radio,
+[data-theme="dark"] .vc-settings-radio {
+  border-color: rgba(115,190,176,.18);
+}
+
+.dark .vc-settings-radio:has(input:checked),
+html.dark .vc-settings-radio:has(input:checked),
+[data-theme="dark"] .vc-settings-radio:has(input:checked) {
+  border-color: rgba(213,177,109,.65);
+  background: rgba(13,132,119,.13);
+}
+
+.dark .vc-settings-button.secondary,
+html.dark .vc-settings-button.secondary,
+[data-theme="dark"] .vc-settings-button.secondary {
+  border-color: rgba(115,190,176,.20);
+  background: #15332f;
+  color: #a9dcd0;
+}
+
+.dark .vc-settings-note,
+html.dark .vc-settings-note,
+[data-theme="dark"] .vc-settings-note {
+  border-color: rgba(213,177,109,.20);
+  background: linear-gradient(110deg, rgba(13,132,119,.13), rgba(196,154,82,.07));
+  color: #a9c5bc;
+}
+
+.dark .vc-settings-message.success,
+html.dark .vc-settings-message.success,
+[data-theme="dark"] .vc-settings-message.success {
+  background: rgba(13,132,119,.15);
+  color: #8bd9c8;
+}
+
+/* Mobile */
+@media (max-width: 900px) {
+  .vc-settings-nav-link.active {
+    border: 1px solid rgba(196,154,82,.25);
+  }
+}
+
+@media (max-width: 560px) {
+  .vc-settings-heading {
+    border-radius: 19px;
+  }
+
+  .vc-settings-card {
+    border-radius: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-settings-tile,
+  .vc-settings-nav-link,
+  .vc-settings-button,
+  .vc-settings-radio {
+    transition: none;
   }
 }

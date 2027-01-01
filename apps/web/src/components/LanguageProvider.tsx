@@ -53,8 +53,8 @@ const translations = {
     logout: "Выйти",
     account: "Моё пространство",
     language: "Язык",
-    light: "Светлая",
-    dark: "Тёмная",
+    light: "Светлая тема",
+    dark: "Тёмная тема",
     welcome: "Добро пожаловать в VICE CITY",
     subtitle: "Твоё личное пространство",
   },
@@ -92,7 +92,11 @@ function subscribeLocale(callback: () => void) {
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
 
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
+export function LanguageProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   const locale = useSyncExternalStore(
     subscribeLocale,
     getLocaleSnapshot,

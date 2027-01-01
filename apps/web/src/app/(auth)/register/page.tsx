@@ -1,16 +1,11 @@
-"use client";
+﻿"use client";
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
-  ArrowRight,
-  Eye,
-  EyeOff,
-  LockKeyhole,
-  Mail,
-  UserRound,
-  ShieldCheck,
-  Sparkles
+  ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound,
+  ShieldCheck, Sparkles, Sun, Moon, Check
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -19,10 +14,10 @@ type Language = "fr" | "ru";
 const translations = {
   fr: {
     subtitle: "YOUR WORLD. YOUR CITY.",
-    heading: "Entrez dans votre univers.",
-    intro: "Créez votre compte et retrouvez votre communauté sur VICE CITY.",
+    heading: "Votre univers commence ici.",
+    intro: "Rejoignez une communauté qui vous ressemble. Créez votre identité et entrez dans VICE CITY.",
     create: "Créer votre compte",
-    details: "Quelques informations pour commencer.",
+    details: "Quelques informations pour vous accueillir.",
     first: "Prénom",
     last: "Nom",
     username: "Nom d'utilisateur",
@@ -50,18 +45,15 @@ const translations = {
     accept: "Veuillez accepter les conditions pour continuer.",
     success: "Compte créé ! Consultez votre boîte email pour confirmer votre adresse.",
     genericError: "Une erreur est survenue. Veuillez réessayer.",
-    light: "Clair",
-    dark: "Sombre",
-    termsShort: "Conditions d'utilisation",
-    and: "et",
-    privacyShort: "confidentialité",
     account: "MEMBRE DE VICE CITY",
-    welcome: "BIENVENUE DANS LA CITY"
+    welcome: "BIENVENUE DANS LA CITY",
+    light: "Thème clair",
+    dark: "Thème sombre"
   },
   ru: {
     subtitle: "YOUR WORLD. YOUR CITY.",
-    heading: "Войди в свой мир.",
-    intro: "Создай аккаунт и присоединись к своему сообществу в VICE CITY.",
+    heading: "Твой мир начинается здесь.",
+    intro: "Присоединяйся к сообществу, которое тебе близко. Создай свою личность и войди в VICE CITY.",
     create: "Создать аккаунт",
     details: "Заполни несколько полей, чтобы начать.",
     first: "Имя",
@@ -91,13 +83,10 @@ const translations = {
     accept: "Прими условия для продолжения.",
     success: "Аккаунт создан! Проверь почту и подтверди адрес.",
     genericError: "Произошла ошибка. Попробуй ещё раз.",
-    light: "Светлая",
-    dark: "Тёмная",
-    termsShort: "Условия использования",
-    and: "и",
-    privacyShort: "конфиденциальность",
-    account: "УЧАСТВУЙ В CITY",
-    welcome: "ДОБРО ПОЖАЛОВАТЬ В CITY"
+    account: "СТАНЬ ЧАСТЬЮ VICE CITY",
+    welcome: "ДОБРО ПОЖАЛОВАТЬ В CITY",
+    light: "Светлая тема",
+    dark: "Тёмная тема"
   }
 };
 
@@ -106,14 +95,12 @@ export default function RegisterPage() {
 
   const [language, setLanguage] = useState<Language>("fr");
   const [dark, setDark] = useState(false);
-
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
@@ -125,28 +112,26 @@ export default function RegisterPage() {
 
   const c = dark
     ? {
-        bg: "#101014",
-        panel: "#19191f",
-        field: "#222229",
-        text: "#f7f5f4",
-        muted: "#a6a2a4",
-        border: "#37343a",
-        accent: "#d0ad6c",
-        primary: "#8e2944",
-        glow: "rgba(142,41,68,.20)",
-        decorative: "#21131b"
+        panel: "rgba(12, 39, 38, .94)",
+        field: "rgba(226, 247, 240, .07)",
+        text: "#effbf6",
+        muted: "#a7c7bb",
+        border: "rgba(190, 226, 210, .19)",
+        accent: "#e6c982",
+        primary: "#167d70",
+        glow: "rgba(27, 154, 132, .25)",
+        overlay: "rgba(4, 25, 25, .66)"
       }
     : {
-        bg: "#f3f1ef",
-        panel: "#ffffff",
-        field: "#f8f7f6",
-        text: "#211d20",
-        muted: "#777078",
-        border: "#e7e1e3",
-        accent: "#a77b38",
-        primary: "#761f35",
-        glow: "rgba(118,31,53,.12)",
-        decorative: "#f2e7e9"
+        panel: "rgba(255, 255, 250, .91)",
+        field: "rgba(245, 251, 247, .88)",
+        text: "#173d38",
+        muted: "#718d83",
+        border: "rgba(47, 105, 88, .17)",
+        accent: "#a77d36",
+        primary: "#176f63",
+        glow: "rgba(24, 126, 106, .17)",
+        overlay: "rgba(237, 250, 244, .37)"
       };
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -159,14 +144,7 @@ export default function RegisterPage() {
     const cleanUsername = username.trim().toLowerCase();
     const cleanEmail = email.trim().toLowerCase();
 
-    if (
-      !cleanFirst ||
-      !cleanLast ||
-      !cleanUsername ||
-      !cleanEmail ||
-      !password ||
-      !confirmPassword
-    ) {
+    if (!cleanFirst || !cleanLast || !cleanUsername || !cleanEmail || !password || !confirmPassword) {
       setError(t.required);
       return;
     }
@@ -195,7 +173,6 @@ export default function RegisterPage() {
 
     try {
       const supabase = createClient();
-
       const displayName = `${cleanFirst} ${cleanLast}`.trim();
 
       const { data, error: signUpError } = await supabase.auth.signUp({
@@ -231,339 +208,156 @@ export default function RegisterPage() {
     }
   }
 
-  const fieldStyle = {
-    width: "100%",
-    height: "52px",
-    padding: "0 15px",
-    borderRadius: "11px",
-    border: `1px solid ${c.border}`,
-    background: c.field,
-    color: c.text,
-    fontSize: "14px",
-    fontWeight: 500,
-    outline: "none",
-    boxSizing: "border-box" as const,
-    transition: "border-color .2s, box-shadow .2s"
-  };
-
-  const labelStyle = {
-    display: "block",
-    fontSize: "12px",
-    fontWeight: 750,
-    color: c.text,
-    marginBottom: "8px",
-    letterSpacing: ".15px"
-  };
-
-  const fieldIconStyle = {
-    position: "absolute" as const,
-    left: "15px",
-    top: "50%",
-    transform: "translateY(-50%)",
-    color: c.muted,
-    pointerEvents: "none" as const
-  };
-
   return (
-    <main
-      className="register-page"
-      style={{
-        minHeight: "100vh",
-        background: c.bg,
-        color: c.text,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "45px 22px",
-        position: "relative",
-        overflow: "hidden",
-        fontFamily: "Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
-      }}
-    >
-      <div
-        style={{
-          position: "absolute",
-          width: "480px",
-          height: "480px",
-          borderRadius: "50%",
-          background: c.glow,
-          filter: "blur(100px)",
-          top: "-230px",
-          left: "-180px",
-          pointerEvents: "none"
-        }}
-      />
+    <main className="register-page" data-theme={dark ? "dark" : "light"}>
+      <div className="background-image" />
+      <div className="background-wash" />
+      <div className="background-grain" />
 
-      <div
-        style={{
-          position: "absolute",
-          width: "400px",
-          height: "400px",
-          borderRadius: "50%",
-          background: c.glow,
-          filter: "blur(110px)",
-          bottom: "-240px",
-          right: "-130px",
-          pointerEvents: "none"
-        }}
-      />
-
-      <div className="register-shell">
-        <section className="register-visual" style={{ background: c.decorative }}>
-          <div className="visual-top">
-            <div className="brand-lockup">
-              <div className="brand-symbol">V</div>
-              <span>VICE CITY</span>
-            </div>
-
-            <span className="visual-tag">
-              <Sparkles size={13} />
-              {t.welcome}
-            </span>
+      <div className="register-layout">
+        <section className="brand-side">
+          <div className="brand-top">
+            <Link href="/" className="brand-lockup" aria-label="VICE CITY accueil">
+              <span className="brand-mark">V</span>
+              <span className="brand-name">VICE <b>CITY</b></span>
+            </Link>
+            <span className="edition">THE COMMUNITY EXPERIENCE</span>
           </div>
 
-          <div className="visual-center">
-            <div className="visual-orbit orbit-one" />
-            <div className="visual-orbit orbit-two" />
-            <div className="visual-monogram">VC</div>
+          <div className="brand-content">
+            <div className="welcome-pill">
+              <Sparkles size={14} />
+              {t.welcome}
+            </div>
 
-            <div className="visual-copy">
-              <span>{t.subtitle}</span>
+            <div className="brand-emblem">
+              <div className="emblem-ring ring-one" />
+              <div className="emblem-ring ring-two" />
+              <div className="emblem-core">V</div>
+              <span className="emblem-spark spark-one" />
+              <span className="emblem-spark spark-two" />
+            </div>
+
+            <div className="brand-copy">
+              <span className="brand-eyebrow">{t.subtitle}</span>
               <h1>{t.heading}</h1>
               <p>{t.intro}</p>
             </div>
           </div>
 
-          <div className="visual-bottom">
-            <div className="visual-line" />
+          <div className="brand-bottom">
+            <span className="gold-line" />
             <span>{t.account}</span>
+            <span className="brand-bottom-dot">✦</span>
           </div>
         </section>
 
-        <section
-          className="register-form-panel"
-          style={{ background: c.panel }}
-        >
-          <div className="form-top">
-            <div className="mobile-brand">
-              <div className="brand-symbol">V</div>
-              <span>VICE CITY</span>
-            </div>
+        <section className="form-side">
+          <div className="form-card">
+            <div className="form-top">
+              <Link href="/" className="mobile-brand">
+                <span className="brand-mark">V</span>
+                <span className="brand-name">VICE <b>CITY</b></span>
+              </Link>
 
-            <div className="top-controls">
-              <div className="language-control">
+              <div className="controls">
+                <div className="language-control" aria-label="Language">
+                  <button type="button" onClick={() => setLanguage("fr")} className={language === "fr" ? "active" : ""}>FR</button>
+                  <button type="button" onClick={() => setLanguage("ru")} className={language === "ru" ? "active" : ""}>RU</button>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setLanguage("fr")}
-                  className={language === "fr" ? "active" : ""}
+                  className="theme-control"
+                  onClick={() => setDark(!dark)}
+                  aria-label={dark ? t.light : t.dark}
+                  title={dark ? t.light : t.dark}
                 >
-                  FR
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLanguage("ru")}
-                  className={language === "ru" ? "active" : ""}
-                >
-                  RU
+                  {dark ? <Sun size={17} /> : <Moon size={17} />}
                 </button>
               </div>
+            </div>
 
-              <button
-                type="button"
-                className="theme-control"
-                onClick={() => setDark(!dark)}
-                aria-label="Changer le thÃ¨me"
-              >
-                {dark ? "â˜€" : "â˜¾"}
+            <div className="form-heading">
+              <div className="eyebrow"><span /> {t.subtitle}</div>
+              <h2>{t.create}</h2>
+              <p>{t.details}</p>
+            </div>
+
+            <form onSubmit={handleSubmit} className="register-form">
+              <div className="name-grid">
+                <div className="field">
+                  <label htmlFor="firstName">{t.first}</label>
+                  <input id="firstName" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder={t.firstPlaceholder} required />
+                </div>
+                <div className="field">
+                  <label htmlFor="lastName">{t.last}</label>
+                  <input id="lastName" autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder={t.lastPlaceholder} required />
+                </div>
+              </div>
+
+              <div className="field">
+                <label htmlFor="username">{t.username}</label>
+                <div className="input-wrap">
+                  <UserRound size={17} />
+                  <input id="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder={t.usernamePlaceholder} maxLength={24} required />
+                </div>
+              </div>
+
+              <div className="field">
+                <label htmlFor="email">{t.email}</label>
+                <div className="input-wrap">
+                  <Mail size={17} />
+                  <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.emailPlaceholder} required />
+                </div>
+              </div>
+
+              <div className="field">
+                <label htmlFor="password">{t.password}</label>
+                <div className="input-wrap">
+                  <LockKeyhole size={17} />
+                  <input id="password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.passwordPlaceholder} required />
+                  <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} aria-label="Afficher ou masquer le mot de passe">
+                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="field">
+                <label htmlFor="confirmPassword">{t.confirm}</label>
+                <div className="input-wrap">
+                  <LockKeyhole size={17} />
+                  <input id="confirmPassword" type={showConfirm ? "text" : "password"} autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder={t.confirmPlaceholder} required />
+                  <button type="button" className="password-toggle" onClick={() => setShowConfirm(!showConfirm)} aria-label="Afficher ou masquer la confirmation">
+                    {showConfirm ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
+                </div>
+              </div>
+
+              <label className="terms-row">
+                <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} />
+                <span className="custom-check"><Check size={12} /></span>
+                <span>{t.terms}</span>
+              </label>
+
+              {error && <div className="feedback error" role="alert">{error}</div>}
+              {success && <div className="feedback success" role="status">{success}</div>}
+
+              <button type="submit" className="submit-button" disabled={loading}>
+                <span>{loading ? t.loading : t.button}</span>
+                {!loading && <ArrowRight size={18} />}
               </button>
-            </div>
-          </div>
+            </form>
 
-          <div className="form-heading">
-            <div className="eyebrow">
-              <span />
-              {t.subtitle}
+            <div className="login-prompt">
+              {t.haveAccount} <Link href="/login">{t.login}</Link>
             </div>
 
-            <h2>{t.create}</h2>
-            <p>{t.details}</p>
-          </div>
-
-          <form onSubmit={handleSubmit} className="register-form">
-            <div className="name-grid">
-              <div>
-                <label htmlFor="firstName" style={labelStyle}>
-                  {t.first}
-                </label>
-                <input
-                  id="firstName"
-                  autoComplete="given-name"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                  placeholder={t.firstPlaceholder}
-                  style={fieldStyle}
-                  required
-                />
-              </div>
-
-              <div>
-                <label htmlFor="lastName" style={labelStyle}>
-                  {t.last}
-                </label>
-                <input
-                  id="lastName"
-                  autoComplete="family-name"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                  placeholder={t.lastPlaceholder}
-                  style={fieldStyle}
-                  required
-                />
-              </div>
+            <div className="security-note">
+              <ShieldCheck size={16} />
+              <span>{t.secure}</span>
+              <span className="separator">✦</span>
+              <span>{t.privacy}</span>
             </div>
-
-            <div className="form-field">
-              <label htmlFor="username" style={labelStyle}>
-                {t.username}
-              </label>
-              <div className="input-with-icon">
-                <UserRound size={17} style={fieldIconStyle} />
-                <input
-                  id="username"
-                  autoComplete="username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder={t.usernamePlaceholder}
-                  maxLength={24}
-                  style={{ ...fieldStyle, paddingLeft: "44px" }}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="form-field">
-              <label htmlFor="email" style={labelStyle}>
-                {t.email}
-              </label>
-              <div className="input-with-icon">
-                <Mail size={17} style={fieldIconStyle} />
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t.emailPlaceholder}
-                  style={{ ...fieldStyle, paddingLeft: "44px" }}
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="form-field">
-              <label htmlFor="password" style={labelStyle}>
-                {t.password}
-              </label>
-              <div className="input-with-icon">
-                <LockKeyhole size={17} style={fieldIconStyle} />
-                <input
-                  id="password"
-                  type={showPassword ? "text" : "password"}
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={t.passwordPlaceholder}
-                  style={{
-                    ...fieldStyle,
-                    paddingLeft: "44px",
-                    paddingRight: "48px"
-                  }}
-                  required
-                />
-                <button
-                  type="button"
-                  className="password-toggle"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label="Afficher ou masquer le mot de passe"
-                >
-                  {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </div>
-            </div>
-
-            <div className="form-field">
-              <label htmlFor="confirmPassword" style={labelStyle}>
-                {t.confirm}
-              </label>
-              <div className="input-with-icon">
-                <LockKeyhole size={17} style={fieldIconStyle} />
-                <input
-                  id="confirmPassword"
-                  type={showConfirm ? "text" : "password"}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder={t.confirmPlaceholder}
-                  style={{
-                    ...fieldStyle,
-                    paddingLeft: "44px",
-                    paddingRight: "48px"
-                  }}
-                  required
-                />
-                <button
-                  type="button"
-                  className="password-toggle"
-                  onClick={() => setShowConfirm(!showConfirm)}
-                  aria-label="Afficher ou masquer la confirmation"
-                >
-                  {showConfirm ? <EyeOff size={17} /> : <Eye size={17} />}
-                </button>
-              </div>
-            </div>
-
-            <label className="terms-row">
-              <input
-                type="checkbox"
-                checked={acceptedTerms}
-                onChange={(e) => setAcceptedTerms(e.target.checked)}
-              />
-              <span>{t.terms}</span>
-            </label>
-
-            {error && (
-              <div className="feedback error-feedback" role="alert">
-                {error}
-              </div>
-            )}
-
-            {success && (
-              <div className="feedback success-feedback" role="status">
-                {success}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              className="submit-button"
-              disabled={loading}
-              style={{ background: c.primary }}
-            >
-              <span>{loading ? t.loading : t.button}</span>
-              {!loading && <ArrowRight size={18} />}
-            </button>
-          </form>
-
-          <div className="login-prompt">
-            {t.haveAccount}{" "}
-            <a href="/login">{t.login}</a>
-          </div>
-
-          <div className="security-note">
-            <ShieldCheck size={16} />
-            <span>{t.secure}</span>
-            <span className="security-divider">Â·</span>
-            <span>{t.privacy}</span>
           </div>
         </section>
       </div>
@@ -571,405 +365,502 @@ export default function RegisterPage() {
       <footer className="page-footer">{t.footer}</footer>
 
       <style jsx>{`
-        .register-shell {
+        .register-page {
+          --text: ${c.text};
+          --muted: ${c.muted};
+          --border: ${c.border};
+          --accent: ${c.accent};
+          --primary: ${c.primary};
+          --field: ${c.field};
+          min-height: 100svh;
           position: relative;
-          z-index: 1;
-          width: 100%;
-          max-width: 1080px;
-          min-height: 700px;
-          display: grid;
-          grid-template-columns: 0.88fr 1.12fr;
-          border: 1px solid ${c.border};
-          border-radius: 25px;
+          isolation: isolate;
           overflow: hidden;
-          box-shadow: 0 28px 90px rgba(0,0,0,.10);
-        }
-
-        .register-visual {
-          position: relative;
-          min-height: 700px;
-          padding: 34px;
           display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          overflow: hidden;
+          align-items: center;
+          justify-content: center;
+          padding: 48px 28px 66px;
+          color: var(--text);
+          font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          background: #d7eee7;
         }
 
-        .register-visual::before {
-          content: "";
-          position: absolute;
+        .background-image, .background-wash, .background-grain {
+          position: fixed;
           inset: 0;
-          background:
-            linear-gradient(145deg, transparent 20%, rgba(118,31,53,.10)),
-            repeating-linear-gradient(
-              135deg,
-              transparent,
-              transparent 45px,
-              rgba(118,31,53,.035) 46px,
-              rgba(118,31,53,.035) 47px
-            );
           pointer-events: none;
         }
 
-        .brand-lockup,
-        .mobile-brand {
+        .background-image {
+          z-index: -3;
+          background-image: url("/vice-city-register-marble.webp");
+          background-size: cover;
+          background-position: center 43%;
+          transform: scale(1.025);
+        }
+
+        .background-wash {
+          z-index: -2;
+          background: ${c.overlay};
+          backdrop-filter: saturate(.9);
+        }
+
+        .background-grain {
+          z-index: -1;
+          opacity: .13;
+          background-image: radial-gradient(rgba(20, 65, 55, .4) .55px, transparent .55px);
+          background-size: 5px 5px;
+        }
+
+        .register-layout {
+          width: min(1120px, 100%);
+          min-height: 730px;
+          display: grid;
+          grid-template-columns: .92fr 1.08fr;
+          border: 1px solid rgba(255,255,255,.62);
+          border-radius: 30px;
+          overflow: hidden;
+          background: rgba(255,255,255,.16);
+          box-shadow: 0 35px 100px rgba(20, 74, 62, .2), 0 4px 18px rgba(255,255,255,.35) inset;
+          backdrop-filter: blur(18px);
+        }
+
+        .brand-side {
+          min-width: 0;
+          padding: 34px 38px 30px;
           display: flex;
-          align-items: center;
-          gap: 12px;
-          font-size: 16px;
-          font-weight: 950;
-          letter-spacing: 3px;
+          flex-direction: column;
+          justify-content: space-between;
+          position: relative;
+          overflow: hidden;
+          color: #f5fffa;
+          background: linear-gradient(155deg, rgba(10,76,67,.91), rgba(17,105,91,.83) 53%, rgba(12,66,61,.94));
+        }
+
+        .brand-side::before {
+          content: "";
+          position: absolute;
+          width: 430px;
+          height: 430px;
+          border: 1px solid rgba(235,211,154,.25);
+          border-radius: 50%;
+          left: -180px;
+          top: 20%;
+          box-shadow: 0 0 0 35px rgba(235,211,154,.035), 0 0 0 75px rgba(235,211,154,.025);
+        }
+
+        .brand-side::after {
+          content: "";
+          position: absolute;
+          width: 340px;
+          height: 340px;
+          border-radius: 50%;
+          right: -230px;
+          bottom: -90px;
+          background: rgba(185,224,208,.12);
+          filter: blur(3px);
+        }
+
+        .brand-top, .brand-bottom, .brand-content {
           position: relative;
           z-index: 1;
         }
 
-        .brand-symbol {
-          width: 39px;
-          height: 39px;
-          display: grid;
-          place-items: center;
-          border-radius: 12px;
-          background: ${c.primary};
-          color: white;
-          font-size: 21px;
-          font-weight: 950;
-          letter-spacing: 0;
-          box-shadow: 0 8px 22px ${c.glow};
-        }
-
-        .visual-tag {
+        .brand-lockup, .mobile-brand {
           display: inline-flex;
           align-items: center;
-          gap: 7px;
-          width: fit-content;
-          position: relative;
-          z-index: 1;
-          margin-top: 40px;
-          padding: 9px 12px;
-          border: 1px solid ${c.border};
-          border-radius: 30px;
-          color: ${c.accent};
-          font-size: 9px;
-          font-weight: 850;
-          letter-spacing: 1.2px;
+          gap: 12px;
+          color: inherit;
+          text-decoration: none;
         }
 
-        .visual-center {
-          position: relative;
-          min-height: 350px;
+        .brand-mark {
+          width: 42px;
+          height: 42px;
+          display: grid;
+          place-items: center;
+          border-radius: 13px 13px 13px 4px;
+          color: #174e43;
+          background: linear-gradient(145deg, #fff8df, #d9bd7d);
+          font-size: 23px;
+          font-weight: 950;
+          box-shadow: 0 8px 24px rgba(5,35,30,.2), inset 0 1px 1px rgba(255,255,255,.8);
+        }
+
+        .brand-name {
+          font-size: 16px;
+          letter-spacing: 3px;
+          font-weight: 850;
+        }
+
+        .brand-name b { color: #e8d39e; }
+
+        .edition {
+          display: block;
+          margin: 20px 0 0 3px;
+          color: rgba(239,250,242,.68);
+          font-size: 9px;
+          letter-spacing: 2px;
+          font-weight: 750;
+        }
+
+        .brand-content {
           display: flex;
           flex-direction: column;
           align-items: center;
-          justify-content: center;
+          text-align: center;
+          padding: 34px 0;
         }
 
-        .visual-orbit {
+        .welcome-pill {
+          display: inline-flex;
+          align-items: center;
+          gap: 8px;
+          border: 1px solid rgba(239,218,165,.38);
+          background: rgba(255,255,255,.08);
+          color: #f0dba9;
+          border-radius: 50px;
+          padding: 10px 15px;
+          font-size: 9px;
+          letter-spacing: 1.6px;
+          font-weight: 850;
+          backdrop-filter: blur(8px);
+        }
+
+        .brand-emblem {
+          width: 230px;
+          height: 230px;
+          margin: 32px 0 28px;
+          position: relative;
+          display: grid;
+          place-items: center;
+        }
+
+        .emblem-ring {
           position: absolute;
-          border: 1px solid ${c.primary}30;
           border-radius: 50%;
+          border: 1px solid rgba(238,216,165,.38);
           transform: rotate(-25deg);
         }
 
-        .orbit-one {
-          width: 310px;
-          height: 160px;
-        }
+        .ring-one { width: 215px; height: 145px; }
+        .ring-two { width: 170px; height: 220px; transform: rotate(38deg); border-color: rgba(218,244,229,.32); }
 
-        .orbit-two {
-          width: 240px;
-          height: 240px;
-          border-color: ${c.accent}55;
-        }
-
-        .visual-monogram {
-          position: relative;
-          font-size: 112px;
+        .emblem-core {
+          width: 112px;
+          height: 112px;
+          display: grid;
+          place-items: center;
+          border-radius: 32px 32px 32px 9px;
+          transform: rotate(-8deg);
+          background: linear-gradient(145deg, #f8edcf, #c8a966);
+          color: #155548;
+          font-size: 73px;
           line-height: 1;
           font-weight: 950;
-          letter-spacing: -13px;
-          color: ${c.primary};
-          text-shadow: 0 15px 40px ${c.glow};
+          box-shadow: 0 20px 55px rgba(0,0,0,.2), inset 0 2px 3px rgba(255,255,255,.85);
         }
 
-        .visual-copy {
-          position: relative;
-          z-index: 1;
-          text-align: center;
-          max-width: 350px;
-          margin-top: 32px;
+        .emblem-spark {
+          position: absolute;
+          width: 8px;
+          height: 8px;
+          border-radius: 50%;
+          background: #f5dfaa;
+          box-shadow: 0 0 16px #f5dfaa;
         }
 
-        .visual-copy > span {
+        .spark-one { top: 28px; right: 27px; }
+        .spark-two { bottom: 35px; left: 22px; width: 5px; height: 5px; }
+
+        .brand-eyebrow {
+          color: #e9d39d;
           font-size: 10px;
           font-weight: 850;
-          letter-spacing: 2.5px;
-          color: ${c.accent};
+          letter-spacing: 3px;
         }
 
-        .visual-copy h1 {
-          font-size: clamp(26px, 3vw, 36px);
-          line-height: 1.15;
-          letter-spacing: -1.5px;
-          font-weight: 900;
-          margin: 15px 0 12px;
+        .brand-copy h1 {
+          max-width: 390px;
+          margin: 15px 0 13px;
+          font-size: clamp(29px, 3.2vw, 42px);
+          line-height: 1.1;
+          letter-spacing: -1.6px;
+          font-weight: 850;
         }
 
-        .visual-copy p {
-          color: ${c.muted};
+        .brand-copy p {
+          max-width: 350px;
+          margin: 0 auto;
+          color: rgba(239,250,244,.76);
           font-size: 13px;
-          line-height: 1.8;
-          margin: 0;
+          line-height: 1.9;
         }
 
-        .visual-bottom {
+        .brand-bottom {
           display: flex;
           align-items: center;
           gap: 12px;
-          position: relative;
-          z-index: 1;
-          color: ${c.muted};
+          color: rgba(241,250,243,.72);
           font-size: 9px;
+          letter-spacing: 1.8px;
           font-weight: 800;
-          letter-spacing: 1.5px;
         }
 
-        .visual-line {
-          width: 35px;
-          height: 2px;
-          background: ${c.accent};
-        }
+        .gold-line { width: 32px; height: 2px; background: #d9bd7d; }
+        .brand-bottom-dot { color: #e7d19a; margin-left: auto; }
 
-        .register-form-panel {
-          padding: 35px 48px;
+        .form-side {
+          min-width: 0;
           display: flex;
-          flex-direction: column;
+          align-items: center;
           justify-content: center;
+          padding: 30px;
+          background: ${c.panel};
+          backdrop-filter: blur(24px);
         }
+
+        .form-card { width: 100%; max-width: 470px; }
 
         .form-top {
           display: flex;
           align-items: center;
           justify-content: space-between;
-          margin-bottom: 38px;
+          margin-bottom: 31px;
         }
 
-        .mobile-brand {
-          display: none;
-          font-size: 13px;
-        }
+        .mobile-brand { display: none; color: var(--text); }
+        .mobile-brand .brand-mark { width: 34px; height: 34px; font-size: 19px; }
 
-        .top-controls {
-          display: flex;
-          align-items: center;
-          gap: 10px;
-          margin-left: auto;
-        }
+        .controls { display: flex; align-items: center; gap: 9px; }
 
         .language-control {
           display: flex;
           gap: 3px;
           padding: 4px;
-          border: 1px solid ${c.border};
-          background: ${c.field};
-          border-radius: 10px;
+          border: 1px solid var(--border);
+          border-radius: 11px;
+          background: var(--field);
         }
 
         .language-control button {
-          border: none;
+          border: 0;
           border-radius: 7px;
-          padding: 6px 9px;
+          padding: 7px 10px;
           background: transparent;
-          color: ${c.muted};
+          color: var(--muted);
           font-size: 10px;
           font-weight: 850;
           cursor: pointer;
         }
 
         .language-control button.active {
-          background: ${c.primary};
-          color: white;
+          color: #fff;
+          background: var(--primary);
+          box-shadow: 0 3px 9px ${c.glow};
         }
 
         .theme-control {
           width: 36px;
           height: 36px;
-          border-radius: 10px;
-          border: 1px solid ${c.border};
-          background: ${c.field};
-          color: ${c.text};
-          font-size: 17px;
+          display: grid;
+          place-items: center;
+          border: 1px solid var(--border);
+          border-radius: 11px;
+          background: var(--field);
+          color: var(--accent);
           cursor: pointer;
-        }
-
-        .form-heading {
-          margin-bottom: 25px;
         }
 
         .eyebrow {
           display: flex;
           align-items: center;
-          gap: 8px;
-          color: ${c.accent};
-          font-size: 10px;
+          gap: 9px;
+          color: var(--accent);
+          font-size: 9px;
+          letter-spacing: 2px;
           font-weight: 900;
-          letter-spacing: 1.8px;
-          margin-bottom: 12px;
+          margin-bottom: 11px;
         }
 
-        .eyebrow span {
-          width: 20px;
-          height: 2px;
-          background: ${c.accent};
-        }
+        .eyebrow span { width: 20px; height: 2px; background: var(--accent); }
 
         .form-heading h2 {
-          font-size: clamp(25px, 3vw, 31px);
-          font-weight: 900;
-          letter-spacing: -1.1px;
-          line-height: 1.2;
           margin: 0;
-          color: ${c.text};
+          color: var(--text);
+          font-size: clamp(27px, 3vw, 34px);
+          line-height: 1.15;
+          font-weight: 900;
+          letter-spacing: -1.3px;
         }
 
         .form-heading p {
-          color: ${c.muted};
-          font-size: 13px;
           margin: 9px 0 0;
+          color: var(--muted);
+          font-size: 12px;
         }
 
-        .register-form {
-          display: flex;
-          flex-direction: column;
-          gap: 16px;
+        .register-form { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; }
+        .name-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .field { min-width: 0; }
+
+        .field label {
+          display: block;
+          margin: 0 0 7px 2px;
+          color: var(--text);
+          font-size: 11px;
+          font-weight: 800;
         }
 
-        .name-grid {
-          display: grid;
-          grid-template-columns: 1fr 1fr;
-          gap: 13px;
-        }
-
-        .form-field {
+        .field input {
+          width: 100%;
+          height: 47px;
           min-width: 0;
+          box-sizing: border-box;
+          border: 1px solid var(--border);
+          border-radius: 11px;
+          outline: none;
+          padding: 0 13px;
+          color: var(--text);
+          background: var(--field);
+          font: inherit;
+          font-size: 12px;
+          transition: border-color .2s, box-shadow .2s, background .2s;
         }
 
-        .input-with-icon {
-          position: relative;
-        }
+        .field input::placeholder { color: var(--muted); opacity: .8; }
 
-        .input-with-icon input:focus,
-        .name-grid input:focus {
-          border-color: ${c.primary} !important;
+        .field input:focus {
+          border-color: var(--primary);
           box-shadow: 0 0 0 3px ${c.glow};
+          background: ${dark ? "rgba(255,255,255,.1)" : "rgba(255,255,255,.98)"};
         }
 
-        .input-with-icon input::placeholder,
-        .name-grid input::placeholder {
-          color: ${c.muted};
-          opacity: .78;
+        .input-wrap { position: relative; }
+        .input-wrap > svg {
+          position: absolute;
+          z-index: 1;
+          left: 13px;
+          top: 50%;
+          transform: translateY(-50%);
+          color: var(--muted);
+          pointer-events: none;
         }
+
+        .input-wrap input { padding-left: 41px; padding-right: 43px; }
 
         .password-toggle {
           position: absolute;
-          right: 12px;
+          right: 8px;
           top: 50%;
           transform: translateY(-50%);
           display: grid;
           place-items: center;
-          border: none;
+          width: 32px;
+          height: 32px;
+          border: 0;
+          border-radius: 8px;
           background: transparent;
-          color: ${c.muted};
+          color: var(--muted);
           cursor: pointer;
-          padding: 7px;
         }
 
-        .password-toggle:hover {
-          color: ${c.text};
-        }
+        .password-toggle:hover { color: var(--primary); background: ${c.glow}; }
 
         .terms-row {
           display: flex;
           align-items: flex-start;
-          gap: 10px;
-          color: ${c.muted};
-          font-size: 11px;
-          line-height: 1.65;
+          gap: 9px;
+          position: relative;
+          color: var(--muted);
+          font-size: 10px;
+          line-height: 1.6;
           cursor: pointer;
-          margin-top: 2px;
+          margin: 2px 0;
         }
 
         .terms-row input {
-          width: 16px;
-          height: 16px;
-          margin: 1px 0 0;
-          accent-color: ${c.primary};
-          flex-shrink: 0;
+          position: absolute;
+          width: 17px;
+          height: 17px;
+          opacity: 0;
+          cursor: pointer;
+        }
+
+        .custom-check {
+          width: 17px;
+          height: 17px;
+          flex: 0 0 17px;
+          display: grid;
+          place-items: center;
+          border: 1px solid var(--border);
+          border-radius: 5px;
+          color: transparent;
+          background: var(--field);
+          transition: .2s;
+        }
+
+        .terms-row input:checked + .custom-check {
+          color: white;
+          border-color: var(--primary);
+          background: var(--primary);
+        }
+
+        .terms-row input:focus-visible + .custom-check {
+          outline: 3px solid ${c.glow};
         }
 
         .submit-button {
-          min-height: 53px;
+          min-height: 51px;
           width: 100%;
-          border: none;
-          border-radius: 11px;
-          color: white;
           display: flex;
           align-items: center;
           justify-content: center;
           gap: 12px;
-          font-size: 13px;
+          margin-top: 2px;
+          border: 1px solid rgba(255,255,255,.24);
+          border-radius: 12px;
+          color: white;
+          background: linear-gradient(110deg, #145d53, #218a76 58%, #b18b4d);
+          box-shadow: 0 9px 22px ${c.glow}, inset 0 1px rgba(255,255,255,.25);
+          font-size: 12px;
           font-weight: 850;
           cursor: pointer;
           transition: transform .2s, box-shadow .2s, opacity .2s;
-          box-shadow: 0 8px 22px ${c.glow};
-          margin-top: 3px;
         }
 
         .submit-button:hover:not(:disabled) {
           transform: translateY(-2px);
-          box-shadow: 0 12px 28px ${c.glow};
+          box-shadow: 0 14px 28px ${c.glow}, inset 0 1px rgba(255,255,255,.3);
         }
 
-        .submit-button:disabled {
-          opacity: .65;
-          cursor: wait;
-        }
+        .submit-button:disabled { opacity: .6; cursor: wait; }
 
         .feedback {
+          padding: 11px 13px;
           border-radius: 10px;
-          padding: 12px 14px;
-          font-size: 12px;
+          font-size: 11px;
           line-height: 1.6;
         }
 
-        .error-feedback {
-          background: rgba(220,38,38,.10);
-          color: ${dark ? "#ffaaaa" : "#b42318"};
-          border: 1px solid rgba(220,38,38,.15);
-        }
-
-        .success-feedback {
-          background: rgba(22,163,74,.10);
-          color: ${dark ? "#86efac" : "#15803d"};
-          border: 1px solid rgba(22,163,74,.15);
-        }
+        .error { color: ${dark ? "#ffc1b8" : "#a7352c"}; background: rgba(190,55,43,.09); border: 1px solid rgba(190,55,43,.17); }
+        .success { color: ${dark ? "#a6f0ca" : "#176c4c"}; background: rgba(28,145,91,.09); border: 1px solid rgba(28,145,91,.18); }
 
         .login-prompt {
+          margin-top: 22px;
           text-align: center;
-          margin-top: 25px;
-          font-size: 12px;
-          color: ${c.muted};
+          color: var(--muted);
+          font-size: 11px;
         }
 
         .login-prompt a {
-          color: ${c.accent};
+          color: var(--primary);
+          font-weight: 900;
           text-decoration: none;
-          font-weight: 850;
           margin-left: 4px;
         }
 
-        .login-prompt a:hover {
-          text-decoration: underline;
-        }
+        .login-prompt a:hover { text-decoration: underline; }
 
         .security-note {
           display: flex;
@@ -977,94 +868,54 @@ export default function RegisterPage() {
           justify-content: center;
           flex-wrap: wrap;
           gap: 7px;
-          color: ${c.muted};
-          font-size: 10px;
-          margin-top: 26px;
+          margin-top: 23px;
+          color: var(--muted);
+          font-size: 9px;
         }
 
-        .security-note :global(svg) {
-          color: #299d68;
-        }
-
-        .security-divider {
-          color: ${c.accent};
-        }
+        .security-note :global(svg) { color: var(--primary); }
+        .separator { color: var(--accent); }
 
         .page-footer {
           position: absolute;
-          bottom: 13px;
-          z-index: 1;
-          color: ${c.muted};
-          font-size: 9px;
-          font-weight: 700;
-          letter-spacing: 1.3px;
+          bottom: 17px;
+          left: 0;
+          right: 0;
           text-align: center;
+          color: #174d43;
+          font-size: 9px;
+          font-weight: 850;
+          letter-spacing: 1.6px;
+          text-shadow: 0 1px 8px rgba(255,255,255,.8);
         }
 
-        @media (max-width: 850px) {
-          .register-shell {
-            max-width: 560px;
-            min-height: auto;
-            display: block;
-          }
-
-          .register-visual {
-            display: none;
-          }
-
-          .register-form-panel {
-            padding: 32px 38px;
-          }
-
-          .mobile-brand {
-            display: flex;
-          }
-
-          .form-top {
-            margin-bottom: 32px;
-          }
+        @media (max-width: 900px) {
+          .register-layout { max-width: 590px; min-height: 0; display: block; }
+          .brand-side { display: none; }
+          .form-side { padding: 36px 42px; }
+          .mobile-brand { display: inline-flex; }
+          .form-top { margin-bottom: 30px; }
         }
 
-        @media (max-width: 520px) {
-          .register-page {
-            padding: 15px 12px 40px !important;
-            align-items: flex-start !important;
-          }
+        @media (max-width: 540px) {
+          .register-page { padding: 14px 12px 48px; align-items: flex-start; }
+          .register-layout { border-radius: 21px; }
+          .form-side { padding: 25px 19px 28px; }
+          .form-top { margin-bottom: 27px; }
+          .name-grid { grid-template-columns: 1fr; gap: 13px; }
+          .register-form { gap: 13px; margin-top: 22px; }
+          .form-heading h2 { font-size: 28px; }
+          .field input { height: 48px; }
+          .security-note { line-height: 1.7; }
+          .page-footer { bottom: 13px; font-size: 8px; }
+        }
 
-          .register-shell {
-            border-radius: 19px;
-          }
-
-          .register-form-panel {
-            padding: 23px 19px 27px;
-          }
-
-          .form-top {
-            margin-bottom: 29px;
-          }
-
-          .name-grid {
-            grid-template-columns: 1fr;
-          }
-
-          .register-form {
-            gap: 14px;
-          }
-
-          .form-heading h2 {
-            font-size: 26px;
-          }
-
-          .page-footer {
-            bottom: 9px;
-            font-size: 8px;
-          }
-
-          .security-note {
-            line-height: 1.7;
-          }
+        @media (prefers-reduced-motion: reduce) {
+          *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
         }
       `}</style>
     </main>
   );
 }
+
+

@@ -1,5 +1,6 @@
-﻿import ComingSoonPage from "@/components/ComingSoonPage";
+import DiscoveryHub from "@/components/discovery/DiscoveryHub";
+import "../discovery.css";
 
 export default function SearchPage() {
-  return <ComingSoonPage title="Recherche" description="La recherche avancée de profils et de publications sera disponible prochainement." />;
+  return <DiscoveryHub mode="search" />;
 }

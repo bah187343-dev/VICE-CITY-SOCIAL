@@ -1,39 +1,22 @@
-﻿"use client";
+"use client";
+
+type ProfileTab = "overview" | "publications";
 
 type ProfileTabsProps = {
-  activeTab: "overview" | "publications";
-  onChange: (tab: "overview" | "publications") => void;
+  activeTab: ProfileTab;
+  onChange: (tab: ProfileTab) => void;
   locale: "fr" | "ru";
 };
 
-export default function ProfileTabs({
-  activeTab,
-  onChange,
-  locale,
-}: ProfileTabsProps) {
-  const fr = locale === "fr";
+export function ProfileTabs({ activeTab, onChange, locale }: ProfileTabsProps) {
+  const labels = locale === "ru"
+    ? { overview: "Обзор", publications: "Публикации" }
+    : { overview: "Aperçu", publications: "Publications" };
 
   return (
-    <div className="vc-public-tabs" role="tablist">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={activeTab === "overview"}
-        className={activeTab === "overview" ? "active" : ""}
-        onClick={() => onChange("overview")}
-      >
-        {fr ? "Aperçu" : "Обзор"}
-      </button>
-
-      <button
-        type="button"
-        role="tab"
-        aria-selected={activeTab === "publications"}
-        className={activeTab === "publications" ? "active" : ""}
-        onClick={() => onChange("publications")}
-      >
-        {fr ? "Publications" : "Публикации"}
-      </button>
-    </div>
+    <nav className="vc-profile-tabs" aria-label={locale === "ru" ? "Разделы профиля" : "Sections du profil"}>
+      <button type="button" className={activeTab === "overview" ? "active" : ""} onClick={() => onChange("overview")}>{labels.overview}</button>
+      <button type="button" className={activeTab === "publications" ? "active" : ""} onClick={() => onChange("publications")}>{labels.publications}</button>
+    </nav>
   );
 }

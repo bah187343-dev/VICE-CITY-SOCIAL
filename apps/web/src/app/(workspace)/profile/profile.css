@@ -1,4 +1,4 @@
-.vc-profile-page {
+﻿.vc-profile-page {
   width: 100%;
   max-width: 1150px;
   margin: 0 auto;
@@ -409,7 +409,7 @@
   }
 }
 /* ==========================================
-   VICE CITY — PROFILE PREMIUM DESIGN
+   VICE CITY â€” PROFILE PREMIUM DESIGN
    ========================================== */
 
 .vc-profile-page {
@@ -637,5 +637,216 @@
 
   .vc-profile-name-line h2 {
     font-size: 16px;
+  }
+}
+
+
+/* ===== VICE CITY JADE & GOLD PROFILE ===== */
+
+.vc-profile-page {
+  --profile-jade: #087c70;
+  --profile-jade-dark: #07564f;
+  --profile-gold: #c49a52;
+  --profile-gold-light: #e7d2a3;
+  --profile-mint: #dcefe8;
+  padding-bottom: 42px;
+  background:
+    radial-gradient(ellipse at 5% 5%, rgba(196,154,82,.08), transparent 30%),
+    radial-gradient(ellipse at 95% 35%, rgba(15,137,119,.07), transparent 32%);
+}
+
+.vc-profile-eyebrow {
+  color: var(--profile-jade);
+  letter-spacing: 2.5px;
+}
+
+.vc-profile-heading h1 {
+  letter-spacing: -1.3px;
+}
+
+.vc-profile-edit {
+  border: 1px solid rgba(231,210,163,.45);
+  background: linear-gradient(120deg, #075b53, #0b8b7b);
+  box-shadow: 0 8px 22px rgba(7,91,83,.19);
+}
+
+.vc-profile-edit:hover {
+  box-shadow: 0 12px 26px rgba(7,91,83,.25);
+}
+
+/* Main profile card */
+.vc-profile-card {
+  border: 1px solid rgba(196,154,82,.28);
+  border-radius: 24px;
+  background: var(--ws-panel);
+  box-shadow:
+    0 18px 48px rgba(12,65,57,.075),
+    inset 0 1px 0 rgba(255,255,255,.55);
+}
+
+/* Marble cover */
+.vc-profile-cover {
+  background:
+    radial-gradient(ellipse at 78% 15%, rgba(231,210,163,.32), transparent 30%),
+    radial-gradient(ellipse at 12% 100%, rgba(88,190,166,.26), transparent 38%),
+    repeating-linear-gradient(132deg, transparent 0 42px, rgba(255,255,255,.035) 43px, transparent 46px 85px),
+    linear-gradient(120deg, #073b38, #08665d 52%, #108c7b);
+}
+
+.vc-profile-cover-overlay {
+  background:
+    linear-gradient(180deg, rgba(3,30,27,.02) 15%, rgba(3,30,27,.58) 100%);
+}
+
+.vc-profile-cover-brand {
+  border-color: rgba(231,210,163,.42);
+  background: rgba(5,47,42,.48);
+  color: #f0dfb8;
+  box-shadow: 0 5px 20px rgba(0,0,0,.12);
+}
+
+/* Avatar and identity */
+.vc-profile-avatar {
+  border-color: var(--ws-panel);
+  outline: 2px solid rgba(196,154,82,.72);
+  background: linear-gradient(140deg, #075b53, #0d9a85);
+  box-shadow:
+    0 8px 25px rgba(5,75,67,.22),
+    0 0 0 5px rgba(196,154,82,.10);
+}
+
+.vc-profile-verified {
+  color: #0c9b88;
+  filter: drop-shadow(0 2px 5px rgba(196,154,82,.22));
+}
+
+.vc-profile-tags span {
+  border-color: rgba(196,154,82,.22);
+  background: rgba(196,154,82,.07);
+}
+
+/* Profile details */
+.vc-profile-information > div {
+  color: var(--profile-jade);
+}
+
+.vc-profile-information strong {
+  letter-spacing: .1px;
+}
+
+.vc-profile-bottom {
+  border-top-color: rgba(196,154,82,.20);
+  background: linear-gradient(90deg, rgba(13,132,119,.06), rgba(196,154,82,.06));
+}
+
+.vc-profile-bottom span svg {
+  color: var(--profile-jade);
+}
+
+.vc-profile-bottom a {
+  color: var(--profile-jade);
+}
+
+.vc-profile-bottom a:hover {
+  color: #a77a31;
+  opacity: 1;
+}
+
+/* Empty personal space */
+.vc-profile-empty {
+  border-color: rgba(196,154,82,.23);
+  border-radius: 19px;
+  background: var(--ws-panel);
+  box-shadow: 0 9px 28px rgba(12,65,57,.045);
+}
+
+.vc-profile-empty:hover {
+  border-color: rgba(196,154,82,.65);
+  box-shadow: 0 13px 30px rgba(12,65,57,.08);
+}
+
+.vc-profile-empty-icon {
+  border: 1px solid rgba(196,154,82,.24);
+  background: linear-gradient(145deg, rgba(13,132,119,.13), rgba(196,154,82,.13));
+  color: var(--profile-jade);
+}
+
+/* Loading and error states */
+.vc-profile-state button {
+  background: linear-gradient(120deg, #075b53, #0d8c7c);
+  box-shadow: 0 7px 18px rgba(7,91,85,.18);
+}
+
+.vc-profile-loader {
+  border-top-color: var(--profile-jade);
+}
+
+/* Dark mode */
+html.dark .vc-profile-card,
+.dark .vc-profile-card,
+[data-theme="dark"] .vc-profile-card,
+html.dark .vc-profile-empty,
+.dark .vc-profile-empty,
+[data-theme="dark"] .vc-profile-empty {
+  border-color: rgba(115,190,176,.17);
+  background: var(--ws-panel);
+  box-shadow: 0 15px 40px rgba(0,0,0,.17);
+}
+
+html.dark .vc-profile-avatar,
+.dark .vc-profile-avatar,
+[data-theme="dark"] .vc-profile-avatar {
+  border-color: var(--ws-panel);
+  outline-color: rgba(213,177,109,.72);
+}
+
+html.dark .vc-profile-tags span,
+.dark .vc-profile-tags span,
+[data-theme="dark"] .vc-profile-tags span {
+  border-color: rgba(213,177,109,.20);
+  background: rgba(213,177,109,.07);
+}
+
+html.dark .vc-profile-bottom,
+.dark .vc-profile-bottom,
+[data-theme="dark"] .vc-profile-bottom {
+  border-top-color: rgba(115,190,176,.15);
+  background: rgba(104,202,187,.045);
+}
+
+html.dark .vc-profile-empty-icon,
+.dark .vc-profile-empty-icon,
+[data-theme="dark"] .vc-profile-empty-icon {
+  border-color: rgba(213,177,109,.23);
+  background: linear-gradient(145deg, rgba(13,132,119,.18), rgba(196,154,82,.12));
+  color: #75cbbb;
+}
+
+/* Mobile refinements */
+@media (max-width: 650px) {
+  .vc-profile-card {
+    border-radius: 20px;
+  }
+
+  .vc-profile-cover {
+    background-position: center;
+  }
+
+  .vc-profile-mobile-edit {
+    border: 1px solid rgba(196,154,82,.28);
+    background: rgba(13,132,119,.09);
+    color: var(--profile-jade);
+  }
+
+  .vc-profile-empty:hover {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vc-profile-edit,
+  .vc-profile-empty,
+  .vc-profile-bottom a {
+    transition: none;
   }
 }

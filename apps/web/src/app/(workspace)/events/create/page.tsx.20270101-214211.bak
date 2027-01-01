@@ -1,0 +1,677 @@
+"use client";
+
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
+import {
+  ArrowLeft,
+  CalendarDays,
+  CheckCircle2,
+  Clock3,
+  Crown,
+  Globe2,
+  ImagePlus,
+  LoaderCircle,
+  MapPin,
+  Sparkles,
+  Ticket,
+  Users,
+} from "lucide-react";
+
+import { useLanguage } from "@/components/LanguageProvider";
+import { createClient } from "@/lib/supabase/client";
+import "./create.css";
+
+type PremiumClient = {
+  rpc: (
+    name: string,
+    args: { target_user: string }
+  ) => Promise<{
+    data: boolean | null;
+    error: { message: string } | null;
+  }>;
+};
+
+export default function CreateEventPage() {
+  const router = useRouter();
+  const { locale } = useLanguage();
+  const ru = locale === "ru";
+  const supabase = useMemo(() => createClient(), []);
+
+  const [loading, setLoading] = useState(true);
+  const [premium, setPremium] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState(false);
+
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [coverUrl, setCoverUrl] = useState("");
+  const [eventType, setEventType] = useState("in_person");
+  const [visibility, setVisibility] = useState("public");
+
+  const [startsAt, setStartsAt] = useState("");
+  const [endsAt, setEndsAt] = useState("");
+
+  const [locationName, setLocationName] = useState("");
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [country, setCountry] = useState("");
+  const [onlineUrl, setOnlineUrl] = useState("");
+
+  const [capacity, setCapacity] = useState("");
+  const [isPaid, setIsPaid] = useState(false);
+  const [ticketPrice, setTicketPrice] = useState("");
+
+  const fr = {
+    back: "Retour aux événements",
+    eyebrow: "VICE CITY EXPERIENCE",
+    title: "Créez votre événement.",
+    subtitle: "Imaginez une expérience, réunissez votre communauté et donnez rendez-vous à votre ville.",
+    premium: "Espace réservé aux membres Premium",
+    premiumText: "Un abonnement Premium actif est nécessaire pour soumettre un événement.",
+    activate: "Découvrir Premium",
+    sectionEvent: "L'expérience",
+    sectionDate: "Date et horaires",
+    sectionLocation: "Lieu et accès",
+    sectionOptions: "Informations complémentaires",
+    eventTitle: "Nom de l'événement",
+    titlePlaceholder: "Ex. : VICE CITY Summer Night",
+    description: "Description",
+    descriptionPlaceholder: "Présentez votre événement, son ambiance et ce que les participants vont découvrir...",
+    cover: "Image de couverture (URL)",
+    coverPlaceholder: "https://...",
+    format: "Format de l'événement",
+    inPerson: "Présentiel",
+    online: "En ligne",
+    hybrid: "Hybride",
+    visibility: "Visibilité",
+    public: "Public",
+    private: "Privé",
+    invite: "Sur invitation",
+    start: "Début",
+    end: "Fin",
+    locationName: "Nom du lieu",
+    locationPlaceholder: "Ex. : VICE CITY Lounge",
+    address: "Adresse",
+    city: "Ville",
+    country: "Pays",
+    onlineUrl: "Lien de participation",
+    onlinePlaceholder: "https://...",
+    capacity: "Nombre maximum de participants",
+    unlimited: "Laisser vide pour une capacité illimitée",
+    paid: "Événement payant",
+    paidHint: "Le prix sera affiché en V-Coins. Aucun paiement ni achat de billet n'est traité ici.",
+    price: "Prix indicatif (V-Coins)",
+    submit: "Soumettre mon événement",
+    submitting: "Envoi en cours...",
+    review: "Après envoi, ton événement sera soumis à validation avant publication.",
+    required: "Veuillez remplir tous les champs obligatoires.",
+    dateError: "La date de fin doit être postérieure à la date de début.",
+    onlineError: "Un lien de participation est obligatoire pour un événement en ligne.",
+    locationError: "Veuillez renseigner le lieu ou la ville.",
+    priceError: "Le prix doit être supérieur à zéro.",
+    success: "Événement soumis ! Il attend maintenant sa validation.",
+    genericError: "Une erreur est survenue pendant la création.",
+    loginError: "Votre session a expiré. Veuillez vous reconnecter.",
+    capacityError: "La capacité doit être un nombre positif.",
+    coverError: "L'URL de couverture n'est pas valide.",
+  };
+
+  const ruText = {
+    back: "Назад к событиям",
+    eyebrow: "VICE CITY EXPERIENCE",
+    title: "Создайте своё событие.",
+    subtitle: "Создайте впечатление, объедините сообщество и назначьте встречу своему городу.",
+    premium: "Доступно участникам Premium",
+    premiumText: "Для отправки события необходима активная подписка Premium.",
+    activate: "Открыть Premium",
+    sectionEvent: "Событие",
+    sectionDate: "Дата и время",
+    sectionLocation: "Место и доступ",
+    sectionOptions: "Дополнительная информация",
+    eventTitle: "Название события",
+    titlePlaceholder: "Например: VICE CITY Summer Night",
+    description: "Описание",
+    descriptionPlaceholder: "Расскажите о событии, атмосфере и впечатлениях участников...",
+    cover: "Обложка (URL)",
+    coverPlaceholder: "https://...",
+    format: "Формат события",
+    inPerson: "Очно",
+    online: "Онлайн",
+    hybrid: "Гибрид",
+    visibility: "Видимость",
+    public: "Публичное",
+    private: "Приватное",
+    invite: "По приглашению",
+    start: "Начало",
+    end: "Окончание",
+    locationName: "Название места",
+    locationPlaceholder: "Например: VICE CITY Lounge",
+    address: "Адрес",
+    city: "Город",
+    country: "Страна",
+    onlineUrl: "Ссылка для участия",
+    onlinePlaceholder: "https://...",
+    capacity: "Максимальное количество участников",
+    unlimited: "Оставьте пустым без ограничения",
+    paid: "Платное событие",
+    paidHint: "Цена будет указана в V-Coins. Оплата и покупка билетов здесь не обрабатываются.",
+    price: "Ориентировочная цена (V-Coins)",
+    submit: "Отправить событие",
+    submitting: "Отправка...",
+    review: "После отправки событие будет проверено перед публикацией.",
+    required: "Заполните все обязательные поля.",
+    dateError: "Дата окончания должна быть позже даты начала.",
+    onlineError: "Для онлайн-события необходима ссылка.",
+    locationError: "Укажите место или город.",
+    priceError: "Цена должна быть больше нуля.",
+    success: "Событие отправлено! Ожидается проверка.",
+    genericError: "При создании произошла ошибка.",
+    loginError: "Сессия истекла. Войдите снова.",
+    capacityError: "Количество участников должно быть положительным.",
+    coverError: "Некорректная ссылка на обложку.",
+  };
+
+  const t = ru ? ruText : fr;
+
+  useEffect(() => {
+    let active = true;
+
+    async function checkAccess() {
+      try {
+        const { data: authData, error: authError } =
+          await supabase.auth.getUser();
+
+        if (authError || !authData.user) {
+          router.replace("/login");
+          return;
+        }
+
+        const rpcClient = supabase as unknown as PremiumClient;
+
+        const result = await rpcClient.rpc(
+          "user_has_active_premium",
+          { target_user: authData.user.id }
+        );
+
+        if (!active) return;
+
+        if (result.error) {
+          setError(result.error.message);
+          setPremium(false);
+        } else {
+          setPremium(result.data === true);
+        }
+      } catch {
+        if (active) setPremium(false);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void checkAccess();
+
+    return () => {
+      active = false;
+    };
+  }, [supabase, router]);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSuccess(false);
+
+    if (submitting || !premium) return;
+
+    if (!title.trim() || !startsAt || !endsAt) {
+      setError(t.required);
+      return;
+    }
+
+    const startDate = new Date(startsAt);
+    const endDate = new Date(endsAt);
+
+    if (
+      Number.isNaN(startDate.getTime()) ||
+      Number.isNaN(endDate.getTime()) ||
+      endDate <= startDate
+    ) {
+      setError(t.dateError);
+      return;
+    }
+
+    if (
+      (eventType === "online" || eventType === "hybrid") &&
+      !onlineUrl.trim()
+    ) {
+      setError(t.onlineError);
+      return;
+    }
+
+    if (
+      (eventType === "in_person" || eventType === "hybrid") &&
+      !locationName.trim() &&
+      !city.trim()
+    ) {
+      setError(t.locationError);
+      return;
+    }
+
+    if (coverUrl.trim()) {
+      try {
+        const parsed = new URL(coverUrl.trim());
+        if (!["http:", "https:"].includes(parsed.protocol)) {
+          throw new Error("Invalid URL");
+        }
+      } catch {
+        setError(t.coverError);
+        return;
+      }
+    }
+
+    const parsedCapacity = capacity.trim() ? Number(capacity) : null;
+
+    if (
+      parsedCapacity !== null &&
+      (!Number.isInteger(parsedCapacity) || parsedCapacity <= 0)
+    ) {
+      setError(t.capacityError);
+      return;
+    }
+
+    const parsedPrice = isPaid ? Number(ticketPrice) : 0;
+
+    if (isPaid && (!Number.isInteger(parsedPrice) || parsedPrice <= 0)) {
+      setError(t.priceError);
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const { data: authData, error: authError } =
+        await supabase.auth.getUser();
+
+      if (authError || !authData.user) {
+        setError(t.loginError);
+        return;
+      }
+
+      const rpcClient = supabase as unknown as PremiumClient;
+      const premiumCheck = await rpcClient.rpc(
+        "user_has_active_premium",
+        { target_user: authData.user.id }
+      );
+
+      if (premiumCheck.error || premiumCheck.data !== true) {
+        setPremium(false);
+        setError(t.premiumText);
+        return;
+      }
+
+      const payload = {
+        creator_id: authData.user.id,
+        title: title.trim(),
+        description: description.trim() || null,
+        cover_url: coverUrl.trim() || null,
+        visibility,
+        event_type: eventType,
+        status: "pending_review",
+        starts_at: startDate.toISOString(),
+        ends_at: endDate.toISOString(),
+        timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC",
+        location_name: locationName.trim() || null,
+        address: address.trim() || null,
+        city: city.trim() || null,
+        country: country.trim() || null,
+        online_url: onlineUrl.trim() || null,
+        is_paid: isPaid,
+        ticket_price: parsedPrice,
+        currency: "VCOIN",
+        capacity: parsedCapacity,
+        allow_waitlist: false,
+      };
+
+      const { error: insertError } = await supabase
+        .from("events")
+        .insert(payload);
+
+      if (insertError) {
+        setError(insertError.message || t.genericError);
+        return;
+      }
+
+      setSuccess(true);
+
+      window.setTimeout(() => {
+        router.push("/events");
+        router.refresh();
+      }, 1400);
+    } catch {
+      setError(t.genericError);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <main className="vc-event-create">
+        <div className="vc-event-create-loading">
+          <LoaderCircle size={28} className="vc-event-create-spin" />
+          <span>{ru ? "Проверка подписки Premium..." : "Vérification de votre abonnement Premium..."}</span>
+        </div>
+      </main>
+    );
+  }
+
+  if (!premium) {
+    return (
+      <main className="vc-event-create">
+        <div className="vc-event-create-shell">
+          <Link href="/events" className="vc-event-create-back">
+            <ArrowLeft size={17} /> {t.back}
+          </Link>
+
+          <section className="vc-event-premium-gate">
+            <div className="vc-event-premium-icon">
+              <Crown size={34} />
+              <Sparkles size={17} />
+            </div>
+            <span className="vc-event-create-eyebrow">VICE CITY PREMIUM</span>
+            <h1>{t.premium}</h1>
+            <p>{t.premiumText}</p>
+            {error && <p className="vc-event-create-error">{error}</p>}
+            <Link href="/store/premium" className="vc-event-create-submit">
+              <Crown size={17} /> {t.activate}
+            </Link>
+          </section>
+        </div>
+      </main>
+    );
+  }
+
+  return (
+    <main className="vc-event-create">
+      <div className="vc-event-create-shell">
+        <Link href="/events" className="vc-event-create-back">
+          <ArrowLeft size={17} /> {t.back}
+        </Link>
+
+        <header className="vc-event-create-hero">
+          <div className="vc-event-create-hero-content">
+            <span className="vc-event-create-eyebrow">
+              <Sparkles size={14} /> {t.eyebrow}
+            </span>
+            <h1>{t.title}</h1>
+            <p>{t.subtitle}</p>
+            <div className="vc-event-create-premium-label">
+              <Crown size={15} /> VICE CITY PREMIUM
+            </div>
+          </div>
+          <div className="vc-event-create-hero-art" aria-hidden="true">
+            <div className="vc-event-create-orbit" />
+            <div className="vc-event-create-art-stone">
+              <CalendarDays size={48} />
+              <strong>MAKE<br />IT<br />HAPPEN</strong>
+              <small>VICE CITY EXPERIENCE</small>
+            </div>
+            <span className="vc-event-create-art-star">✦</span>
+          </div>
+        </header>
+
+        <form className="vc-event-create-form" onSubmit={handleSubmit}>
+          <section className="vc-event-form-section">
+            <div className="vc-event-form-heading">
+              <span className="vc-event-form-number">01</span>
+              <div>
+                <span>VICE CITY / EXPERIENCE</span>
+                <h2>{t.sectionEvent}</h2>
+              </div>
+            </div>
+
+            <div className="vc-event-form-grid">
+              <label className="vc-event-field vc-event-field-full">
+                <span>{t.eventTitle} *</span>
+                <input
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  minLength={3}
+                  maxLength={150}
+                  required
+                  placeholder={t.titlePlaceholder}
+                />
+                <small>{title.length}/150</small>
+              </label>
+
+              <label className="vc-event-field vc-event-field-full">
+                <span>{t.description}</span>
+                <textarea
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  maxLength={10000}
+                  rows={5}
+                  placeholder={t.descriptionPlaceholder}
+                />
+                <small>{description.length}/10000</small>
+              </label>
+
+              <label className="vc-event-field vc-event-field-full">
+                <span><ImagePlus size={15} /> {t.cover}</span>
+                <input
+                  type="url"
+                  value={coverUrl}
+                  onChange={(e) => setCoverUrl(e.target.value)}
+                  placeholder={t.coverPlaceholder}
+                />
+              </label>
+
+              <label className="vc-event-field">
+                <span>{t.format}</span>
+                <select
+                  value={eventType}
+                  onChange={(e) => setEventType(e.target.value)}
+                >
+                  <option value="in_person">{t.inPerson}</option>
+                  <option value="online">{t.online}</option>
+                  <option value="hybrid">{t.hybrid}</option>
+                </select>
+              </label>
+
+              <label className="vc-event-field">
+                <span>{t.visibility}</span>
+                <select
+                  value={visibility}
+                  onChange={(e) => setVisibility(e.target.value)}
+                >
+                  <option value="public">{t.public}</option>
+                  <option value="private">{t.private}</option>
+                  <option value="invite_only">{t.invite}</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section className="vc-event-form-section">
+            <div className="vc-event-form-heading">
+              <span className="vc-event-form-number">02</span>
+              <div>
+                <span>VICE CITY / SCHEDULE</span>
+                <h2>{t.sectionDate}</h2>
+              </div>
+            </div>
+
+            <div className="vc-event-form-grid">
+              <label className="vc-event-field">
+                <span><CalendarDays size={15} /> {t.start} *</span>
+                <input
+                  type="datetime-local"
+                  value={startsAt}
+                  onChange={(e) => setStartsAt(e.target.value)}
+                  required
+                />
+              </label>
+
+              <label className="vc-event-field">
+                <span><Clock3 size={15} /> {t.end} *</span>
+                <input
+                  type="datetime-local"
+                  value={endsAt}
+                  onChange={(e) => setEndsAt(e.target.value)}
+                  required
+                />
+              </label>
+            </div>
+          </section>
+
+          <section className="vc-event-form-section">
+            <div className="vc-event-form-heading">
+              <span className="vc-event-form-number">03</span>
+              <div>
+                <span>VICE CITY / LOCATION</span>
+                <h2>{t.sectionLocation}</h2>
+              </div>
+            </div>
+
+            {(eventType === "in_person" || eventType === "hybrid") && (
+              <div className="vc-event-form-grid">
+                <label className="vc-event-field">
+                  <span><MapPin size={15} /> {t.locationName}</span>
+                  <input
+                    value={locationName}
+                    onChange={(e) => setLocationName(e.target.value)}
+                    placeholder={t.locationPlaceholder}
+                  />
+                </label>
+
+                <label className="vc-event-field">
+                  <span>{t.address}</span>
+                  <input
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                  />
+                </label>
+
+                <label className="vc-event-field">
+                  <span>{t.city}</span>
+                  <input
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                  />
+                </label>
+
+                <label className="vc-event-field">
+                  <span>{t.country}</span>
+                  <input
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                  />
+                </label>
+              </div>
+            )}
+
+            {(eventType === "online" || eventType === "hybrid") && (
+              <label className="vc-event-field vc-event-field-full vc-event-online-field">
+                <span><Globe2 size={15} /> {t.onlineUrl} *</span>
+                <input
+                  type="url"
+                  value={onlineUrl}
+                  onChange={(e) => setOnlineUrl(e.target.value)}
+                  required
+                  placeholder={t.onlinePlaceholder}
+                />
+              </label>
+            )}
+          </section>
+
+          <section className="vc-event-form-section">
+            <div className="vc-event-form-heading">
+              <span className="vc-event-form-number">04</span>
+              <div>
+                <span>VICE CITY / DETAILS</span>
+                <h2>{t.sectionOptions}</h2>
+              </div>
+            </div>
+
+            <div className="vc-event-form-grid">
+              <label className="vc-event-field vc-event-field-full">
+                <span><Users size={15} /> {t.capacity}</span>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={capacity}
+                  onChange={(e) => setCapacity(e.target.value)}
+                  placeholder={t.unlimited}
+                />
+              </label>
+
+              <div className="vc-event-paid-option vc-event-field-full">
+                <label className="vc-event-paid-toggle">
+                  <input
+                    type="checkbox"
+                    checked={isPaid}
+                    onChange={(e) => setIsPaid(e.target.checked)}
+                  />
+                  <span className="vc-event-paid-check" />
+                  <span>
+                    <strong><Ticket size={16} /> {t.paid}</strong>
+                    <small>{t.paidHint}</small>
+                  </span>
+                </label>
+
+                {isPaid && (
+                  <label className="vc-event-field vc-event-price-field">
+                    <span>{t.price}</span>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={ticketPrice}
+                      onChange={(e) => setTicketPrice(e.target.value)}
+                      required
+                    />
+                  </label>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {error && (
+            <div className="vc-event-create-error" role="alert">
+              {error}
+            </div>
+          )}
+
+          {success && (
+            <div className="vc-event-create-success" role="status">
+              <CheckCircle2 size={20} />
+              <span>{t.success}</span>
+            </div>
+          )}
+
+          <footer className="vc-event-create-footer">
+            <p><ShieldCheckIcon /> {t.review}</p>
+            <button
+              type="submit"
+              className="vc-event-create-submit"
+              disabled={submitting || success}
+            >
+              {submitting ? (
+                <LoaderCircle size={18} className="vc-event-create-spin" />
+              ) : (
+                <Sparkles size={18} />
+              )}
+              {submitting ? t.submitting : t.submit}
+            </button>
+          </footer>
+        </form>
+      </div>
+    </main>
+  );
+}
+
+function ShieldCheckIcon() {
+  return <Crown size={15} />;
+}

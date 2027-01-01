@@ -1,0 +1,320 @@
+"use client";
+
+import { useLanguage } from "@/components/LanguageProvider";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import {
+  ArrowLeft, ArrowUpRight, CalendarDays, Clock3, MapPin,
+  Globe2, Ticket, Users, UserRound, Sparkles
+} from "lucide-react";
+import "../events.css";
+
+type EventItem = {
+  id: string;
+  creator_id: string;
+  title: string;
+  description: string | null;
+  cover_url: string | null;
+  event_type: string;
+  starts_at: string;
+  ends_at: string;
+  timezone: string;
+  location_name: string | null;
+  address: string | null;
+  city: string | null;
+  country: string | null;
+  online_url: string | null;
+  is_paid: boolean;
+  ticket_price: number;
+  currency: string;
+  capacity: number | null;
+  registration_deadline: string | null;
+  allow_waitlist: boolean;
+};
+
+type Profile = {
+  id: string;
+  username: string | null;
+  display_name: string | null;
+  avatar_url: string | null;
+};
+
+const copy = {
+  fr: {
+    back: "Tous les événements",
+    loading: "Chargement de l'événement...",
+    unavailable: "Événement indisponible",
+    unavailableText: "Cet événement n'est plus accessible ou n'existe pas.",
+    online: "Événement en ligne",
+    physical: "Événement présentiel",
+    description: "À propos de l'événement",
+    noDescription: "Aucune description fournie.",
+    organizer: "ORGANISÉ PAR",
+    profile: "Voir le profil",
+    information: "INFORMATIONS",
+    date: "DATE ET HEURE",
+    location: "LIEU",
+    onlineLocation: "En ligne",
+    locationPending: "Adresse à préciser",
+    capacity: "CAPACITÉ",
+    places: "places",
+    participation: "PARTICIPATION",
+    free: "Gratuite",
+    paid: "Payante",
+    priceNote: "Prix et modalités à confirmer auprès de l'organisateur.",
+    contact: "Contacter l'organisateur",
+    contactNote: "VICE CITY ne gère ni les inscriptions ni les paiements. Les modalités sont à convenir directement avec l'organisateur.",
+    onlineNote: "Le lien de participation est communiqué par l'organisateur.",
+    deadline: "DATE LIMITE",
+    unknown: "Non précisée",
+  },
+  ru: {
+    back: "Все события",
+    loading: "Загрузка события...",
+    unavailable: "Событие недоступно",
+    unavailableText: "Это событие больше недоступно или не существует.",
+    online: "Онлайн-событие",
+    physical: "Очное событие",
+    description: "О событии",
+    noDescription: "Описание не добавлено.",
+    organizer: "ОРГАНИЗАТОР",
+    profile: "Посмотреть профиль",
+    information: "ИНФОРМАЦИЯ",
+    date: "ДАТА И ВРЕМЯ",
+    location: "МЕСТО",
+    onlineLocation: "Онлайн",
+    locationPending: "Адрес уточняется",
+    capacity: "ВМЕСТИМОСТЬ",
+    places: "мест",
+    participation: "УЧАСТИЕ",
+    free: "Бесплатно",
+    paid: "Платно",
+    priceNote: "Стоимость и условия уточняйте у организатора.",
+    contact: "Связаться с организатором",
+    contactNote: "VICE CITY не управляет регистрацией и оплатой. Все условия согласуются напрямую с организатором.",
+    onlineNote: "Ссылка для участия предоставляется организатором.",
+    deadline: "СРОК РЕГИСТРАЦИИ",
+    unknown: "Не указано",
+  },
+};
+
+export default function EventDetailPage() {
+  const params = useParams<{ eventId: string }>();
+  const { locale } = useLanguage();
+  const ru = locale === "ru";
+  const t = copy[ru ? "ru" : "fr"];
+
+  const [event, setEvent] = useState<EventItem | null>(null);
+  const [organizer, setOrganizer] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function load() {
+      try {
+        const supabase = createClient();
+        const result = await supabase
+          .from("events")
+          .select("*")
+          .eq("id", params.eventId)
+          .eq("status", "published")
+          .eq("visibility", "public")
+          .maybeSingle();
+
+        if (result.error) throw result.error;
+        if (!result.data) {
+          if (active) setEvent(null);
+          return;
+        }
+
+        const row = result.data as EventItem;
+        const profileResult = await supabase
+          .from("profiles")
+          .select("id,username,display_name,avatar_url")
+          .eq("id", row.creator_id)
+          .maybeSingle();
+
+        if (!active) return;
+        setEvent(row);
+        setOrganizer((profileResult.data as Profile | null) ?? null);
+      } catch {
+        if (active) setError(true);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+
+    void load();
+    return () => { active = false; };
+  }, [params.eventId]);
+
+  const date = (value: string) =>
+    new Date(value).toLocaleDateString(ru ? "ru-RU" : "fr-FR", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+
+  const time = (value: string) =>
+    new Date(value).toLocaleTimeString(ru ? "ru-RU" : "fr-FR", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+
+  if (loading) {
+    return (
+      <main className="vc-events events-detail-state">
+        <span className="events-spinner" />
+        {t.loading}
+      </main>
+    );
+  }
+
+  if (error || !event) {
+    return (
+      <main className="vc-events events-detail-state">
+        <div className="events-empty-icon"><Sparkles size={28} /></div>
+        <h2>{t.unavailable}</h2>
+        <p>{t.unavailableText}</p>
+        <Link href="/events" className="events-back-link">
+          <ArrowLeft size={15} /> {t.back}
+        </Link>
+      </main>
+    );
+  }
+
+  const organizerName =
+    organizer?.display_name || organizer?.username || (ru ? "Организатор" : "Organisateur");
+  const contactHref = organizer?.username
+    ? `/profile/${organizer.username}`
+    : "/messages";
+
+  const location = [
+    event.location_name,
+    event.address,
+    event.city,
+    event.country,
+  ].filter(Boolean).join(", ");
+
+  return (
+    <main className="vc-events events-detail-page">
+      <Link href="/events" className="events-detail-breadcrumb">
+        <ArrowLeft size={15} />
+        {t.back}
+        <span>/</span>
+        <span>{event.title}</span>
+      </Link>
+
+      <div className="events-detail-layout">
+        <section className="events-detail-main">
+          <div className="events-detail-cover">
+            {event.cover_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={event.cover_url} alt={event.title} />
+            ) : (
+              <div className="event-cover-fallback fallback-0">
+                <span>VICE CITY / EVENTS</span>
+                <strong>{event.title.slice(0, 1).toUpperCase()}</strong>
+                <small>AN EXPERIENCE TO REMEMBER</small>
+              </div>
+            )}
+            <span className="events-detail-cover-label">
+              {event.event_type === "online" ? <Globe2 size={13} /> : <MapPin size={13} />}
+              {event.event_type === "online" ? t.online : t.physical}
+            </span>
+          </div>
+
+          <span className="events-eyebrow"><Sparkles size={14} /> VICE CITY EVENTS</span>
+          <h1 className="events-detail-title">{event.title}</h1>
+
+          <div className="events-detail-description">
+            <h2>{t.description}</h2>
+            <p>{event.description || t.noDescription}</p>
+          </div>
+
+          <div className="events-organizer-card">
+            <div className="events-organizer-avatar">
+              {organizer?.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={organizer.avatar_url} alt="" />
+              ) : (
+                <UserRound size={22} />
+              )}
+            </div>
+            <div className="events-organizer-info">
+              <small>{t.organizer}</small>
+              <strong>{organizerName}</strong>
+              {organizer?.username && <span>@{organizer.username}</span>}
+            </div>
+            <Link href={contactHref}>
+              {t.profile} <ArrowUpRight size={15} />
+            </Link>
+          </div>
+        </section>
+
+        <aside className="events-detail-sidebar">
+          <div className="events-info-panel">
+            <span className="events-panel-kicker">{t.information}</span>
+
+            <div className="events-info-row">
+              <span><CalendarDays size={17} /></span>
+              <div>
+                <small>{t.date}</small>
+                <strong>{date(event.starts_at)}</strong>
+                <p>{time(event.starts_at)} – {time(event.ends_at)}</p>
+              </div>
+            </div>
+
+            <div className="events-info-row">
+              <span>{event.event_type === "online" ? <Globe2 size={17} /> : <MapPin size={17} />}</span>
+              <div>
+                <small>{t.location}</small>
+                <strong>{event.event_type === "online" ? t.onlineLocation : event.location_name || t.locationPending}</strong>
+                <p>{event.event_type === "online" ? t.onlineNote : location || t.locationPending}</p>
+              </div>
+            </div>
+
+            {event.capacity && (
+              <div className="events-info-row">
+                <span><Users size={17} /></span>
+                <div>
+                  <small>{t.capacity}</small>
+                  <strong>{event.capacity} {t.places}</strong>
+                </div>
+              </div>
+            )}
+
+            <div className="events-info-row">
+              <span><Ticket size={17} /></span>
+              <div>
+                <small>{t.participation}</small>
+                <strong>{event.is_paid ? t.paid : t.free}</strong>
+                {event.is_paid && <p>{t.priceNote}</p>}
+              </div>
+            </div>
+
+            {event.registration_deadline && (
+              <div className="events-info-row">
+                <span><Clock3 size={17} /></span>
+                <div>
+                  <small>{t.deadline}</small>
+                  <strong>{date(event.registration_deadline)}</strong>
+                </div>
+              </div>
+            )}
+
+            <Link href={contactHref} className="events-contact-button">
+              {t.contact} <ArrowUpRight size={17} />
+            </Link>
+            <p className="events-contact-note">{t.contactNote}</p>
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+}

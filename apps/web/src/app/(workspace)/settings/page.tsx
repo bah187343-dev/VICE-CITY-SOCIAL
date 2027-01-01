@@ -50,7 +50,7 @@ export default function SettingsPage() {
         ? "Mot de passe et accès au compte."
         : "Пароль и доступ к аккаунту.",
     },
-    {
+{
       href: "/settings/notifications",
       icon: "♢",
       title: fr ? "Notifications" : "Уведомления",

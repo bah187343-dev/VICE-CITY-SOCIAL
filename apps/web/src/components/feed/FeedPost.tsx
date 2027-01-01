@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -106,10 +106,12 @@ function timeAgo(date: string, locale: "fr" | "ru") {
   const seconds = Math.max(0, Math.floor((Date.now() - new Date(date).getTime()) / 1000));
 
   if (seconds < 60) return locale === "ru" ? "только что" : "À l’instant";
+
   if (seconds < 3600) {
     const n = Math.floor(seconds / 60);
     return locale === "ru" ? `${n} мин. назад` : `Il y a ${n} min`;
   }
+
   if (seconds < 86400) {
     const n = Math.floor(seconds / 3600);
     return locale === "ru" ? `${n} ч. назад` : `Il y a ${n} h`;
@@ -132,6 +134,8 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
   const [commentError, setCommentError] = useState("");
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [shareError, setShareError] = useState("");
+  const [commentsCount, setCommentsCount] = useState(post.comments_count);
 
   const textStyle = safeTextStyle(post.text_style);
   const textColor = contrastColor(textStyle.background);
@@ -145,7 +149,12 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
       .order("created_at", { ascending: true })
       .limit(30);
 
-    if (error || !data) return;
+    if (error || !data) {
+      setCommentError(
+        isRu ? "Не удалось загрузить комментарии." : "Impossible de charger les commentaires."
+      );
+      return;
+    }
 
     const commentRows = data as CommentRow[];
     const authorIds = [...new Set(commentRows.map((item) => item.author_id))];
@@ -157,6 +166,11 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
         .select("id, username, display_name, avatar_url, is_verified, role")
         .in("id", authorIds);
 
+      if (result.error) {
+        setCommentError(result.error.message);
+        return;
+      }
+
       profiles = (result.data ?? []) as FeedProfile[];
     }
 
@@ -166,12 +180,13 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
         profile: profiles.find((profile) => profile.id === item.author_id),
       }))
     );
+
+    setCommentsCount(commentRows.length);
   }
-
-
 
   async function submitComment(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+
     const text = commentText.trim();
 
     if (!text || commentLoading) return;
@@ -180,9 +195,9 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
     setCommentError("");
 
     try {
-      const { data: authData } = await supabase.auth.getUser();
+      const { data: authData, error: authError } = await supabase.auth.getUser();
 
-      if (!authData.user) {
+      if (authError || !authData.user) {
         throw new Error(isRu ? "Войдите в аккаунт." : "Connecte-toi pour commenter.");
       }
 
@@ -198,7 +213,11 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
       await loadComments();
     } catch (err) {
       setCommentError(
-        err instanceof Error ? err.message : isRu ? "Произошла ошибка." : "Une erreur est survenue."
+        err instanceof Error
+          ? err.message
+          : isRu
+            ? "Произошла ошибка."
+            : "Une erreur est survenue."
       );
     } finally {
       setCommentLoading(false);
@@ -214,9 +233,7 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
       const { data: authData, error: authError } = await supabase.auth.getUser();
 
       if (authError || !authData.user) {
-        throw new Error(
-          isRu ? "Необходимо войти в аккаунт." : "Tu dois être connecté."
-        );
+        throw new Error(isRu ? "Необходимо войти в аккаунт." : "Tu dois être connecté.");
       }
 
       if (authData.user.id !== post.author_id) {
@@ -250,12 +267,25 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
   }
 
   async function copyPostLink() {
-    await navigator.clipboard.writeText(`${window.location.origin}/feed#${post.id}`);
-    setMenuOpen(false);
+    setShareError("");
+
+    try {
+      await navigator.clipboard.writeText(
+        `${window.location.origin}/feed#${post.id}`
+      );
+      setMenuOpen(false);
+    } catch {
+      setShareError(
+        isRu
+          ? "Не удалось скопировать ссылку."
+          : "Impossible de copier le lien."
+      );
+    }
   }
 
   const displayName = post.author?.display_name || post.author?.username || "VICE CITY";
   const initials = displayName.slice(0, 2).toUpperCase();
+  const isAuthor = post.author_id === post.author?.id;
 
   return (
     <article className="vc-post" id={post.id}>
@@ -271,9 +301,14 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
           <div className="vc-post-author-info">
             <div className="vc-post-name">
               {displayName}
-              {post.author?.is_verified && <span className="vc-verified" title="Verified">✓</span>}
-              {post.author?.role === "creator" && <span className="vc-creator-label">CREATOR</span>}
+              {post.author?.is_verified && (
+                <span className="vc-verified" title="Verified">✓</span>
+              )}
+              {post.author?.role === "creator" && (
+                <span className="vc-creator-label">CREATOR</span>
+              )}
             </div>
+
             <div className="vc-post-meta">
               @{post.author?.username ?? "member"} · {timeAgo(post.created_at, locale)}
               {post.visibility === "followers" && (
@@ -284,37 +319,58 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
         </Link>
 
         <div className="vc-post-menu-wrap">
-          <Button variant="ghost" size="sm"
+          <Button
+            variant="ghost"
+            size="sm"
             className="vc-icon-button"
             type="button"
             onClick={() => setMenuOpen((value) => !value)}
             aria-label={isRu ? "Меню публикации" : "Menu de publication"}
+            aria-expanded={menuOpen}
           >
             ···
           </Button>
+
           {menuOpen && (
             <div className="vc-post-menu">
               <Button variant="ghost" size="sm" type="button" onClick={() => void copyPostLink()}>
                 {isRu ? "Копировать ссылку" : "Copier le lien"}
               </Button>
-              <Button variant="ghost" size="sm" type="button" onClick={() => setMenuOpen(false)}>
-                {isRu ? "Закрыть" : "Fermer"}
-              </Button>
-              <Button variant="danger" size="sm"
+
+              {isAuthor && (
+                <Button
+                  variant="danger"
+                  size="sm"
+                  type="button"
+                  className="vc-danger-action"
+                  onClick={() => void deletePost()}
+                  disabled={deleteLoading}
+                >
+                  {deleteLoading
+                    ? isRu ? "Удаление..." : "Suppression..."
+                    : isRu ? "Удалить" : "Supprimer"}
+                </Button>
+              )}
+
+              <Button
+                variant="ghost"
+                size="sm"
                 type="button"
-                className="vc-danger-action"
-                onClick={() => void deletePost()}
-                disabled={deleteLoading}
+                onClick={() => setMenuOpen(false)}
               >
-                {isRu ? "Удалить" : "Supprimer"}
+                {isRu ? "Закрыть" : "Fermer"}
               </Button>
             </div>
           )}
         </div>
       </div>
 
+      {shareError && <p className="vc-feed-error">{shareError}</p>}
+
       {post.is_pinned && (
-        <div className="vc-pinned-label">◆ {isRu ? "Закреплено" : "Publication épinglée"}</div>
+        <div className="vc-pinned-label">
+          ◆ {isRu ? "Закреплено" : "Publication épinglée"}
+        </div>
       )}
 
       {post.content && (
@@ -346,17 +402,25 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
 
       <div className="vc-post-stats">
         <span>♥ {post.likes_count} {isRu ? "Нравится" : "J’aime"}</span>
-        <Button variant="ghost" size="sm" type="button" onClick={() => {
+
+        <Button
+          variant="ghost"
+          size="sm"
+          type="button"
+          onClick={() => {
             const next = !showComments;
             setShowComments(next);
             if (next) void loadComments();
-          }}>
-          {post.comments_count} {isRu ? "комментариев" : "commentaires"}
+          }}
+        >
+          {commentsCount} {isRu ? "комментариев" : "commentaires"}
         </Button>
       </div>
 
       <div className="vc-post-actions">
-        <Button variant="ghost" size="md"
+        <Button
+          variant="ghost"
+          size="md"
           type="button"
           className={post.liked_by_me ? "vc-post-action is-liked" : "vc-post-action"}
           onClick={() => onLike(post)}
@@ -365,7 +429,10 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
           <span>{post.liked_by_me ? "♥" : "♡"}</span>
           {isRu ? "Нравится" : "J’aime"}
         </Button>
-        <Button variant="ghost" size="md"
+
+        <Button
+          variant="ghost"
+          size="md"
           type="button"
           className="vc-post-action"
           onClick={() => {
@@ -378,7 +445,10 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
           <span>▢</span>
           {isRu ? "Комментировать" : "Commenter"}
         </Button>
-        <Button variant="ghost" size="md"
+
+        <Button
+          variant="ghost"
+          size="md"
           type="button"
           className="vc-post-action"
           onClick={() => void copyPostLink()}
@@ -397,8 +467,16 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
               placeholder={isRu ? "Написать комментарий..." : "Écrire un commentaire..."}
               maxLength={2000}
             />
-            <Button variant="primary" size="sm" type="submit" disabled={!commentText.trim() || commentLoading}>
-              {isRu ? "Отправить" : "Envoyer"}
+
+            <Button
+              variant="primary"
+              size="sm"
+              type="submit"
+              disabled={!commentText.trim() || commentLoading}
+            >
+              {commentLoading
+                ? isRu ? "Отправка..." : "Envoi..."
+                : isRu ? "Отправить" : "Envoyer"}
             </Button>
           </form>
 
@@ -415,15 +493,19 @@ export default function FeedPost({ post, locale, onLike, onDeleted }: Props) {
                     (comment.profile?.display_name || "?").slice(0, 1).toUpperCase()
                   )}
                 </div>
+
                 <div className="vc-comment-body">
                   <strong>
-                    {comment.profile?.display_name || comment.profile?.username || (isRu ? "Участник" : "Membre")}
+                    {comment.profile?.display_name ||
+                      comment.profile?.username ||
+                      (isRu ? "Участник" : "Membre")}
                   </strong>
                   <p>{comment.content}</p>
                   <small>{timeAgo(comment.created_at, locale)}</small>
                 </div>
               </div>
             ))}
+
             {comments.length === 0 && (
               <p className="vc-comments-empty">
                 {isRu ? "Пока нет комментариев." : "Aucun commentaire pour le moment."}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLanguage } from "@/components/LanguageProvider";
 import { createClient } from "@/lib/supabase/client";
 import FeedComposer from "./FeedComposer";
@@ -47,10 +47,13 @@ export default function FeedList() {
   const [error, setError] = useState("");
   const [userId, setUserId] = useState<string | null>(null);
   const [followingIds, setFollowingIds] = useState<string[]>([]);
+  const [authorAffinity, setAuthorAffinity] = useState<Record<string, number>>({});
   const [hasMore, setHasMore] = useState(true);
   const [page, setPage] = useState(0);
 
   const supabase = useMemo(() => createClient(), []);
+  const impressionStarts = useRef<Map<string, number>>(new Map());
+  const impressionUserId = useRef<string | null>(null);
 
   const loadFeed = useCallback(async (reset = false) => {
     if (reset) {
@@ -74,6 +77,7 @@ export default function FeedList() {
 
       const currentUserId = authData.user.id;
       setUserId(currentUserId);
+      impressionUserId.current = currentUserId;
 
       const { data: followsData, error: followsError } = await supabase
         .from("follows")
@@ -87,6 +91,97 @@ export default function FeedList() {
       );
 
       setFollowingIds(followed);
+
+      // Apprentissage automatique à partir des interactions personnelles.
+      const [
+        likedHistoryResult,
+        commentHistoryResult,
+        impressionHistoryResult,
+      ] = await Promise.all([
+        supabase
+          .from("post_likes")
+          .select("post_id")
+          .eq("user_id", currentUserId)
+          .limit(500),
+
+        supabase
+          .from("comments")
+          .select("post_id")
+          .eq("author_id", currentUserId)
+          .is("deleted_at", null)
+          .limit(500),
+
+        supabase
+          .from("post_impressions")
+          .select("post_id, dwell_ms")
+          .eq("user_id", currentUserId)
+          .gte("dwell_ms", 5000)
+          .limit(500),
+      ]);
+
+      const likedRows = (likedHistoryResult.data ?? []) as {
+        post_id: string;
+      }[];
+
+      const commentRows = (commentHistoryResult.data ?? []) as {
+        post_id: string;
+      }[];
+
+      const impressionRows = (impressionHistoryResult.data ?? []) as {
+        post_id: string;
+        dwell_ms: number;
+      }[];
+
+      const interactions: { post_id: string; weight: number }[] = [
+        ...likedRows.map((item) => ({
+          post_id: item.post_id,
+          weight: 5,
+        })),
+        ...commentRows.map((item) => ({
+          post_id: item.post_id,
+          weight: 7,
+        })),
+        ...impressionRows.map((item) => ({
+          post_id: item.post_id,
+          weight: Math.max(
+            1,
+            Math.min(6, Math.floor(item.dwell_ms / 10000))
+          ),
+        })),
+      ];
+
+      const historyPostIds = [
+        ...new Set(interactions.map((item) => item.post_id)),
+      ];
+
+      const affinity: Record<string, number> = {};
+
+      if (historyPostIds.length > 0) {
+        const { data: historyPosts } = await supabase
+          .from("posts")
+          .select("id, author_id")
+          .in("id", historyPostIds)
+          .is("deleted_at", null);
+
+        const historyRows = (historyPosts ?? []) as {
+          id: string;
+          author_id: string;
+        }[];
+
+        const authorByPost = new Map<string, string>(
+          historyRows.map((post) => [post.id, post.author_id])
+        );
+
+        for (const interaction of interactions) {
+          const authorId = authorByPost.get(interaction.post_id);
+          if (!authorId) continue;
+
+          affinity[authorId] =
+            (affinity[authorId] ?? 0) + interaction.weight;
+        }
+      }
+
+      setAuthorAffinity(affinity);
 
       const currentPage = reset ? 0 : page;
       const start = currentPage * PAGE_SIZE;
@@ -223,6 +318,82 @@ export default function FeedList() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  useEffect(() => {
+    if (!userId || loading) return;
+
+    const elements = document.querySelectorAll<HTMLElement>(
+      ".vc-feed-post-list [data-feed-post-id]"
+    );
+
+    if (!elements.length) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const element = entry.target as HTMLElement;
+          const postId = element.dataset.feedPostId;
+
+          if (!postId) continue;
+
+          if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+            if (!impressionStarts.current.has(postId)) {
+              impressionStarts.current.set(postId, Date.now());
+            }
+            continue;
+          }
+
+          const startedAt = impressionStarts.current.get(postId);
+          if (startedAt === undefined) continue;
+
+          impressionStarts.current.delete(postId);
+
+          const duration = Math.min(600000, Date.now() - startedAt);
+
+          if (duration < 1000) continue;
+
+          void supabase.rpc("record_post_impression", {
+            target_post_id: postId,
+            target_dwell_ms: duration,
+          });
+        }
+      },
+      {
+        threshold: [0, 0.6, 1],
+      }
+    );
+
+    elements.forEach((element) => observer.observe(element));
+
+    return () => {
+      observer.disconnect();
+    };
+  }, [posts, userId, loading, supabase]);
+
+  // Enregistrer également les consultations encore actives au départ du fil.
+  useEffect(() => {
+    const activeImpressions = impressionStarts.current;
+
+    return () => {
+      const currentUserId = impressionUserId.current;
+      if (!currentUserId) return;
+
+      const now = Date.now();
+
+      for (const [postId, startedAt] of activeImpressions.entries()) {
+        const duration = Math.min(600000, now - startedAt);
+
+        if (duration >= 1000) {
+          void supabase.rpc("record_post_impression", {
+            target_post_id: postId,
+            target_dwell_ms: duration,
+          });
+        }
+      }
+
+      activeImpressions.clear();
+    };
+  }, [supabase]);
+
   async function toggleLike(post: FeedPostData) {
     if (!userId || !post.likes_enabled) return;
 
@@ -288,7 +459,20 @@ export default function FeedList() {
       // Les épingles sont valorisées sans écraser tous les autres signaux.
       const pinned = post.is_pinned ? 8 : 0;
 
-      return freshness + engagement + relationship + pinned;
+      // Affinité apprise grâce aux interactions passées.
+      // Le plafond évite qu'un seul auteur domine le fil.
+      const personalized = Math.min(
+        24,
+        authorAffinity[post.author_id] ?? 0
+      );
+
+      return (
+        freshness +
+        engagement +
+        relationship +
+        pinned +
+        personalized
+      );
     };
 
     const ranked = [...posts]
@@ -343,7 +527,7 @@ export default function FeedList() {
     }
 
     return result;
-  }, [posts, followingIds]);
+  }, [posts, followingIds, authorAffinity]);
 
   return (
     <div className="vc-feed-columns">
@@ -379,13 +563,14 @@ export default function FeedList() {
         ) : visiblePosts.length > 0 ? (
           <div className="vc-feed-post-list">
             {visiblePosts.map((post) => (
-              <FeedPost
-                key={post.id}
-                post={post}
-                locale={locale}
-                onLike={toggleLike}
-                onDeleted={() => void loadFeed(true)}
-              />
+              <div key={post.id} data-feed-post-id={post.id}>
+                <FeedPost
+                  post={post}
+                  locale={locale}
+                  onLike={toggleLike}
+                  onDeleted={() => void loadFeed(true)}
+                />
+              </div>
             ))}
           </div>
         ) : (

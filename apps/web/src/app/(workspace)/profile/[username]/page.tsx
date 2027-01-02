@@ -1,18 +1,33 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowLeft, LockKeyhole, UserRound, RefreshCw } from "lucide-react";
+import {
+  ArrowLeft,
+  LockKeyhole,
+  RefreshCw,
+  UserRound,
+} from "lucide-react";
+
 import { createClient } from "@/lib/supabase/client";
 import { useLanguage } from "@/components/LanguageProvider";
+
 import {
   ProfileHeader,
   type EquippedCosmetic,
   type ProfileStats,
+  type ProfileLocale,
 } from "@/components/profile/ProfileHeader";
-import { ProfileTabs } from "@/components/profile/ProfileTabs";
+
+import {
+  ProfileTabs,
+  type ProfileTab,
+} from "@/components/profile/ProfileTabs";
+
 import "./../profile-public.css";
+
+type Locale = ProfileLocale;
 
 type Profile = {
   id: string;
@@ -25,7 +40,7 @@ type Profile = {
   status: string | null;
   visibility: string | null;
   is_verified: boolean | null;
-  created_at: string;
+  created_at: string | null;
 };
 
 type RpcResult = {
@@ -33,7 +48,26 @@ type RpcResult = {
   error: { message?: string; code?: string } | null;
 };
 
-const copy = {
+const copy: Record<
+  Locale,
+  {
+    loading: string;
+    unavailable: string;
+    unavailableText: string;
+    back: string;
+    overview: string;
+    publications: string;
+    noPosts: string;
+    memberSince: string;
+    retry: string;
+    cosmeticsError: string;
+    followError: string;
+    follow: string;
+    following: string;
+    edit: string;
+    noBio: string;
+  }
+> = {
   fr: {
     loading: "Chargement du profil…",
     unavailable: "Ce profil est indisponible",
@@ -46,7 +80,12 @@ const copy = {
     retry: "Réessayer",
     cosmeticsError: "Les personnalisations du profil n’ont pas pu être chargées.",
     followError: "Impossible de modifier l’abonnement.",
+    follow: "Suivre",
+    following: "Abonné",
+    edit: "Modifier le profil",
+    noBio: "Aucune biographie pour le moment.",
   },
+
   ru: {
     loading: "Загрузка профиля…",
     unavailable: "Профиль недоступен",
@@ -59,8 +98,48 @@ const copy = {
     retry: "Повторить",
     cosmeticsError: "Не удалось загрузить оформление профиля.",
     followError: "Не удалось изменить подписку.",
+    follow: "Подписаться",
+    following: "Вы подписаны",
+    edit: "Редактировать профиль",
+    noBio: "Пользователь пока не добавил описание.",
   },
-} as const;
+
+  en: {
+    loading: "Loading profile…",
+    unavailable: "This profile is unavailable",
+    unavailableText: "This profile does not exist or cannot be accessed.",
+    back: "Back",
+    overview: "Overview",
+    publications: "Posts",
+    noPosts: "There are no posts to display yet.",
+    memberSince: "Member since",
+    retry: "Try again",
+    cosmeticsError: "Profile customizations could not be loaded.",
+    followError: "Unable to update your follow status.",
+    follow: "Follow",
+    following: "Following",
+    edit: "Edit profile",
+    noBio: "No biography yet.",
+  },
+
+  es: {
+    loading: "Cargando perfil…",
+    unavailable: "Este perfil no está disponible",
+    unavailableText: "El perfil no existe o no se puede acceder a él.",
+    back: "Volver",
+    overview: "Resumen",
+    publications: "Publicaciones",
+    noPosts: "Todavía no hay publicaciones.",
+    memberSince: "Miembro desde",
+    retry: "Reintentar",
+    cosmeticsError: "No se pudieron cargar las personalizaciones del perfil.",
+    followError: "No se pudo actualizar la suscripción.",
+    follow: "Seguir",
+    following: "Siguiendo",
+    edit: "Editar perfil",
+    noBio: "Todavía no hay una biografía.",
+  },
+};
 
 const EMPTY_STATS: ProfileStats = {
   followers: 0,
@@ -68,16 +147,37 @@ const EMPTY_STATS: ProfileStats = {
   publications: 0,
 };
 
+function getLocale(value: string): Locale {
+  if (value === "ru" || value === "en" || value === "es") {
+    return value;
+  }
+
+  return "fr";
+}
+
+const dateLocales: Record<Locale, string> = {
+  fr: "fr-FR",
+  ru: "ru-RU",
+  en: "en-GB",
+  es: "es-ES",
+};
+
 export default function PublicProfilePage() {
   const params = useParams<{ username: string }>();
   const router = useRouter();
   const { locale } = useLanguage();
-  const language = locale === "ru" ? "ru" : "fr";
+
+  const language = getLocale(locale);
   const t = copy[language];
+
+  const supabase = useMemo(() => createClient(), []);
+  const requestId = useRef(0);
+  const followRequestRef = useRef(false);
 
   const [profile, setProfile] = useState<Profile | null>(null);
   const [cosmetics, setCosmetics] = useState<EquippedCosmetic[]>([]);
-  const [activeTab, setActiveTab] = useState<"overview" | "publications">("overview");
+  const [activeTab, setActiveTab] = useState<ProfileTab>("overview");
+
   const [loading, setLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
@@ -90,7 +190,8 @@ export default function PublicProfilePage() {
   const [followError, setFollowError] = useState("");
 
   const loadProfile = useCallback(async () => {
-    const supabase = createClient();
+    const currentRequest = ++requestId.current;
+    const isCurrentRequest = () => requestId.current === currentRequest;
 
     setLoading(true);
     setUnavailable(false);
@@ -105,35 +206,49 @@ export default function PublicProfilePage() {
           .select(
             "id, username, display_name, biography, avatar_url, cover_url, role, status, visibility, is_verified, created_at"
           )
-          .eq("username", decodeURIComponent(params.username))
+          .eq("username", params.username)
           .maybeSingle(),
       ]);
 
-      const result = profileResult.data;
+      if (!isCurrentRequest()) return;
 
-      if (profileResult.error || !result) {
-        console.error("[VICE CITY] Profile loading error:", profileResult.error);
+      if (profileResult.error || !profileResult.data) {
+        console.error(
+          "[VICE CITY] Profile loading error:",
+          profileResult.error
+        );
+
         setProfile(null);
         setCosmetics([]);
+        setStats(EMPTY_STATS);
         setUnavailable(true);
         return;
       }
 
+      const result = profileResult.data as Profile;
       const userId = authResult.data.user?.id ?? null;
       const owner = userId === result.id;
 
       if (result.visibility === "private" && !owner) {
         setProfile(null);
         setCosmetics([]);
+        setStats(EMPTY_STATS);
+        setCurrentUserId(userId);
+        setIsOwner(false);
+        setIsFollowing(false);
         setUnavailable(true);
         return;
       }
 
       setCurrentUserId(userId);
       setIsOwner(owner);
-      setProfile(result as Profile);
+      setProfile(result);
 
-      const [followersResult, followingResult, postsResult] = await Promise.all([
+      const [
+        followersResult,
+        followingResult,
+        postsResult,
+      ] = await Promise.all([
         supabase
           .from("follows")
           .select("id", { count: "exact", head: true })
@@ -151,6 +266,8 @@ export default function PublicProfilePage() {
           .is("deleted_at", null),
       ]);
 
+      if (!isCurrentRequest()) return;
+
       setStats({
         followers: followersResult.count ?? 0,
         following: followingResult.count ?? 0,
@@ -158,14 +275,16 @@ export default function PublicProfilePage() {
       });
 
       if (userId && !owner) {
-        const followingResult = await supabase
+        const followStatusResult = await supabase
           .from("follows")
           .select("id")
           .eq("follower_id", userId)
           .eq("following_id", result.id)
           .maybeSingle();
 
-        setIsFollowing(Boolean(followingResult.data));
+        if (!isCurrentRequest()) return;
+
+        setIsFollowing(Boolean(followStatusResult.data));
       } else {
         setIsFollowing(false);
       }
@@ -179,8 +298,12 @@ export default function PublicProfilePage() {
 
       const rpcResult = await rpcClient.rpc(
         "get_profile_equipped_cosmetics",
-        { target_profile_id: result.id }
+        {
+          target_profile_id: result.id,
+        }
       );
+
+      if (!isCurrentRequest()) return;
 
       if (rpcResult.error) {
         console.error(
@@ -198,33 +321,41 @@ export default function PublicProfilePage() {
         setCosmetics(rows as EquippedCosmetic[]);
       }
     } catch (error) {
+      if (!isCurrentRequest()) return;
+
       console.error("[VICE CITY] Unexpected profile error:", error);
+
       setProfile(null);
       setCosmetics([]);
+      setStats(EMPTY_STATS);
       setUnavailable(true);
     } finally {
-      setLoading(false);
+      if (isCurrentRequest()) {
+        setLoading(false);
+      }
     }
-  }, [params.username]);
+  }, [params.username, supabase]);
 
   useEffect(() => {
-    let active = true;
-
-    Promise.resolve().then(() => {
-      if (active) {
-        void loadProfile();
-      }
-    });
+    void loadProfile();
 
     return () => {
-      active = false;
+      requestId.current += 1;
     };
   }, [loadProfile]);
 
-  async function toggleFollow() {
-    if (!profile || !currentUserId || isOwner || followLoading) return;
+  const toggleFollow = async () => {
+    if (
+      !profile ||
+      !currentUserId ||
+      isOwner ||
+      followRequestRef.current
+    ) {
+      return;
+    }
 
-    const supabase = createClient();
+    followRequestRef.current = true;
+
     const wasFollowing = isFollowing;
 
     setFollowLoading(true);
@@ -265,9 +396,23 @@ export default function PublicProfilePage() {
       console.error("[VICE CITY] Follow action error:", error);
       setFollowError(t.followError);
     } finally {
+      followRequestRef.current = false;
       setFollowLoading(false);
     }
-  }
+  };
+
+  const joinedDate = (() => {
+    if (!profile?.created_at) return "—";
+
+    const date = new Date(profile.created_at);
+
+    if (Number.isNaN(date.getTime())) return "—";
+
+    return new Intl.DateTimeFormat(dateLocales[language], {
+      month: "long",
+      year: "numeric",
+    }).format(date);
+  })();
 
   if (loading) {
     return (
@@ -284,9 +429,12 @@ export default function PublicProfilePage() {
         <div className="vc-public-state-icon">
           <LockKeyhole size={28} />
         </div>
+
         <h1>{t.unavailable}</h1>
         <p>{t.unavailableText}</p>
+
         <button
+          type="button"
           className="vc-public-button"
           onClick={() => router.back()}
         >
@@ -301,6 +449,7 @@ export default function PublicProfilePage() {
     <main className="vc-public-page">
       <div className="vc-public-topline">
         <button
+          type="button"
           className="vc-public-back"
           onClick={() => router.back()}
         >
@@ -310,10 +459,11 @@ export default function PublicProfilePage() {
 
         {isOwner && (
           <button
+            type="button"
             className="vc-public-button"
             onClick={() => router.push("/settings/profile")}
           >
-            {language === "ru" ? "Изменить профиль" : "Modifier le profil"}
+            {t.edit}
           </button>
         )}
       </div>
@@ -338,15 +488,25 @@ export default function PublicProfilePage() {
       />
 
       {followError && (
-        <div className="vc-profile-cosmetics-error" role="alert">
+        <div
+          className="vc-profile-cosmetics-error"
+          role="alert"
+        >
           {followError}
         </div>
       )}
 
       {cosmeticsError && (
-        <div className="vc-profile-cosmetics-error" role="status">
+        <div
+          className="vc-profile-cosmetics-error"
+          role="status"
+        >
           <span>{t.cosmeticsError}</span>
-          <button onClick={() => void loadProfile()}>
+
+          <button
+            type="button"
+            onClick={() => void loadProfile()}
+          >
             <RefreshCw size={14} />
             {t.retry}
           </button>
@@ -368,24 +528,19 @@ export default function PublicProfilePage() {
             </div>
 
             <p className="vc-public-bio">
-              {profile.biography ||
-                (language === "ru"
-                  ? "Пользователь пока не добавил описание."
-                  : "Aucune biographie pour le moment.")}
+              {profile.biography || t.noBio}
             </p>
 
             <div className="vc-public-meta">
-              {t.memberSince}{" "}
-              {new Date(profile.created_at).toLocaleDateString(
-                language === "ru" ? "ru-RU" : "fr-FR",
-                { month: "long", year: "numeric" }
-              )}
+              {t.memberSince} {joinedDate}
             </div>
           </div>
         </section>
       ) : (
         <section className="vc-public-posts">
-          <div className="vc-public-empty">{t.noPosts}</div>
+          <div className="vc-public-empty">
+            {t.noPosts}
+          </div>
         </section>
       )}
     </main>

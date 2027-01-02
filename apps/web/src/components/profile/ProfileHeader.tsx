@@ -2,17 +2,26 @@
 "use client";
 
 import Image from "next/image";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { CSSProperties } from "react";
+
 import {
   BadgeCheck,
   CalendarDays,
+  FileText,
+  MessageCircle,
+  UserCheck,
+  UserPlus,
   UserRound,
   Users,
-  FileText,
-  UserPlus,
-  UserCheck,
-  MessageCircle,
 } from "lucide-react";
+
+export type ProfileLocale = "fr" | "ru" | "en" | "es";
 
 export type EquippedCosmetic = {
   slot: string;
@@ -37,12 +46,11 @@ type ProfileHeaderProps = {
   avatarUrl: string | null;
   coverUrl: string | null;
   isVerified: boolean;
-  createdAt: string;
-  locale: "fr" | "ru";
+  createdAt: string | null;
+  locale: ProfileLocale;
 
   cosmetics?: EquippedCosmetic[];
 
-  // Options facultatives pour les profils publics
   stats?: ProfileStats;
   isOwner?: boolean;
   isFollowing?: boolean;
@@ -50,6 +58,86 @@ type ProfileHeaderProps = {
   canFollow?: boolean;
   onFollow?: () => void;
   onMessage?: () => void;
+};
+
+const translations: Record<
+  ProfileLocale,
+  {
+    memberSince: string;
+    publications: string;
+    followers: string;
+    following: string;
+    follow: string;
+    followingButton: string;
+    loading: string;
+    message: string;
+    verified: string;
+    badge: string;
+    avatar: string;
+  }
+> = {
+  fr: {
+    memberSince: "Membre depuis",
+    publications: "Publications",
+    followers: "Abonnés",
+    following: "Abonnements",
+    follow: "Suivre",
+    followingButton: "Abonné",
+    loading: "Chargement...",
+    message: "Message",
+    verified: "Profil officiellement vérifié",
+    badge: "Badge CITY STORE",
+    avatar: "Avatar de profil",
+  },
+
+  ru: {
+    memberSince: "Участник с",
+    publications: "Публикации",
+    followers: "Подписчики",
+    following: "Подписки",
+    follow: "Подписаться",
+    followingButton: "Вы подписаны",
+    loading: "Загрузка...",
+    message: "Написать",
+    verified: "Официально подтверждённый профиль",
+    badge: "Значок CITY STORE",
+    avatar: "Аватар профиля",
+  },
+
+  en: {
+    memberSince: "Member since",
+    publications: "Posts",
+    followers: "Followers",
+    following: "Following",
+    follow: "Follow",
+    followingButton: "Following",
+    loading: "Loading...",
+    message: "Message",
+    verified: "Officially verified profile",
+    badge: "CITY STORE badge",
+    avatar: "Profile avatar",
+  },
+
+  es: {
+    memberSince: "Miembro desde",
+    publications: "Publicaciones",
+    followers: "Seguidores",
+    following: "Siguiendo",
+    follow: "Seguir",
+    followingButton: "Siguiendo",
+    loading: "Cargando...",
+    message: "Mensaje",
+    verified: "Perfil verificado oficialmente",
+    badge: "Insignia CITY STORE",
+    avatar: "Avatar del perfil",
+  },
+};
+
+const dateLocales: Record<ProfileLocale, string> = {
+  fr: "fr-FR",
+  ru: "ru-RU",
+  en: "en-GB",
+  es: "es-ES",
 };
 
 function getAsset(item?: EquippedCosmetic): string | null {
@@ -60,6 +148,24 @@ function getString(value: unknown): string | undefined {
   return typeof value === "string" && value.trim()
     ? value.trim()
     : undefined;
+}
+
+function getThemeMetadata(
+  metadata?: Record<string, unknown> | null
+): Record<string, unknown> | undefined {
+  if (!metadata) return undefined;
+
+  const nested = metadata.theme;
+
+  if (
+    nested &&
+    typeof nested === "object" &&
+    !Array.isArray(nested)
+  ) {
+    return nested as Record<string, unknown>;
+  }
+
+  return metadata;
 }
 
 function CosmeticImage({
@@ -83,10 +189,29 @@ function CosmeticImage({
   );
 }
 
-function formatNumber(value: number, locale: "fr" | "ru") {
-  return new Intl.NumberFormat(
-    locale === "fr" ? "fr-FR" : "ru-RU"
-  ).format(value);
+function formatNumber(
+  value: number,
+  locale: ProfileLocale
+): string {
+  return new Intl.NumberFormat(dateLocales[locale]).format(
+    Number.isFinite(value) ? value : 0
+  );
+}
+
+function formatJoinedDate(
+  createdAt: string | null,
+  locale: ProfileLocale
+): string {
+  if (!createdAt) return "—";
+
+  const date = new Date(createdAt);
+
+  if (Number.isNaN(date.getTime())) return "—";
+
+  return new Intl.DateTimeFormat(dateLocales[locale], {
+    month: "long",
+    year: "numeric",
+  }).format(date);
 }
 
 export function ProfileHeader({
@@ -104,10 +229,40 @@ export function ProfileHeader({
   isFollowing = false,
   followLoading = false,
   canFollow = false,
-  onFollow = () => {},
-  onMessage = () => {},
+  onFollow,
+  onMessage,
 }: ProfileHeaderProps) {
-  const fr = locale === "fr";
+  const t = translations[locale];
+
+  const [badgeNameVisible, setBadgeNameVisible] = useState(false);
+  const badgeRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!badgeNameVisible) return;
+
+    function handleOutsideClick(event: PointerEvent) {
+      if (
+        badgeRef.current &&
+        !badgeRef.current.contains(event.target as Node)
+      ) {
+        setBadgeNameVisible(false);
+      }
+    }
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setBadgeNameVisible(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("pointerdown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [badgeNameVisible]);
 
   const cover = cosmetics.find((item) => item.slot === "cover");
   const frame = cosmetics.find((item) => item.slot === "avatar_frame");
@@ -123,53 +278,50 @@ export function ProfileHeader({
   const pedestalAsset = getAsset(pedestal);
 
   const coverBackground = getString(cover?.metadata?.background);
+  const themeMetadata = getThemeMetadata(equippedTheme?.metadata);
 
-  const themeMetadata = equippedTheme?.metadata;
-
-  const nestedTheme =
-    themeMetadata?.theme &&
-    typeof themeMetadata.theme === "object" &&
-    !Array.isArray(themeMetadata.theme)
-      ? (themeMetadata.theme as Record<string, unknown>)
-      : themeMetadata;
-
-  const themeStyle = {
-    "--vc-profile-theme-bg": getString(nestedTheme?.background),
-    "--vc-profile-theme-panel": getString(nestedTheme?.panel),
-    "--vc-profile-theme-text": getString(nestedTheme?.text),
-    "--vc-profile-theme-primary": getString(nestedTheme?.primaryAccent),
-    "--vc-profile-theme-secondary": getString(
-      nestedTheme?.secondaryAccent
-    ),
-  } as CSSProperties;
-
-  const joined = new Date(createdAt).toLocaleDateString(
-    fr ? "fr-FR" : "ru-RU",
-    {
-      month: "long",
-      year: "numeric",
-    }
+  const themeStyle = useMemo(
+    () =>
+      ({
+        "--vc-profile-theme-bg": getString(themeMetadata?.background),
+        "--vc-profile-theme-panel": getString(themeMetadata?.panel),
+        "--vc-profile-theme-text": getString(themeMetadata?.text),
+        "--vc-profile-theme-primary": getString(
+          themeMetadata?.primaryAccent
+        ),
+        "--vc-profile-theme-secondary": getString(
+          themeMetadata?.secondaryAccent
+        ),
+      }) as CSSProperties,
+    [themeMetadata]
   );
+
+  const joined = formatJoinedDate(createdAt, locale);
 
   const statItems = stats
     ? [
         {
-          label: fr ? "Publications" : "Публикации",
+          label: t.publications,
           value: stats.publications,
           icon: FileText,
         },
         {
-          label: fr ? "Abonnés" : "Подписчики",
+          label: t.followers,
           value: stats.followers,
           icon: Users,
         },
         {
-          label: fr ? "Abonnements" : "Подписки",
+          label: t.following,
           value: stats.following,
           icon: UserRound,
         },
       ]
     : [];
+
+  const badgeName =
+    badge?.name ||
+    badge?.slug ||
+    t.badge;
 
   return (
     <section
@@ -184,7 +336,7 @@ export function ProfileHeader({
         style={{
           background:
             coverBackground ||
-            "linear-gradient(125deg,#073d38 0%,#087e72 48%,#c6a15d 100%)",
+            "linear-gradient(125deg, #073d38 0%, #087e72 48%, #c6a15d 100%)",
           backgroundImage: coverAsset
             ? `url("${coverAsset}")`
             : coverUrl
@@ -202,8 +354,8 @@ export function ProfileHeader({
           {effectAsset && (
             <div
               className="vc-profile-effect-decoration"
-              aria-label={effect?.name || "Profile decoration"}
-              title={effect?.name}
+              aria-hidden="true"
+              title={effect?.name || undefined}
             >
               <CosmeticImage
                 src={effectAsset}
@@ -214,7 +366,10 @@ export function ProfileHeader({
           )}
 
           {pedestalAsset && (
-            <div className="vc-profile-pedestal" aria-hidden="true">
+            <div
+              className="vc-profile-pedestal"
+              aria-hidden="true"
+            >
               <CosmeticImage
                 src={pedestalAsset}
                 alt=""
@@ -232,7 +387,7 @@ export function ProfileHeader({
               {avatarUrl ? (
                 <Image
                   src={avatarUrl}
-                  alt={displayName}
+                  alt={`${t.avatar} — ${displayName}`}
                   fill
                   sizes="148px"
                   className="vc-profile-avatar-image"
@@ -262,16 +417,8 @@ export function ProfileHeader({
             {isVerified && (
               <span
                 className="vc-profile-verified"
-                title={
-                  fr
-                    ? "Profil officiellement vérifié"
-                    : "Официально подтверждённый профиль"
-                }
-                aria-label={
-                  fr
-                    ? "Profil officiellement vérifié"
-                    : "Официально подтверждённый профиль"
-                }
+                title={t.verified}
+                aria-label={t.verified}
               >
                 <BadgeCheck size={21} />
               </span>
@@ -281,29 +428,49 @@ export function ProfileHeader({
           <p className="vc-profile-username">@{username}</p>
 
           {biography && (
-            <p className="vc-profile-biography">{biography}</p>
+            <p className="vc-profile-biography">
+              {biography}
+            </p>
           )}
 
           <div className="vc-profile-joined">
             <CalendarDays size={15} />
             <span>
-              {fr ? "Membre depuis" : "Участник с"} {joined}
+              {t.memberSince} {joined}
             </span>
           </div>
 
           {badgeAsset && (
-            <div className="vc-profile-store-badge vc-profile-store-badge-premium">
-              <span className="vc-profile-store-badge-icon">
+            <div
+              className="vc-profile-store-badge vc-profile-store-badge-premium"
+              ref={badgeRef}
+            >
+              <button
+                type="button"
+                className="vc-profile-store-badge-icon"
+                onClick={() =>
+                  setBadgeNameVisible((visible) => !visible)
+                }
+                aria-label={badgeName}
+                aria-expanded={badgeNameVisible}
+                aria-haspopup="true"
+                title={badgeName}
+              >
                 <CosmeticImage
                   src={badgeAsset}
                   alt=""
                   className="vc-profile-store-badge-image"
                 />
-              </span>
+              </button>
 
-              <span className="vc-profile-badge-name">
-                {badge?.name || badge?.slug || "Badge"}
-              </span>
+              {badgeNameVisible && (
+                <span
+                  className="vc-profile-badge-name"
+                  role="status"
+                >
+                  {badgeName}
+                </span>
+              )}
             </div>
           )}
 
@@ -316,6 +483,7 @@ export function ProfileHeader({
                 }`}
                 onClick={onFollow}
                 disabled={followLoading}
+                aria-pressed={isFollowing}
               >
                 {isFollowing ? (
                   <UserCheck size={17} />
@@ -324,16 +492,10 @@ export function ProfileHeader({
                 )}
 
                 {followLoading
-                  ? fr
-                    ? "Chargement..."
-                    : "Загрузка..."
+                  ? t.loading
                   : isFollowing
-                    ? fr
-                      ? "Abonné"
-                      : "Вы подписаны"
-                    : fr
-                      ? "Suivre"
-                      : "Подписаться"}
+                    ? t.followingButton
+                    : t.follow}
               </button>
             )}
 
@@ -344,7 +506,7 @@ export function ProfileHeader({
                 onClick={onMessage}
               >
                 <MessageCircle size={17} />
-                {fr ? "Message" : "Написать"}
+                {t.message}
               </button>
             )}
           </div>
@@ -357,7 +519,10 @@ export function ProfileHeader({
             const Icon = item.icon;
 
             return (
-              <div className="vc-profile-stat" key={item.label}>
+              <div
+                className="vc-profile-stat"
+                key={item.label}
+              >
                 <span className="vc-profile-stat-icon">
                   <Icon size={17} />
                 </span>

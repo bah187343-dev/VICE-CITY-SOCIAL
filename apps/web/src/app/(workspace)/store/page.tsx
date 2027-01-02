@@ -12,8 +12,6 @@ import {
   Image as ImageIcon,
   Frame,
   BadgeCheck,
-  Palette,
-  WandSparkles,
   Coins,
   Crown,
   SlidersHorizontal,
@@ -61,8 +59,6 @@ const categories: Category[] = [
   { id: "cover", label: "Couvertures", icon: ImageIcon },
   { id: "avatar_frame", label: "Cadres d'avatar", icon: Frame },
   { id: "badge", label: "Badges", icon: BadgeCheck },
-  { id: "theme", label: "Thèmes", icon: Palette },
-  { id: "effect", label: "Effets", icon: WandSparkles },
 ];
 
 const collectionDefinitions: CollectionDefinition[] = [
@@ -330,6 +326,7 @@ export default function StorePage() {
           "id,slug,item_type,name,description,asset_url,preview_url,price_vcoins,is_active,is_featured,is_default,display_order"
         )
         .eq("is_active", true)
+      .in("item_type", ["cover", "avatar_frame", "badge"])
         .order("display_order", { ascending: true })
         .order("created_at", { ascending: false });
 
@@ -441,18 +438,6 @@ export default function StorePage() {
         en: "Badges",
         es: "Insignias",
       },
-      theme: {
-        fr: "Thèmes",
-        ru: "Темы",
-        en: "Themes",
-        es: "Temas",
-      },
-      effect: {
-        fr: "Effets",
-        ru: "Эффекты",
-        en: "Effects",
-        es: "Efectos",
-      },
     };
 
     return labels[type]?.[language] ?? type.replaceAll("_", " ");
@@ -466,11 +451,7 @@ export default function StorePage() {
         return Frame;
       case "badge":
         return BadgeCheck;
-      case "theme":
-        return Palette;
-      case "effect":
-        return WandSparkles;
-      default:
+default:
         return Sparkles;
     }
   }

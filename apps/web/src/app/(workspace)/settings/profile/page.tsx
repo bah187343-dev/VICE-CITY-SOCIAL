@@ -140,7 +140,7 @@ const text = {
   },
 } as const;
 
-const categories = ["cover", "avatar_frame", "badge", "theme", "effect"] as const;
+const categories = ["cover", "avatar_frame", "badge"] as const;
 type Category = typeof categories[number];
 
 export default function ProfileSettingsPage() {

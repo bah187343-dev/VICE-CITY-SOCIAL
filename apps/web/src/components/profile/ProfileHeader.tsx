@@ -4,11 +4,9 @@
 import Image from "next/image";
 import {
   useEffect,
-  useMemo,
   useRef,
   useState,
 } from "react";
-import type { CSSProperties } from "react";
 
 import {
   BadgeCheck,
@@ -144,30 +142,6 @@ function getAsset(item?: EquippedCosmetic): string | null {
   return item?.asset_url || item?.preview_url || null;
 }
 
-function getString(value: unknown): string | undefined {
-  return typeof value === "string" && value.trim()
-    ? value.trim()
-    : undefined;
-}
-
-function getThemeMetadata(
-  metadata?: Record<string, unknown> | null
-): Record<string, unknown> | undefined {
-  if (!metadata) return undefined;
-
-  const nested = metadata.theme;
-
-  if (
-    nested &&
-    typeof nested === "object" &&
-    !Array.isArray(nested)
-  ) {
-    return nested as Record<string, unknown>;
-  }
-
-  return metadata;
-}
-
 function CosmeticImage({
   src,
   alt,
@@ -267,34 +241,10 @@ export function ProfileHeader({
   const cover = cosmetics.find((item) => item.slot === "cover");
   const frame = cosmetics.find((item) => item.slot === "avatar_frame");
   const badge = cosmetics.find((item) => item.slot === "badge");
-  const effect = cosmetics.find((item) => item.slot === "effect");
-  const pedestal = cosmetics.find((item) => item.slot === "pedestal");
-  const equippedTheme = cosmetics.find((item) => item.slot === "theme");
-
   const coverAsset = getAsset(cover);
   const frameAsset = getAsset(frame);
   const badgeAsset = getAsset(badge);
-  const effectAsset = getAsset(effect);
-  const pedestalAsset = getAsset(pedestal);
-
-  const coverBackground = getString(cover?.metadata?.background);
-  const themeMetadata = getThemeMetadata(equippedTheme?.metadata);
-
-  const themeStyle = useMemo(
-    () =>
-      ({
-        "--vc-profile-theme-bg": getString(themeMetadata?.background),
-        "--vc-profile-theme-panel": getString(themeMetadata?.panel),
-        "--vc-profile-theme-text": getString(themeMetadata?.text),
-        "--vc-profile-theme-primary": getString(
-          themeMetadata?.primaryAccent
-        ),
-        "--vc-profile-theme-secondary": getString(
-          themeMetadata?.secondaryAccent
-        ),
-      }) as CSSProperties,
-    [themeMetadata]
-  );
+  const coverBackground = cover?.metadata?.background;
 
   const joined = formatJoinedDate(createdAt, locale);
 
@@ -325,18 +275,16 @@ export function ProfileHeader({
 
   return (
     <section
-      className={`vc-profile-hero vc-profile-premium ${
-        equippedTheme ? "has-equipped-theme" : ""
-      }`}
-      style={themeStyle}
+      className="vc-profile-hero vc-profile-premium"
       data-equipped-cosmetics={cosmetics.length}
     >
       <div
         className="vc-profile-cover vc-profile-cover-premium"
         style={{
           background:
-            coverBackground ||
-            "linear-gradient(125deg, #073d38 0%, #087e72 48%, #c6a15d 100%)",
+            typeof coverBackground === "string"
+              ? coverBackground
+              : "linear-gradient(125deg, #073d38 0%, #087e72 48%, #c6a15d 100%)",
           backgroundImage: coverAsset
             ? `url("${coverAsset}")`
             : coverUrl
@@ -351,34 +299,8 @@ export function ProfileHeader({
 
       <div className="vc-profile-identity vc-profile-identity-premium">
         <div className="vc-profile-avatar-stage">
-          {effectAsset && (
-            <div
-              className="vc-profile-effect-decoration"
-              aria-hidden="true"
-              title={effect?.name || undefined}
-            >
-              <CosmeticImage
-                src={effectAsset}
-                alt=""
-                className="vc-profile-effect-decoration-image"
-              />
-            </div>
-          )}
 
-          {pedestalAsset && (
-            <div
-              className="vc-profile-pedestal"
-              aria-hidden="true"
-            >
-              <CosmeticImage
-                src={pedestalAsset}
-                alt=""
-                className="vc-profile-pedestal-image"
-              />
-            </div>
-          )}
-
-          <div className="vc-profile-avatar-wrap vc-profile-avatar-wrap-premium">
+<div className="vc-profile-avatar-wrap vc-profile-avatar-wrap-premium">
             <div
               className={`vc-profile-avatar-frame ${
                 frameAsset ? "has-cosmetic-frame" : ""

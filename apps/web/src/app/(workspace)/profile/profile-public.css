@@ -717,3 +717,186 @@
     font-size: 12px;
   }
 }
+
+/* =========================================================
+   VICE CITY — PROFILE IDENTITY VISUAL CORRECTION
+   Socle, avatar et badge CITY STORE
+   ========================================================= */
+
+.vc-profile-identity-premium {
+  align-items: flex-start;
+  gap: 30px;
+  overflow: visible !important;
+}
+
+.vc-profile-avatar-stage {
+  position: relative !important;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  flex: 0 0 250px;
+  width: 250px;
+  min-height: 255px !important;
+  overflow: visible !important;
+  padding-bottom: 12px;
+}
+
+.vc-profile-pedestal {
+  position: absolute !important;
+  left: 50% !important;
+  bottom: 0 !important;
+  z-index: 1 !important;
+  display: block !important;
+  width: 238px !important;
+  height: 125px !important;
+  transform: translateX(-50%) !important;
+  overflow: visible !important;
+  pointer-events: none;
+}
+
+.vc-profile-pedestal-image {
+  position: absolute !important;
+  inset: -12px -18px -8px !important;
+  width: calc(100% + 36px) !important;
+  height: calc(100% + 20px) !important;
+  object-fit: contain !important;
+}
+
+.vc-profile-avatar-wrap,
+.vc-profile-avatar-wrap-premium {
+  position: relative;
+  z-index: 3 !important;
+  flex-shrink: 0;
+}
+
+/* Le badge devient un véritable élément décoratif visible. */
+.vc-profile-store-badge,
+.vc-profile-store-badge-premium {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 13px !important;
+  min-height: 58px !important;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 16px;
+  padding: 9px 19px 9px 10px !important;
+  border: 1px solid rgba(184, 145, 78, .55) !important;
+  border-radius: 999px !important;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.96), rgba(235,245,239,.94)) !important;
+  box-shadow:
+    0 9px 24px rgba(34, 79, 67, .13),
+    inset 0 1px 0 rgba(255,255,255,.95) !important;
+}
+
+.vc-profile-store-badge-icon {
+  position: relative;
+  display: block;
+  flex: 0 0 42px !important;
+  width: 42px !important;
+  height: 42px !important;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid rgba(190, 155, 91, .65);
+  border-radius: 50%;
+  background: rgba(215, 237, 228, .8);
+  cursor: pointer;
+}
+
+.vc-profile-store-badge-image {
+  object-fit: contain !important;
+}
+
+.vc-profile-badge-name {
+  display: inline-flex;
+  align-items: center;
+  max-width: 220px;
+  color: #245c50;
+  font-size: 12px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+/* Adaptation mobile */
+@media (max-width: 700px) {
+  .vc-profile-identity-premium {
+    gap: 15px;
+  }
+
+  .vc-profile-avatar-stage {
+    flex-basis: 190px;
+    width: 190px;
+    min-height: 215px !important;
+  }
+
+  .vc-profile-pedestal {
+    width: 195px !important;
+    height: 105px !important;
+  }
+
+  .vc-profile-store-badge,
+  .vc-profile-store-badge-premium {
+    min-height: 49px !important;
+    gap: 9px !important;
+    padding: 7px 13px 7px 8px !important;
+  }
+
+  .vc-profile-store-badge-icon {
+    flex-basis: 36px !important;
+    width: 36px !important;
+    height: 36px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .vc-profile-identity-premium {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .vc-profile-avatar-stage {
+    flex-basis: auto;
+    width: 100%;
+    min-height: 220px !important;
+  }
+
+  .vc-profile-identity-copy-premium {
+    width: 100%;
+    text-align: center;
+  }
+
+  .vc-profile-name-line,
+  .vc-profile-joined,
+  .vc-profile-actions {
+    justify-content: center;
+  }
+
+  .vc-profile-store-badge {
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* VICE CITY — RESTORE LARGE COSMETIC AVATAR FRAME */
+.vc-profile-frame-image {
+  position: absolute !important;
+  inset: -19% !important;
+  width: 138% !important;
+  height: 138% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  z-index: 5 !important;
+  pointer-events: none !important;
+}
+
+@media (max-width: 700px) {
+  .vc-profile-frame-image {
+    inset: -16% !important;
+    width: 132% !important;
+    height: 132% !important;
+  }
+}

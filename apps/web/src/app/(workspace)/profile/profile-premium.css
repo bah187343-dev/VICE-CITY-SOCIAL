@@ -567,3 +567,31 @@
   color: #102a26;
   background: linear-gradient(135deg, #9bd5c5, #c8ad78);
 }
+/* =========================================================
+   VICE CITY — EQUIPPED THEME PANEL
+   Le panneau d'identité suit le thème CITY STORE équipé.
+   ========================================================= */
+
+.vc-profile-premium-public-header {
+  overflow: visible !important;
+  border: 1px solid var(--vc-profile-theme-secondary, rgba(185,149,89,.25)) !important;
+  border-radius: 19px;
+  background: transparent !important;
+  transition: background .25s ease, border-color .25s ease;
+}
+
+.vc-profile-premium-public-header > .vc-profile-hero {
+  color: var(--vc-profile-theme-text, inherit);
+  background-color: var(--vc-profile-theme-panel, transparent);
+  border-radius: inherit;
+  transition: background-color .25s ease, color .25s ease;
+}
+
+.vc-profile-premium-public-header .vc-profile-hero.has-equipped-theme {
+  background-color: var(--vc-profile-theme-panel, transparent);
+  color: var(--vc-profile-theme-text, inherit);
+}
+
+.vc-profile-premium-public-header .vc-profile-identity-copy-premium {
+  color: var(--vc-profile-theme-text, inherit);
+}

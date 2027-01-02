@@ -289,17 +289,18 @@
 }
 
 /* ============================================================
-   PEDESTAL COSMETIC
+   PEDESTAL COSMETIC — ENLARGED AROUND THE PROFILE AVATAR
    ============================================================ */
 
 .vc-profile-pedestal {
   position: absolute;
   left: 50%;
-  bottom: 0;
+  top: 74px;
+  bottom: auto;
   z-index: 2;
-  width: 158px;
-  height: 76px;
-  transform: translateX(-50%);
+  width: 230px;
+  height: 210px;
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
@@ -360,10 +361,11 @@
 
 .vc-profile-pedestal-image {
   position: absolute;
-  inset: -12px -12px -8px;
+  inset: -12px;
   width: calc(100% + 24px);
-  height: calc(100% + 20px);
+  height: calc(100% + 24px);
   object-fit: contain;
+  pointer-events: none;
 }
 
 /* ============================================================

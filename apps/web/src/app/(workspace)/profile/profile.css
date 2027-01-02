@@ -763,3 +763,200 @@ html.dark .vc-profile-information,
     animation-duration: 2s;
   }
 }
+
+/* =========================================================
+   VICE CITY — PEDESTAL & BADGE HARMONY OVERRIDE
+   ========================================================= */
+
+/* Socle décoratif : proportions renforcées */
+.vc-profile-avatar-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: visible !important;
+  min-height: 235px;
+}
+
+.vc-profile-pedestal {
+  position: absolute !important;
+  left: 50% !important;
+  bottom: 0 !important;
+  z-index: 2 !important;
+  width: 230px !important;
+  height: 112px !important;
+  transform: translateX(-50%) !important;
+  overflow: visible !important;
+  pointer-events: none;
+}
+
+.vc-profile-pedestal-top {
+  top: 10px !important;
+  left: 3px !important;
+  right: 3px !important;
+  height: 30px !important;
+}
+
+.vc-profile-pedestal-body {
+  top: 25px !important;
+  left: 19px !important;
+  right: 19px !important;
+  height: 59px !important;
+  border-radius: 9px 9px 17px 17px !important;
+}
+
+.vc-profile-pedestal-foot {
+  height: 22px !important;
+  border-radius: 5px 5px 12px 12px !important;
+}
+
+.vc-profile-pedestal-image {
+  inset: -15px -15px -10px !important;
+  width: calc(100% + 30px) !important;
+  height: calc(100% + 25px) !important;
+  object-fit: contain !important;
+}
+
+/* Avatar : positionnement au-dessus du socle */
+.vc-profile-avatar-wrap,
+.vc-profile-avatar-wrap-premium {
+  z-index: 5 !important;
+}
+
+/* Badge de boutique : plus grand et plus lisible */
+.vc-profile-store-badge,
+.vc-profile-store-badge-premium {
+  min-height: 48px !important;
+  gap: 12px !important;
+  padding: 9px 16px 9px 10px !important;
+  border: 1.5px solid rgba(189, 152, 84, .58) !important;
+  border-radius: 999px !important;
+  box-shadow:
+    0 7px 20px rgba(80, 65, 36, .12),
+    inset 0 1px 0 rgba(255,255,255,.8) !important;
+  font-size: 13px !important;
+}
+
+.vc-profile-store-badge-icon {
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 38px !important;
+}
+
+.vc-profile-store-badge-label {
+  font-size: 10px !important;
+  letter-spacing: .15em !important;
+  padding-left: 11px !important;
+}
+
+/* Mobile : conserver les proportions sans débordement horizontal */
+@media (max-width: 700px) {
+  .vc-profile-avatar-stage {
+    min-height: 220px !important;
+  }
+
+  .vc-profile-pedestal {
+    width: 205px !important;
+    height: 100px !important;
+  }
+
+  .vc-profile-store-badge {
+    min-height: 43px !important;
+    padding: 7px 12px !important;
+  }
+
+  .vc-profile-store-badge-icon {
+    flex-basis: 33px !important;
+    width: 33px !important;
+    height: 33px !important;
+  }
+}
+
+/* =========================================================
+   VICE CITY — AVATAR FRAME SIZE FINAL OVERRIDE
+   Agrandissement du cadre cosmétique CITY STORE
+   ========================================================= */
+
+.vc-profile-avatar-wrap,
+.vc-profile-avatar-wrap-premium {
+  position: relative !important;
+  z-index: 5 !important;
+  overflow: visible !important;
+}
+
+.vc-profile-avatar-frame {
+  position: relative !important;
+  isolation: isolate;
+  overflow: visible !important;
+  transform: scale(1.13);
+  transform-origin: center center;
+}
+
+/* La photo conserve sa taille et son cadrage */
+.vc-profile-avatar-image {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 50%;
+  z-index: 1;
+}
+
+/* Cadre cosmétique agrandi autour de la photo */
+.vc-profile-frame-image {
+  position: absolute !important;
+  inset: -19% !important;
+  width: 138% !important;
+  height: 138% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: contain !important;
+  z-index: 5 !important;
+  pointer-events: none;
+}
+
+.vc-profile-avatar-stage {
+  overflow: visible !important;
+}
+
+@media (max-width: 700px) {
+  .vc-profile-avatar-frame {
+    transform: scale(1.10);
+  }
+
+  .vc-profile-frame-image {
+    inset: -16% !important;
+    width: 132% !important;
+    height: 132% !important;
+  }
+}
+
+/* =========================================================
+   VICE CITY — REMOVE DARK PEDESTAL OUTLINE
+   ========================================================= */
+
+.vc-profile-pedestal,
+.vc-profile-pedestal::before,
+.vc-profile-pedestal::after,
+.vc-profile-pedestal-top,
+.vc-profile-pedestal-body,
+.vc-profile-pedestal-foot,
+.vc-profile-pedestal-image {
+  outline: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.vc-profile-pedestal {
+  border: 0 !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  filter: none !important;
+}
+
+.vc-profile-pedestal-image {
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+}

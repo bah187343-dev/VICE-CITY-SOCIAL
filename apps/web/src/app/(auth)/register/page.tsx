@@ -1,21 +1,31 @@
-﻿"use client";
+﻿
+"use client";
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  ArrowRight, Eye, EyeOff, LockKeyhole, Mail, UserRound,
-  ShieldCheck, Sparkles, Sun, Moon, Check
+  ArrowRight,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+  UserRound,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Moon,
+  Check,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-
-type Language = "fr" | "ru";
+import { useLanguage } from "@/components/LanguageProvider";
 
 const translations = {
   fr: {
     subtitle: "YOUR WORLD. YOUR CITY.",
     heading: "Votre univers commence ici.",
-    intro: "Rejoignez une communauté qui vous ressemble. Créez votre identité et entrez dans VICE CITY.",
+    intro:
+      "Rejoignez une communauté qui vous ressemble. Créez votre identité et entrez dans VICE CITY.",
     create: "Créer votre compte",
     details: "Quelques informations pour vous accueillir.",
     first: "Prénom",
@@ -39,21 +49,29 @@ const translations = {
     privacy: "Vos données restent protégées.",
     footer: "VICE CITY © 2027 — ALL RIGHTS RESERVED",
     required: "Veuillez remplir tous les champs.",
-    invalidUsername: "3 à 24 caractères : lettres, chiffres et underscores.",
+    invalidUsername:
+      "3 à 24 caractères : lettres, chiffres et underscores.",
     shortPassword: "Le mot de passe doit contenir au moins 8 caractères.",
     mismatch: "Les mots de passe ne correspondent pas.",
     accept: "Veuillez accepter les conditions pour continuer.",
-    success: "Compte créé ! Consultez votre boîte email pour confirmer votre adresse.",
+    success:
+      "Compte créé ! Consultez votre boîte email pour confirmer votre adresse.",
     genericError: "Une erreur est survenue. Veuillez réessayer.",
     account: "MEMBRE DE VICE CITY",
     welcome: "BIENVENUE DANS LA CITY",
     light: "Thème clair",
-    dark: "Thème sombre"
+    dark: "Thème sombre",
+    showPassword: "Afficher ou masquer le mot de passe",
+    showConfirmation: "Afficher ou masquer la confirmation du mot de passe",
+    language: "Langue",
+    home: "Accueil VICE CITY",
   },
+
   ru: {
     subtitle: "YOUR WORLD. YOUR CITY.",
     heading: "Твой мир начинается здесь.",
-    intro: "Присоединяйся к сообществу, которое тебе близко. Создай свою личность и войди в VICE CITY.",
+    intro:
+      "Присоединяйся к сообществу, которое тебе близко. Создай свою личность и войди в VICE CITY.",
     create: "Создать аккаунт",
     details: "Заполни несколько полей, чтобы начать.",
     first: "Имя",
@@ -77,7 +95,8 @@ const translations = {
     privacy: "Твои данные надёжно защищены.",
     footer: "VICE CITY © 2027 — ALL RIGHTS RESERVED",
     required: "Заполни все поля.",
-    invalidUsername: "От 3 до 24 символов: буквы, цифры и подчёркивание.",
+    invalidUsername:
+      "От 3 до 24 символов: буквы, цифры и подчёркивание.",
     shortPassword: "Пароль должен содержать не менее 8 символов.",
     mismatch: "Пароли не совпадают.",
     accept: "Прими условия для продолжения.",
@@ -86,14 +105,113 @@ const translations = {
     account: "СТАНЬ ЧАСТЬЮ VICE CITY",
     welcome: "ДОБРО ПОЖАЛОВАТЬ В CITY",
     light: "Светлая тема",
-    dark: "Тёмная тема"
-  }
-};
+    dark: "Тёмная тема",
+    showPassword: "Показать или скрыть пароль",
+    showConfirmation: "Показать или скрыть подтверждение пароля",
+    language: "Язык",
+    home: "На главную VICE CITY",
+  },
+
+  en: {
+    subtitle: "YOUR WORLD. YOUR CITY.",
+    heading: "Your world starts here.",
+    intro:
+      "Join a community that feels like yours. Create your identity and step into VICE CITY.",
+    create: "Create your account",
+    details: "Just a few details to get you started.",
+    first: "First name",
+    last: "Last name",
+    username: "Username",
+    email: "Email address",
+    password: "Password",
+    confirm: "Confirm password",
+    firstPlaceholder: "Your first name",
+    lastPlaceholder: "Your last name",
+    usernamePlaceholder: "Choose a username",
+    emailPlaceholder: "name@example.com",
+    passwordPlaceholder: "At least 8 characters",
+    confirmPlaceholder: "Enter your password again",
+    terms: "I agree to the Terms of Service and Privacy Policy.",
+    button: "Create my account",
+    loading: "Creating account...",
+    haveAccount: "Already have an account?",
+    login: "Sign in",
+    secure: "Secure registration",
+    privacy: "Your data stays protected.",
+    footer: "VICE CITY © 2027 — ALL RIGHTS RESERVED",
+    required: "Please fill in all fields.",
+    invalidUsername:
+      "3 to 24 characters: letters, numbers, and underscores.",
+    shortPassword: "Your password must contain at least 8 characters.",
+    mismatch: "The passwords do not match.",
+    accept: "Please accept the terms to continue.",
+    success:
+      "Account created! Check your inbox to confirm your email address.",
+    genericError: "Something went wrong. Please try again.",
+    account: "BECOME A VICE CITY MEMBER",
+    welcome: "WELCOME TO THE CITY",
+    light: "Light theme",
+    dark: "Dark theme",
+    showPassword: "Show or hide password",
+    showConfirmation: "Show or hide password confirmation",
+    language: "Language",
+    home: "VICE CITY home",
+  },
+
+  es: {
+    subtitle: "YOUR WORLD. YOUR CITY.",
+    heading: "Tu mundo empieza aquí.",
+    intro:
+      "Únete a una comunidad que te representa. Crea tu identidad y entra en VICE CITY.",
+    create: "Crear tu cuenta",
+    details: "Solo necesitamos algunos datos para empezar.",
+    first: "Nombre",
+    last: "Apellido",
+    username: "Nombre de usuario",
+    email: "Correo electrónico",
+    password: "Contraseña",
+    confirm: "Confirmar contraseña",
+    firstPlaceholder: "Tu nombre",
+    lastPlaceholder: "Tu apellido",
+    usernamePlaceholder: "Elige un nombre de usuario",
+    emailPlaceholder: "nombre@ejemplo.com",
+    passwordPlaceholder: "Mínimo 8 caracteres",
+    confirmPlaceholder: "Introduce de nuevo tu contraseña",
+    terms: "Acepto los términos de servicio y la política de privacidad.",
+    button: "Crear mi cuenta",
+    loading: "Creando cuenta...",
+    haveAccount: "¿Ya tienes una cuenta?",
+    login: "Iniciar sesión",
+    secure: "Registro seguro",
+    privacy: "Tus datos están protegidos.",
+    footer: "VICE CITY © 2027 — ALL RIGHTS RESERVED",
+    required: "Por favor, completa todos los campos.",
+    invalidUsername:
+      "De 3 a 24 caracteres: letras, números y guiones bajos.",
+    shortPassword: "La contraseña debe tener al menos 8 caracteres.",
+    mismatch: "Las contraseñas no coinciden.",
+    accept: "Acepta los términos para continuar.",
+    success:
+      "¡Cuenta creada! Revisa tu correo para confirmar tu dirección.",
+    genericError: "Ha ocurrido un error. Inténtalo de nuevo.",
+    account: "CONVIÉRTETE EN MIEMBRO DE VICE CITY",
+    welcome: "BIENVENIDO A LA CITY",
+    light: "Tema claro",
+    dark: "Tema oscuro",
+    showPassword: "Mostrar u ocultar contraseña",
+    showConfirmation: "Mostrar u ocultar la confirmación de contraseña",
+    language: "Idioma",
+    home: "Inicio de VICE CITY",
+  },
+} as const;
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { locale, setLocale } = useLanguage();
 
-  const [language, setLanguage] = useState<Language>("fr");
+  const language = locale as keyof typeof translations;
+  const t = translations[language] ?? translations.fr;
+
   const [dark, setDark] = useState(false);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -108,8 +226,6 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const t = translations[language];
-
   const c = dark
     ? {
         panel: "rgba(12, 39, 38, .94)",
@@ -120,7 +236,7 @@ export default function RegisterPage() {
         accent: "#e6c982",
         primary: "#167d70",
         glow: "rgba(27, 154, 132, .25)",
-        overlay: "rgba(4, 25, 25, .66)"
+        overlay: "rgba(4, 25, 25, .66)",
       }
     : {
         panel: "rgba(255, 255, 250, .91)",
@@ -131,7 +247,7 @@ export default function RegisterPage() {
         accent: "#a77d36",
         primary: "#176f63",
         glow: "rgba(24, 126, 106, .17)",
-        overlay: "rgba(237, 250, 244, .37)"
+        overlay: "rgba(237, 250, 244, .37)",
       };
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -144,7 +260,14 @@ export default function RegisterPage() {
     const cleanUsername = username.trim().toLowerCase();
     const cleanEmail = email.trim().toLowerCase();
 
-    if (!cleanFirst || !cleanLast || !cleanUsername || !cleanEmail || !password || !confirmPassword) {
+    if (
+      !cleanFirst ||
+      !cleanLast ||
+      !cleanUsername ||
+      !cleanEmail ||
+      !password ||
+      !confirmPassword
+    ) {
       setError(t.required);
       return;
     }
@@ -183,13 +306,14 @@ export default function RegisterPage() {
             username: cleanUsername,
             display_name: displayName,
             first_name: cleanFirst,
-            last_name: cleanLast
-          }
-        }
+            last_name: cleanLast,
+          },
+        },
       });
 
       if (signUpError) {
-        setError(signUpError.message);
+        console.error("VICE CITY registration error:", signUpError);
+        setError(t.genericError);
         return;
       }
 
@@ -217,9 +341,11 @@ export default function RegisterPage() {
       <div className="register-layout">
         <section className="brand-side">
           <div className="brand-top">
-            <Link href="/" className="brand-lockup" aria-label="VICE CITY accueil">
+            <Link href="/" className="brand-lockup" aria-label={t.home}>
               <span className="brand-mark">V</span>
-              <span className="brand-name">VICE <b>CITY</b></span>
+              <span className="brand-name">
+                VICE <b>CITY</b>
+              </span>
             </Link>
             <span className="edition">THE COMMUNITY EXPERIENCE</span>
           </div>
@@ -255,20 +381,32 @@ export default function RegisterPage() {
         <section className="form-side">
           <div className="form-card">
             <div className="form-top">
-              <Link href="/" className="mobile-brand">
+              <Link href="/" className="mobile-brand" aria-label={t.home}>
                 <span className="brand-mark">V</span>
-                <span className="brand-name">VICE <b>CITY</b></span>
+                <span className="brand-name">
+                  VICE <b>CITY</b>
+                </span>
               </Link>
 
               <div className="controls">
-                <div className="language-control" aria-label="Language">
-                  <button type="button" onClick={() => setLanguage("fr")} className={language === "fr" ? "active" : ""}>FR</button>
-                  <button type="button" onClick={() => setLanguage("ru")} className={language === "ru" ? "active" : ""}>RU</button>
+                <div className="language-control" aria-label={t.language}>
+                  {(["fr", "ru", "en", "es"] as const).map((lang) => (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => setLocale(lang)}
+                      className={language === lang ? "active" : ""}
+                      aria-pressed={language === lang}
+                    >
+                      {lang.toUpperCase()}
+                    </button>
+                  ))}
                 </div>
+
                 <button
                   type="button"
                   className="theme-control"
-                  onClick={() => setDark(!dark)}
+                  onClick={() => setDark((value) => !value)}
                   aria-label={dark ? t.light : t.dark}
                   title={dark ? t.light : t.dark}
                 >
@@ -278,7 +416,9 @@ export default function RegisterPage() {
             </div>
 
             <div className="form-heading">
-              <div className="eyebrow"><span /> {t.subtitle}</div>
+              <div className="eyebrow">
+                <span /> {t.subtitle}
+              </div>
               <h2>{t.create}</h2>
               <p>{t.details}</p>
             </div>
@@ -287,11 +427,26 @@ export default function RegisterPage() {
               <div className="name-grid">
                 <div className="field">
                   <label htmlFor="firstName">{t.first}</label>
-                  <input id="firstName" autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder={t.firstPlaceholder} required />
+                  <input
+                    id="firstName"
+                    autoComplete="given-name"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    placeholder={t.firstPlaceholder}
+                    required
+                  />
                 </div>
+
                 <div className="field">
                   <label htmlFor="lastName">{t.last}</label>
-                  <input id="lastName" autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder={t.lastPlaceholder} required />
+                  <input
+                    id="lastName"
+                    autoComplete="family-name"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    placeholder={t.lastPlaceholder}
+                    required
+                  />
                 </div>
               </div>
 
@@ -299,7 +454,15 @@ export default function RegisterPage() {
                 <label htmlFor="username">{t.username}</label>
                 <div className="input-wrap">
                   <UserRound size={17} />
-                  <input id="username" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder={t.usernamePlaceholder} maxLength={24} required />
+                  <input
+                    id="username"
+                    autoComplete="username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder={t.usernamePlaceholder}
+                    maxLength={24}
+                    required
+                  />
                 </div>
               </div>
 
@@ -307,7 +470,15 @@ export default function RegisterPage() {
                 <label htmlFor="email">{t.email}</label>
                 <div className="input-wrap">
                   <Mail size={17} />
-                  <input id="email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder={t.emailPlaceholder} required />
+                  <input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder={t.emailPlaceholder}
+                    required
+                  />
                 </div>
               </div>
 
@@ -315,9 +486,27 @@ export default function RegisterPage() {
                 <label htmlFor="password">{t.password}</label>
                 <div className="input-wrap">
                   <LockKeyhole size={17} />
-                  <input id="password" type={showPassword ? "text" : "password"} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t.passwordPlaceholder} required />
-                  <button type="button" className="password-toggle" onClick={() => setShowPassword(!showPassword)} aria-label="Afficher ou masquer le mot de passe">
-                    {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                  <input
+                    id="password"
+                    type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={t.passwordPlaceholder}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={t.showPassword}
+                    title={t.showPassword}
+                  >
+                    {showPassword ? (
+                      <EyeOff size={17} />
+                    ) : (
+                      <Eye size={17} />
+                    )}
                   </button>
                 </div>
               </div>
@@ -326,23 +515,60 @@ export default function RegisterPage() {
                 <label htmlFor="confirmPassword">{t.confirm}</label>
                 <div className="input-wrap">
                   <LockKeyhole size={17} />
-                  <input id="confirmPassword" type={showConfirm ? "text" : "password"} autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder={t.confirmPlaceholder} required />
-                  <button type="button" className="password-toggle" onClick={() => setShowConfirm(!showConfirm)} aria-label="Afficher ou masquer la confirmation">
-                    {showConfirm ? <EyeOff size={17} /> : <Eye size={17} />}
+                  <input
+                    id="confirmPassword"
+                    type={showConfirm ? "text" : "password"}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder={t.confirmPlaceholder}
+                    required
+                  />
+                  <button
+                    type="button"
+                    className="password-toggle"
+                    onClick={() => setShowConfirm((value) => !value)}
+                    aria-label={t.showConfirmation}
+                    title={t.showConfirmation}
+                  >
+                    {showConfirm ? (
+                      <EyeOff size={17} />
+                    ) : (
+                      <Eye size={17} />
+                    )}
                   </button>
                 </div>
               </div>
 
               <label className="terms-row">
-                <input type="checkbox" checked={acceptedTerms} onChange={(e) => setAcceptedTerms(e.target.checked)} />
-                <span className="custom-check"><Check size={12} /></span>
+                <input
+                  type="checkbox"
+                  checked={acceptedTerms}
+                  onChange={(e) => setAcceptedTerms(e.target.checked)}
+                />
+                <span className="custom-check">
+                  <Check size={12} />
+                </span>
                 <span>{t.terms}</span>
               </label>
 
-              {error && <div className="feedback error" role="alert">{error}</div>}
-              {success && <div className="feedback success" role="status">{success}</div>}
+              {error && (
+                <div className="feedback error" role="alert">
+                  {error}
+                </div>
+              )}
 
-              <button type="submit" className="submit-button" disabled={loading}>
+              {success && (
+                <div className="feedback success" role="status">
+                  {success}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="submit-button"
+                disabled={loading}
+              >
                 <span>{loading ? t.loading : t.button}</span>
                 {!loading && <ArrowRight size={18} />}
               </button>
@@ -381,11 +607,14 @@ export default function RegisterPage() {
           justify-content: center;
           padding: 48px 28px 66px;
           color: var(--text);
-          font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          font-family: Inter, ui-sans-serif, system-ui, -apple-system,
+            BlinkMacSystemFont, "Segoe UI", sans-serif;
           background: #d7eee7;
         }
 
-        .background-image, .background-wash, .background-grain {
+        .background-image,
+        .background-wash,
+        .background-grain {
           position: fixed;
           inset: 0;
           pointer-events: none;
@@ -408,7 +637,10 @@ export default function RegisterPage() {
         .background-grain {
           z-index: -1;
           opacity: .13;
-          background-image: radial-gradient(rgba(20, 65, 55, .4) .55px, transparent .55px);
+          background-image: radial-gradient(
+            rgba(20, 65, 55, .4) .55px,
+            transparent .55px
+          );
           background-size: 5px 5px;
         }
 
@@ -421,7 +653,8 @@ export default function RegisterPage() {
           border-radius: 30px;
           overflow: hidden;
           background: rgba(255,255,255,.16);
-          box-shadow: 0 35px 100px rgba(20, 74, 62, .2), 0 4px 18px rgba(255,255,255,.35) inset;
+          box-shadow: 0 35px 100px rgba(20, 74, 62, .2),
+            0 4px 18px rgba(255,255,255,.35) inset;
           backdrop-filter: blur(18px);
         }
 
@@ -434,7 +667,12 @@ export default function RegisterPage() {
           position: relative;
           overflow: hidden;
           color: #f5fffa;
-          background: linear-gradient(155deg, rgba(10,76,67,.91), rgba(17,105,91,.83) 53%, rgba(12,66,61,.94));
+          background: linear-gradient(
+            155deg,
+            rgba(10,76,67,.91),
+            rgba(17,105,91,.83) 53%,
+            rgba(12,66,61,.94)
+          );
         }
 
         .brand-side::before {
@@ -446,7 +684,8 @@ export default function RegisterPage() {
           border-radius: 50%;
           left: -180px;
           top: 20%;
-          box-shadow: 0 0 0 35px rgba(235,211,154,.035), 0 0 0 75px rgba(235,211,154,.025);
+          box-shadow: 0 0 0 35px rgba(235,211,154,.035),
+            0 0 0 75px rgba(235,211,154,.025);
         }
 
         .brand-side::after {
@@ -461,12 +700,15 @@ export default function RegisterPage() {
           filter: blur(3px);
         }
 
-        .brand-top, .brand-bottom, .brand-content {
+        .brand-top,
+        .brand-bottom,
+        .brand-content {
           position: relative;
           z-index: 1;
         }
 
-        .brand-lockup, .mobile-brand {
+        .brand-lockup,
+        .mobile-brand {
           display: inline-flex;
           align-items: center;
           gap: 12px;
@@ -484,7 +726,8 @@ export default function RegisterPage() {
           background: linear-gradient(145deg, #fff8df, #d9bd7d);
           font-size: 23px;
           font-weight: 950;
-          box-shadow: 0 8px 24px rgba(5,35,30,.2), inset 0 1px 1px rgba(255,255,255,.8);
+          box-shadow: 0 8px 24px rgba(5,35,30,.2),
+            inset 0 1px 1px rgba(255,255,255,.8);
         }
 
         .brand-name {
@@ -493,7 +736,9 @@ export default function RegisterPage() {
           font-weight: 850;
         }
 
-        .brand-name b { color: #e8d39e; }
+        .brand-name b {
+          color: #e8d39e;
+        }
 
         .edition {
           display: block;
@@ -543,8 +788,17 @@ export default function RegisterPage() {
           transform: rotate(-25deg);
         }
 
-        .ring-one { width: 215px; height: 145px; }
-        .ring-two { width: 170px; height: 220px; transform: rotate(38deg); border-color: rgba(218,244,229,.32); }
+        .ring-one {
+          width: 215px;
+          height: 145px;
+        }
+
+        .ring-two {
+          width: 170px;
+          height: 220px;
+          transform: rotate(38deg);
+          border-color: rgba(218,244,229,.32);
+        }
 
         .emblem-core {
           width: 112px;
@@ -558,7 +812,8 @@ export default function RegisterPage() {
           font-size: 73px;
           line-height: 1;
           font-weight: 950;
-          box-shadow: 0 20px 55px rgba(0,0,0,.2), inset 0 2px 3px rgba(255,255,255,.85);
+          box-shadow: 0 20px 55px rgba(0,0,0,.2),
+            inset 0 2px 3px rgba(255,255,255,.85);
         }
 
         .emblem-spark {
@@ -570,8 +825,17 @@ export default function RegisterPage() {
           box-shadow: 0 0 16px #f5dfaa;
         }
 
-        .spark-one { top: 28px; right: 27px; }
-        .spark-two { bottom: 35px; left: 22px; width: 5px; height: 5px; }
+        .spark-one {
+          top: 28px;
+          right: 27px;
+        }
+
+        .spark-two {
+          bottom: 35px;
+          left: 22px;
+          width: 5px;
+          height: 5px;
+        }
 
         .brand-eyebrow {
           color: #e9d39d;
@@ -607,8 +871,16 @@ export default function RegisterPage() {
           font-weight: 800;
         }
 
-        .gold-line { width: 32px; height: 2px; background: #d9bd7d; }
-        .brand-bottom-dot { color: #e7d19a; margin-left: auto; }
+        .gold-line {
+          width: 32px;
+          height: 2px;
+          background: #d9bd7d;
+        }
+
+        .brand-bottom-dot {
+          color: #e7d19a;
+          margin-left: auto;
+        }
 
         .form-side {
           min-width: 0;
@@ -620,7 +892,10 @@ export default function RegisterPage() {
           backdrop-filter: blur(24px);
         }
 
-        .form-card { width: 100%; max-width: 470px; }
+        .form-card {
+          width: 100%;
+          max-width: 470px;
+        }
 
         .form-top {
           display: flex;
@@ -629,10 +904,22 @@ export default function RegisterPage() {
           margin-bottom: 31px;
         }
 
-        .mobile-brand { display: none; color: var(--text); }
-        .mobile-brand .brand-mark { width: 34px; height: 34px; font-size: 19px; }
+        .mobile-brand {
+          display: none;
+          color: var(--text);
+        }
 
-        .controls { display: flex; align-items: center; gap: 9px; }
+        .mobile-brand .brand-mark {
+          width: 34px;
+          height: 34px;
+          font-size: 19px;
+        }
+
+        .controls {
+          display: flex;
+          align-items: center;
+          gap: 9px;
+        }
 
         .language-control {
           display: flex;
@@ -646,12 +933,13 @@ export default function RegisterPage() {
         .language-control button {
           border: 0;
           border-radius: 7px;
-          padding: 7px 10px;
+          padding: 7px 9px;
           background: transparent;
           color: var(--muted);
           font-size: 10px;
           font-weight: 850;
           cursor: pointer;
+          transition: .2s;
         }
 
         .language-control button.active {
@@ -683,7 +971,11 @@ export default function RegisterPage() {
           margin-bottom: 11px;
         }
 
-        .eyebrow span { width: 20px; height: 2px; background: var(--accent); }
+        .eyebrow span {
+          width: 20px;
+          height: 2px;
+          background: var(--accent);
+        }
 
         .form-heading h2 {
           margin: 0;
@@ -700,9 +992,22 @@ export default function RegisterPage() {
           font-size: 12px;
         }
 
-        .register-form { display: flex; flex-direction: column; gap: 14px; margin-top: 24px; }
-        .name-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .field { min-width: 0; }
+        .register-form {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          margin-top: 24px;
+        }
+
+        .name-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 12px;
+        }
+
+        .field {
+          min-width: 0;
+        }
 
         .field label {
           display: block;
@@ -728,7 +1033,10 @@ export default function RegisterPage() {
           transition: border-color .2s, box-shadow .2s, background .2s;
         }
 
-        .field input::placeholder { color: var(--muted); opacity: .8; }
+        .field input::placeholder {
+          color: var(--muted);
+          opacity: .8;
+        }
 
         .field input:focus {
           border-color: var(--primary);
@@ -736,7 +1044,10 @@ export default function RegisterPage() {
           background: ${dark ? "rgba(255,255,255,.1)" : "rgba(255,255,255,.98)"};
         }
 
-        .input-wrap { position: relative; }
+        .input-wrap {
+          position: relative;
+        }
+
         .input-wrap > svg {
           position: absolute;
           z-index: 1;
@@ -747,7 +1058,10 @@ export default function RegisterPage() {
           pointer-events: none;
         }
 
-        .input-wrap input { padding-left: 41px; padding-right: 43px; }
+        .input-wrap input {
+          padding-left: 41px;
+          padding-right: 43px;
+        }
 
         .password-toggle {
           position: absolute;
@@ -765,7 +1079,10 @@ export default function RegisterPage() {
           cursor: pointer;
         }
 
-        .password-toggle:hover { color: var(--primary); background: ${c.glow}; }
+        .password-toggle:hover {
+          color: var(--primary);
+          background: ${c.glow};
+        }
 
         .terms-row {
           display: flex;
@@ -821,8 +1138,14 @@ export default function RegisterPage() {
           border: 1px solid rgba(255,255,255,.24);
           border-radius: 12px;
           color: white;
-          background: linear-gradient(110deg, #145d53, #218a76 58%, #b18b4d);
-          box-shadow: 0 9px 22px ${c.glow}, inset 0 1px rgba(255,255,255,.25);
+          background: linear-gradient(
+            110deg,
+            #145d53,
+            #218a76 58%,
+            #b18b4d
+          );
+          box-shadow: 0 9px 22px ${c.glow},
+            inset 0 1px rgba(255,255,255,.25);
           font-size: 12px;
           font-weight: 850;
           cursor: pointer;
@@ -831,10 +1154,14 @@ export default function RegisterPage() {
 
         .submit-button:hover:not(:disabled) {
           transform: translateY(-2px);
-          box-shadow: 0 14px 28px ${c.glow}, inset 0 1px rgba(255,255,255,.3);
+          box-shadow: 0 14px 28px ${c.glow},
+            inset 0 1px rgba(255,255,255,.3);
         }
 
-        .submit-button:disabled { opacity: .6; cursor: wait; }
+        .submit-button:disabled {
+          opacity: .6;
+          cursor: wait;
+        }
 
         .feedback {
           padding: 11px 13px;
@@ -843,8 +1170,17 @@ export default function RegisterPage() {
           line-height: 1.6;
         }
 
-        .error { color: ${dark ? "#ffc1b8" : "#a7352c"}; background: rgba(190,55,43,.09); border: 1px solid rgba(190,55,43,.17); }
-        .success { color: ${dark ? "#a6f0ca" : "#176c4c"}; background: rgba(28,145,91,.09); border: 1px solid rgba(28,145,91,.18); }
+        .error {
+          color: ${dark ? "#ffc1b8" : "#a7352c"};
+          background: rgba(190,55,43,.09);
+          border: 1px solid rgba(190,55,43,.17);
+        }
+
+        .success {
+          color: ${dark ? "#a6f0ca" : "#176c4c"};
+          background: rgba(28,145,91,.09);
+          border: 1px solid rgba(28,145,91,.18);
+        }
 
         .login-prompt {
           margin-top: 22px;
@@ -860,7 +1196,9 @@ export default function RegisterPage() {
           margin-left: 4px;
         }
 
-        .login-prompt a:hover { text-decoration: underline; }
+        .login-prompt a:hover {
+          text-decoration: underline;
+        }
 
         .security-note {
           display: flex;
@@ -873,8 +1211,13 @@ export default function RegisterPage() {
           font-size: 9px;
         }
 
-        .security-note :global(svg) { color: var(--primary); }
-        .separator { color: var(--accent); }
+        .security-note :global(svg) {
+          color: var(--primary);
+        }
+
+        .separator {
+          color: var(--accent);
+        }
 
         .page-footer {
           position: absolute;
@@ -890,32 +1233,84 @@ export default function RegisterPage() {
         }
 
         @media (max-width: 900px) {
-          .register-layout { max-width: 590px; min-height: 0; display: block; }
-          .brand-side { display: none; }
-          .form-side { padding: 36px 42px; }
-          .mobile-brand { display: inline-flex; }
-          .form-top { margin-bottom: 30px; }
+          .register-layout {
+            max-width: 590px;
+            min-height: 0;
+            display: block;
+          }
+
+          .brand-side {
+            display: none;
+          }
+
+          .form-side {
+            padding: 36px 42px;
+          }
+
+          .mobile-brand {
+            display: inline-flex;
+          }
+
+          .form-top {
+            margin-bottom: 30px;
+          }
         }
 
         @media (max-width: 540px) {
-          .register-page { padding: 14px 12px 48px; align-items: flex-start; }
-          .register-layout { border-radius: 21px; }
-          .form-side { padding: 25px 19px 28px; }
-          .form-top { margin-bottom: 27px; }
-          .name-grid { grid-template-columns: 1fr; gap: 13px; }
-          .register-form { gap: 13px; margin-top: 22px; }
-          .form-heading h2 { font-size: 28px; }
-          .field input { height: 48px; }
-          .security-note { line-height: 1.7; }
-          .page-footer { bottom: 13px; font-size: 8px; }
+          .register-page {
+            padding: 14px 12px 48px;
+            align-items: flex-start;
+          }
+
+          .register-layout {
+            border-radius: 21px;
+          }
+
+          .form-side {
+            padding: 25px 19px 28px;
+          }
+
+          .form-top {
+            margin-bottom: 27px;
+          }
+
+          .name-grid {
+            grid-template-columns: 1fr;
+            gap: 13px;
+          }
+
+          .register-form {
+            gap: 13px;
+            margin-top: 22px;
+          }
+
+          .form-heading h2 {
+            font-size: 28px;
+          }
+
+          .field input {
+            height: 48px;
+          }
+
+          .security-note {
+            line-height: 1.7;
+          }
+
+          .page-footer {
+            bottom: 13px;
+            font-size: 8px;
+          }
         }
 
         @media (prefers-reduced-motion: reduce) {
-          *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+          *,
+          *::before,
+          *::after {
+            scroll-behavior: auto !important;
+            transition-duration: .01ms !important;
+          }
         }
       `}</style>
     </main>
   );
 }
-
-

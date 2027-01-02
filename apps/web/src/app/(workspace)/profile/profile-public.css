@@ -599,3 +599,121 @@
     align-items: flex-start;
   }
 }
+
+/* VICE CITY — Public profile actions and statistics */
+
+.vc-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.vc-profile-action-button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 21px;
+  border-radius: 14px;
+  border: 1px solid rgba(198, 161, 93, 0.4);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: transform 180ms ease, box-shadow 180ms ease,
+    background 180ms ease;
+}
+
+.vc-profile-action-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(8, 80, 68, 0.16);
+}
+
+.vc-profile-action-button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.vc-profile-action-button.is-primary {
+  color: #fffdf6;
+  background: linear-gradient(120deg, #075e52, #0b9480);
+  border-color: #b99a5c;
+  box-shadow: 0 5px 16px rgba(7, 94, 82, 0.2);
+}
+
+.vc-profile-action-button.is-following {
+  color: #075e52;
+  background: linear-gradient(135deg, #e8f4ed, #f8f2df);
+}
+
+.vc-profile-action-button.is-secondary {
+  color: #775b2d;
+  background: linear-gradient(135deg, #fffdf7, #f2e7cc);
+}
+
+.vc-profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0 8px;
+  padding: 17px;
+  border: 1px solid rgba(177, 147, 91, 0.28);
+  border-radius: 20px;
+  background:
+    radial-gradient(ellipse at top left, rgba(177, 220, 199, 0.3), transparent 55%),
+    linear-gradient(135deg, rgba(255, 255, 250, 0.96), rgba(235, 245, 237, 0.94));
+  box-shadow: 0 12px 35px rgba(15, 75, 62, 0.07);
+}
+
+.vc-profile-stat {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+
+.vc-profile-stat-icon {
+  color: #a58345;
+  margin-bottom: 2px;
+}
+
+.vc-profile-stat-value {
+  color: #075e52;
+  font-size: clamp(19px, 3vw, 25px);
+  font-weight: 850;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.vc-profile-stat-label {
+  color: #74684f;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+}
+
+@media (max-width: 600px) {
+  .vc-profile-stats {
+    gap: 5px;
+    padding: 14px 7px;
+    border-radius: 16px;
+  }
+
+  .vc-profile-stat-label {
+    font-size: 10px;
+  }
+
+  .vc-profile-actions {
+    gap: 8px;
+  }
+
+  .vc-profile-action-button {
+    flex: 1;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+}

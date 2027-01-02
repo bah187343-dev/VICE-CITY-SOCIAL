@@ -1,11 +1,11 @@
-
 "use client";
 
 import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
+import { useLanguage, type Locale } from "@/components/LanguageProvider";
 
-type Locale = "fr" | "ru";
+
 type Theme = "light" | "dark";
 
 type IconName =
@@ -263,6 +263,253 @@ const translations = {
       closeMenu: "Закрыть меню",
     },
   },
+  en: {
+    nav: {
+      discover: "Discover", features: "Features",
+      about: "About", login: "Log in",
+      register: "Create an account",
+    },
+    hero: {
+      eyebrow: "A NEW SOCIAL SPACE",
+      title1: "Your space.",
+      title2: "Your connections.",
+      title3: "Your world.",
+      description:
+        "Share your moments, discover new communities and connect with people who matter. Welcome to VICE CITY.",
+      primary: "Join VICE CITY",
+      secondary: "Discover the platform",
+      note: "A space to share, discover and connect.",
+    },
+    preview: {
+      label: "PLATFORM PREVIEW",
+      title: "Your whole world, in one place.",
+      feed: "News feed", stories: "Stories",
+      message: "Messages", discover: "Discover",
+      post: "Create a post",
+      placeholder: "What's new today?",
+      following: "Following", popular: "Popular",
+      explore: "Explore", community: "Communities",
+      marketplace: "Marketplace", store: "CITY Store",
+      profile: "Profile", online: "Your personal space",
+      welcome: "Welcome to your city.",
+      content: "A space designed for conversations and discoveries.",
+      comments: "View comments",
+      like: "Like", share: "Share",
+    },
+    intro: {
+      eyebrow: "WELCOME HOME",
+      title: "A social network that feels like you.",
+      description:
+        "VICE CITY brings your posts, conversations, communities and discoveries together in one simple, consistent experience.",
+    },
+    features: {
+      social: {
+        title: "Share your everyday life",
+        description:
+          "Post your photos, videos and ideas. Find content from the people you follow in a clear and enjoyable feed.",
+      },
+      messages: {
+        title: "Natural conversations",
+        description:
+          "Chat privately, revisit your conversations and contact sellers directly from listings that interest you.",
+      },
+      communities: {
+        title: "Join communities",
+        description:
+          "Connect around your passions, exchange ideas and take part in spaces organised by their administrators.",
+      },
+      discovery: {
+        title: "Discover new worlds",
+        description:
+          "Explore posts, creators, events and content that match your interests.",
+      },
+      marketplace: {
+        title: "An integrated marketplace",
+        description:
+          "Discover products and events shared by members. Contact advertisers directly.",
+      },
+      personalization: {
+        title: "A space that reflects you",
+        description:
+          "Customise your profile, choose your appearance and find your digital items in CITY Store.",
+      },
+    },
+    community: {
+      eyebrow: "COMMUNITY LIFE",
+      title: "Great connections start here.",
+      description:
+        "Build relationships, share your interests and take part in communities that feel right for you.",
+      card1: "Spaces built around your passions",
+      card2: "Organised conversations",
+      card3: "Active communities",
+      action: "Discover what's possible",
+    },
+    marketplace: {
+      eyebrow: "DISCOVER AND CONNECT",
+      title: "A space for great opportunities.",
+      description:
+        "Browse product and event listings. Contact sellers directly through your messaging space.",
+      tag1: "Product listings",
+      tag2: "Event promotion",
+      tag3: "Direct contact",
+      action: "Explore VICE CITY",
+    },
+    store: {
+      eyebrow: "YOUR DIGITAL IDENTITY",
+      title: "Customise your world.",
+      description:
+        "Explore CITY Store and its digital items: covers, avatar frames, badges and profile customisations.",
+      action: "Discover CITY Store",
+    },
+    final: {
+      eyebrow: "YOUR PLACE IS WAITING",
+      title: "Step into your new world.",
+      description:
+        "Create your account and start sharing, discovering and connecting with your community.",
+      action: "Create my account",
+      login: "I already have an account",
+    },
+    footer: {
+      description:
+        "A space to share, discover and build connections.",
+      platform: "Platform", discover: "Discover",
+      account: "Account", home: "Home",
+      communities: "Communities", marketplace: "Marketplace",
+      store: "CITY Store", login: "Log in",
+      register: "Sign up", rights: "All rights reserved.",
+      privacy: "Privacy",
+      terms: "Terms of use",
+    },
+    misc: {
+      light: "Light theme", dark: "Dark theme",
+      language: "Language", openMenu: "Open menu",
+      closeMenu: "Close menu",
+    },
+  },
+
+  es: {
+    nav: {
+      discover: "Descubrir", features: "Funciones",
+      about: "Acerca de", login: "Iniciar sesión",
+      register: "Crear una cuenta",
+    },
+    hero: {
+      eyebrow: "UN NUEVO ESPACIO SOCIAL",
+      title1: "Tu espacio.",
+      title2: "Tus conexiones.",
+      title3: "Tu universo.",
+      description:
+        "Comparte tus momentos, descubre nuevas comunidades y conecta con las personas que importan. Bienvenido a VICE CITY.",
+      primary: "Unirme a VICE CITY",
+      secondary: "Descubrir la plataforma",
+      note: "Un espacio para compartir, descubrir y conectar.",
+    },
+    preview: {
+      label: "VISTA PREVIA DE LA PLATAFORMA",
+      title: "Todo tu universo en un solo lugar.",
+      feed: "Noticias", stories: "Historias",
+      message: "Mensajes", discover: "Descubrir",
+      post: "Crear una publicación",
+      placeholder: "¿Qué hay de nuevo hoy?",
+      following: "Siguiendo", popular: "Populares",
+      explore: "Explorar", community: "Comunidades",
+      marketplace: "Marketplace", store: "CITY Store",
+      profile: "Perfil", online: "Tu espacio personal",
+      welcome: "Bienvenido a tu ciudad.",
+      content: "Un espacio pensado para conversar y descubrir.",
+      comments: "Ver comentarios",
+      like: "Me gusta", share: "Compartir",
+    },
+    intro: {
+      eyebrow: "BIENVENIDO A CASA",
+      title: "Una red social que te representa.",
+      description:
+        "VICE CITY reúne tus publicaciones, conversaciones, comunidades y descubrimientos en una experiencia sencilla y coherente.",
+    },
+    features: {
+      social: {
+        title: "Comparte tu día a día",
+        description:
+          "Publica tus fotos, vídeos e ideas. Encuentra el contenido de las personas que sigues en un feed claro y agradable.",
+      },
+      messages: {
+        title: "Conversaciones naturales",
+        description:
+          "Habla en privado, vuelve a tus conversaciones y contacta directamente con los vendedores desde los anuncios que te interesan.",
+      },
+      communities: {
+        title: "Únete a comunidades",
+        description:
+          "Reúnete en torno a tus pasiones, intercambia ideas y participa en espacios organizados por sus administradores.",
+      },
+      discovery: {
+        title: "Descubre nuevos mundos",
+        description:
+          "Explora publicaciones, creadores, eventos y contenidos relacionados con tus intereses.",
+      },
+      marketplace: {
+        title: "Un marketplace integrado",
+        description:
+          "Descubre productos y eventos publicados por los miembros. Contacta directamente con los anunciantes.",
+      },
+      personalization: {
+        title: "Un espacio a tu imagen",
+        description:
+          "Personaliza tu perfil, elige su apariencia y encuentra tus elementos digitales en CITY Store.",
+      },
+    },
+    community: {
+      eyebrow: "VIDA EN COMUNIDAD",
+      title: "Las buenas conexiones empiezan aquí.",
+      description:
+        "Crea vínculos, comparte tus intereses y participa en comunidades con las que te identifiques.",
+      card1: "Espacios para tus pasiones",
+      card2: "Conversaciones organizadas",
+      card3: "Comunidades activas",
+      action: "Descubrir las posibilidades",
+    },
+    marketplace: {
+      eyebrow: "DESCUBRIR Y CONECTAR",
+      title: "Un espacio para grandes oportunidades.",
+      description:
+        "Explora anuncios de productos y eventos. Contacta directamente con los vendedores mediante tus mensajes.",
+      tag1: "Anuncios de productos",
+      tag2: "Promoción de eventos",
+      tag3: "Contacto directo",
+      action: "Explorar VICE CITY",
+    },
+    store: {
+      eyebrow: "TU IDENTIDAD DIGITAL",
+      title: "Personaliza tu universo.",
+      description:
+        "Descubre CITY Store y sus elementos digitales: portadas, marcos de avatar, insignias y personalizaciones.",
+      action: "Descubrir CITY Store",
+    },
+    final: {
+      eyebrow: "TU LUGAR TE ESTÁ ESPERANDO",
+      title: "Entra en tu nuevo universo.",
+      description:
+        "Crea tu cuenta y empieza a compartir, descubrir y conectar con tu comunidad.",
+      action: "Crear mi cuenta",
+      login: "Ya tengo una cuenta",
+    },
+    footer: {
+      description:
+        "Un espacio para compartir, descubrir y crear conexiones.",
+      platform: "Plataforma", discover: "Descubrir",
+      account: "Cuenta", home: "Inicio",
+      communities: "Comunidades", marketplace: "Marketplace",
+      store: "CITY Store", login: "Iniciar sesión",
+      register: "Registrarse", rights: "Todos los derechos reservados.",
+      privacy: "Privacidad",
+      terms: "Condiciones de uso",
+    },
+    misc: {
+      light: "Tema claro", dark: "Tema oscuro",
+      language: "Idioma", openMenu: "Abrir menú",
+      closeMenu: "Cerrar menú",
+    },
+  },
 } as const;
 
 function Icon({
@@ -363,7 +610,7 @@ function SectionLabel({ children }: { children: ReactNode }) {
 }
 
 export default function HomePage() {
-  const [locale, setLocale] = useState<Locale>("fr");
+  const { locale, setLocale } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { theme: savedTheme, setTheme: applyTheme } = useTheme();
 
@@ -374,9 +621,6 @@ export default function HomePage() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
 
   function toggleTheme() {
     applyTheme(theme === "light" ? "dark" : "light");
@@ -1606,6 +1850,8 @@ export default function HomePage() {
             >
               <option value="fr">FR</option>
               <option value="ru">RU</option>
+              <option value="en">EN</option>
+              <option value="es">ES</option>
             </select>
 
             <button

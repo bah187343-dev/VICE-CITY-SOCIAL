@@ -1,8 +1,18 @@
+
 "use client";
 
 import Image from "next/image";
 import type { CSSProperties } from "react";
-import { BadgeCheck, CalendarDays, UserRound } from "lucide-react";
+import {
+  BadgeCheck,
+  CalendarDays,
+  UserRound,
+  Users,
+  FileText,
+  UserPlus,
+  UserCheck,
+  MessageCircle,
+} from "lucide-react";
 
 export type EquippedCosmetic = {
   slot: string;
@@ -14,6 +24,12 @@ export type EquippedCosmetic = {
   metadata?: Record<string, unknown> | null;
 };
 
+export type ProfileStats = {
+  followers: number;
+  following: number;
+  publications: number;
+};
+
 type ProfileHeaderProps = {
   displayName: string;
   username: string;
@@ -23,7 +39,17 @@ type ProfileHeaderProps = {
   isVerified: boolean;
   createdAt: string;
   locale: "fr" | "ru";
+
   cosmetics?: EquippedCosmetic[];
+
+  // Options facultatives pour les profils publics
+  stats?: ProfileStats;
+  isOwner?: boolean;
+  isFollowing?: boolean;
+  followLoading?: boolean;
+  canFollow?: boolean;
+  onFollow?: () => void;
+  onMessage?: () => void;
 };
 
 function getAsset(item?: EquippedCosmetic): string | null {
@@ -57,6 +83,12 @@ function CosmeticImage({
   );
 }
 
+function formatNumber(value: number, locale: "fr" | "ru") {
+  return new Intl.NumberFormat(
+    locale === "fr" ? "fr-FR" : "ru-RU"
+  ).format(value);
+}
+
 export function ProfileHeader({
   displayName,
   username,
@@ -67,7 +99,16 @@ export function ProfileHeader({
   createdAt,
   locale,
   cosmetics = [],
+  stats,
+  isOwner = true,
+  isFollowing = false,
+  followLoading = false,
+  canFollow = false,
+  onFollow = () => {},
+  onMessage = () => {},
 }: ProfileHeaderProps) {
+  const fr = locale === "fr";
+
   const cover = cosmetics.find((item) => item.slot === "cover");
   const frame = cosmetics.find((item) => item.slot === "avatar_frame");
   const badge = cosmetics.find((item) => item.slot === "badge");
@@ -81,15 +122,15 @@ export function ProfileHeader({
   const effectAsset = getAsset(effect);
   const pedestalAsset = getAsset(pedestal);
 
-  const coverMetadata = cover?.metadata;
-  const coverBackground = getString(coverMetadata?.background);
+  const coverBackground = getString(cover?.metadata?.background);
 
   const themeMetadata = equippedTheme?.metadata;
+
   const nestedTheme =
     themeMetadata?.theme &&
     typeof themeMetadata.theme === "object" &&
     !Array.isArray(themeMetadata.theme)
-      ? themeMetadata.theme as Record<string, unknown>
+      ? (themeMetadata.theme as Record<string, unknown>)
       : themeMetadata;
 
   const themeStyle = {
@@ -97,13 +138,38 @@ export function ProfileHeader({
     "--vc-profile-theme-panel": getString(nestedTheme?.panel),
     "--vc-profile-theme-text": getString(nestedTheme?.text),
     "--vc-profile-theme-primary": getString(nestedTheme?.primaryAccent),
-    "--vc-profile-theme-secondary": getString(nestedTheme?.secondaryAccent),
+    "--vc-profile-theme-secondary": getString(
+      nestedTheme?.secondaryAccent
+    ),
   } as CSSProperties;
 
   const joined = new Date(createdAt).toLocaleDateString(
-    locale === "ru" ? "ru-RU" : "fr-FR",
-    { month: "long", year: "numeric" }
+    fr ? "fr-FR" : "ru-RU",
+    {
+      month: "long",
+      year: "numeric",
+    }
   );
+
+  const statItems = stats
+    ? [
+        {
+          label: fr ? "Publications" : "Публикации",
+          value: stats.publications,
+          icon: FileText,
+        },
+        {
+          label: fr ? "Abonnés" : "Подписчики",
+          value: stats.followers,
+          icon: Users,
+        },
+        {
+          label: fr ? "Abonnements" : "Подписки",
+          value: stats.following,
+          icon: UserRound,
+        },
+      ]
+    : [];
 
   return (
     <section
@@ -116,7 +182,8 @@ export function ProfileHeader({
       <div
         className="vc-profile-cover vc-profile-cover-premium"
         style={{
-          background: coverBackground ||
+          background:
+            coverBackground ||
             "linear-gradient(125deg,#073d38 0%,#087e72 48%,#c6a15d 100%)",
           backgroundImage: coverAsset
             ? `url("${coverAsset}")`
@@ -195,8 +262,16 @@ export function ProfileHeader({
             {isVerified && (
               <span
                 className="vc-profile-verified"
-                title={locale === "ru" ? "\u041e\u0444\u0438\u0446\u0438\u0430\u043b\u044c\u043d\u043e \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043d\u043d\u044b\u0439 \u043f\u0440\u043e\u0444\u0438\u043b\u044c" : "Profil officiellement v\u00e9rifi\u00e9"}
-                aria-label={locale === "ru" ? "\u041e\u0444\u0438\u0446\u0438\u0430\u043b\u044c\u043d\u043e \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0451\u043d\u043d\u044b\u0439 \u043f\u0440\u043e\u0444\u0438\u043b\u044c" : "Profil officiellement v\u00e9rifi\u00e9"}
+                title={
+                  fr
+                    ? "Profil officiellement vérifié"
+                    : "Официально подтверждённый профиль"
+                }
+                aria-label={
+                  fr
+                    ? "Profil officiellement vérifié"
+                    : "Официально подтверждённый профиль"
+                }
               >
                 <BadgeCheck size={21} />
               </span>
@@ -212,7 +287,7 @@ export function ProfileHeader({
           <div className="vc-profile-joined">
             <CalendarDays size={15} />
             <span>
-              {locale === "ru" ? "\u0423\u0447\u0430\u0441\u0442\u043d\u0438\u043a \u0441" : "Membre depuis"} {joined}
+              {fr ? "Membre depuis" : "Участник с"} {joined}
             </span>
           </div>
 
@@ -225,13 +300,80 @@ export function ProfileHeader({
                   className="vc-profile-store-badge-image"
                 />
               </span>
+
               <span className="vc-profile-badge-name">
                 {badge?.name || badge?.slug || "Badge"}
               </span>
             </div>
           )}
+
+          <div className="vc-profile-actions">
+            {canFollow && (
+              <button
+                type="button"
+                className={`vc-profile-action-button ${
+                  isFollowing ? "is-following" : "is-primary"
+                }`}
+                onClick={onFollow}
+                disabled={followLoading}
+              >
+                {isFollowing ? (
+                  <UserCheck size={17} />
+                ) : (
+                  <UserPlus size={17} />
+                )}
+
+                {followLoading
+                  ? fr
+                    ? "Chargement..."
+                    : "Загрузка..."
+                  : isFollowing
+                    ? fr
+                      ? "Abonné"
+                      : "Вы подписаны"
+                    : fr
+                      ? "Suivre"
+                      : "Подписаться"}
+              </button>
+            )}
+
+            {!isOwner && (
+              <button
+                type="button"
+                className="vc-profile-action-button is-secondary"
+                onClick={onMessage}
+              >
+                <MessageCircle size={17} />
+                {fr ? "Message" : "Написать"}
+              </button>
+            )}
+          </div>
         </div>
       </div>
+
+      {stats && (
+        <div className="vc-profile-stats">
+          {statItems.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <div className="vc-profile-stat" key={item.label}>
+                <span className="vc-profile-stat-icon">
+                  <Icon size={17} />
+                </span>
+
+                <span className="vc-profile-stat-value">
+                  {formatNumber(item.value, locale)}
+                </span>
+
+                <span className="vc-profile-stat-label">
+                  {item.label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </section>
   );
 }

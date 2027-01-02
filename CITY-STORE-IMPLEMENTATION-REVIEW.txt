@@ -1,0 +1,1982 @@
+﻿VICE CITY - CITY STORE IMPLEMENTATION REVIEW
+
+
+
+==========================================================================================
+FILE: supabase\migrations\202701020001_replace_city_store_catalog.sql
+==========================================================================================
+-- VICE CITY CITY STORE â€” reset contrÃ´lÃ© et sauvegardes privÃ©es
+-- Ã€ exÃ©cuter manuellement dans Supabase SQL Editor aprÃ¨s vÃ©rification du projet.
+-- Transaction atomique : si une Ã©tape Ã©choue, tout le reset est annulÃ©.
+
+begin;
+
+-- 1) Garde-fous : refuser une seconde exÃ©cution et vÃ©rifier le schÃ©ma.
+do $guard$
+declare
+  default_count integer;
+begin
+  if to_regclass('public.city_store_items') is null
+     or to_regclass('public.city_store_inventory') is null
+     or to_regclass('public.city_store_equipped') is null then
+    raise exception 'Required CITY Store tables are missing';
+  end if;
+
+  if to_regclass('public.city_store_items_backup_20270102') is not null
+     or to_regclass('public.city_store_inventory_backup_20270102') is not null
+     or to_regclass('public.city_store_equipped_backup_20270102') is not null then
+    raise exception 'CITY STORE BACKUP ALREADY EXISTS â€” inspect existing backups; do not rerun';
+  end if;
+
+  select count(*) into default_count
+  from public.city_store_items
+  where slug = 'city-default-cover'
+    and is_default = true
+    and item_type = 'cover'
+    and is_active = true
+    and price_vcoins = 0;
+
+  if default_count <> 1 then
+    raise exception 'Expected exactly one active, free CITY Original default cover; found %', default_count;
+  end if;
+end
+$guard$;
+
+-- 2) Snapshot complet des lignes avant toute suppression.
+create table public.city_store_items_backup_20270102 as table public.city_store_items;
+create table public.city_store_inventory_backup_20270102 as table public.city_store_inventory;
+create table public.city_store_equipped_backup_20270102 as table public.city_store_equipped;
+
+-- Les snapshots contiennent des user_id et des inventaires privÃ©s :
+-- aucune exposition via les rÃ´les API habituels.
+alter table public.city_store_items_backup_20270102 enable row level security;
+alter table public.city_store_inventory_backup_20270102 enable row level security;
+alter table public.city_store_equipped_backup_20270102 enable row level security;
+revoke all on table public.city_store_items_backup_20270102 from public, anon, authenticated, service_role;
+revoke all on table public.city_store_inventory_backup_20270102 from public, anon, authenticated, service_role;
+revoke all on table public.city_store_equipped_backup_20270102 from public, anon, authenticated, service_role;
+
+-- 3) Reset des cosmÃ©tiques dÃ©tenus, puis du catalogue.
+-- L'ordre respecte les clÃ©s Ã©trangÃ¨res observÃ©es dans l'audit.
+delete from public.city_store_equipped;
+delete from public.city_store_inventory;
+delete from public.city_store_items
+where not (
+  slug = 'city-default-cover'
+  and is_default = true
+  and item_type = 'cover'
+);
+
+-- 4) Bucket public pour la livraison des PNG du catalogue.
+-- Les Ã©critures seront effectuÃ©es uniquement par le seeder cÃ´tÃ© serveur
+-- avec la clÃ© service_role, jamais depuis le navigateur.
+insert into storage.buckets (id, name, public)
+values ('city-store-assets', 'city-store-assets', true)
+on conflict (id) do update set public = true;
+
+-- 5) Distinguer pedestal et effect : les deux ont item_type='effect',
+-- leur emplacement de profil rÃ©el est metadata.slot.
+-- La fonction d'achat et apply_wallet_transaction() ne sont pas modifiÃ©es.
+create or replace function public.equip_city_store_item(target_inventory_id uuid)
+returns uuid
+language plpgsql
+security definer
+set search_path to 'public', 'pg_temp'
+as $function$
+declare
+  current_user_id uuid;
+  inventory_row public.city_store_inventory%rowtype;
+  item_row public.city_store_items%rowtype;
+  equipped_id uuid;
+  target_slot text;
+begin
+  current_user_id := auth.uid();
+  if current_user_id is null then
+    raise exception 'Authentication required';
+  end if;
+
+  select * into inventory_row
+  from public.city_store_inventory
+  where id = target_inventory_id
+    and user_id = current_user_id;
+  if not found then
+    raise exception 'This item is not in your inventory';
+  end if;
+
+  select * into item_row
+  from public.city_store_items
+  where id = inventory_row.item_id
+    and is_active = true;
+  if not found then
+    raise exception 'Store item not found or unavailable';
+  end if;
+
+  target_slot := coalesce(nullif(item_row.metadata->>'slot', ''), item_row.item_type);
+
+  if target_slot not in ('cover', 'avatar_frame', 'badge', 'theme', 'effect', 'pedestal') then
+    raise exception 'Unsupported CITY Store equipment slot: %', target_slot;
+  end if;
+
+  -- Seuls les articles de type effect peuvent cibler effect/pedestal.
+  -- Pour les autres types, metadata.slot doit correspondre Ã  item_type.
+  if item_row.item_type = 'effect' then
+    if target_slot not in ('effect', 'pedestal') then
+      raise exception 'Invalid slot for effect item: %', target_slot;
+    end if;
+  elsif target_slot <> item_row.item_type then
+    raise exception 'Item type/slot mismatch: % / %', item_row.item_type, target_slot;
+  end if;
+
+  insert into public.city_store_equipped (user_id, slot, inventory_id, equipped_at)
+  values (current_user_id, target_slot, inventory_row.id, now())
+  on conflict (user_id, slot)
+  do update set inventory_id = excluded.inventory_id, equipped_at = now()
+  returning id into equipped_id;
+
+  return equipped_id;
+end;
+$function$;
+
+commit;
+
+-- 6) RÃ©sultat de contrÃ´le aprÃ¨s commit.
+select
+  count(*) as catalog_items_after_reset,
+  count(*) filter (where slug = 'city-default-cover' and is_default and is_active and price_vcoins = 0) as preserved_city_original
+from public.city_store_items;
+
+select
+  to_regclass('public.city_store_items_backup_20270102') is not null as items_backup_created,
+  to_regclass('public.city_store_inventory_backup_20270102') is not null as inventory_backup_created,
+  to_regclass('public.city_store_equipped_backup_20270102') is not null as equipped_backup_created;
+
+
+
+==========================================================================================
+FILE: scripts\city-store\002_seed_city_store.mjs
+==========================================================================================
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { createClient } from '@supabase/supabase-js';
+
+const ROOT = path.resolve(process.argv[2] || 'apps/web/public/city-store/collections');
+
+// Charge les variables locales sans jamais les afficher.
+for (const envPath of [path.resolve('apps/web/.env.local'), path.resolve('.env.local')]) {
+  try {
+    const envText = await fs.readFile(envPath, 'utf8');
+    for (const line of envText.split(/\r?\n/)) {
+      const match = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+      if (!match || process.env[match[1]]) continue;
+      let value = match[2].trim();
+      if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) value = value.slice(1, -1);
+      process.env[match[1]] = value;
+    }
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
+const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!URL || !KEY) throw new Error('NEXT_PUBLIC_SUPABASE_URL et SUPABASE_SERVICE_ROLE_KEY doivent Ãªtre dÃ©finies. Ne partage jamais cette clÃ©.');
+
+const supabase = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+const bucket = 'city-store-assets';
+const collections = [
+  { folder: 'collection-01', slug: 'nocturne', name: 'NOCTURNE â€” Marble Legacy', theme: 'Classical marble, neoclassical ruins and sculptural luxury', palette: ['#080808','#D5D4D2','#55545A','#A7A7AA'] },
+  { folder: 'collection-02', slug: 'celestia', name: 'CELESTIA â€” Blue Reverie', theme: 'Dreamcore pastel collage, kawaii illustration, butterflies and icy audio accessories', palette: ['#B9D2E7','#F5F4F2','#A9A7C9','#7089A7'] },
+  { folder: 'collection-03', slug: 'frequency', name: 'FREQUENCY â€” Black Signal', theme: 'Monochrome DJ hardware, vinyl, sound engineering and nocturnal club culture', palette: ['#090A0C','#777C83','#C5C9CE','#F0F1F2'] },
+  { folder: 'collection-04', slug: 'anatomica', name: 'ANATOMICA â€” The Golden Archive', theme: 'Antique anatomical atlas, engraved bones, botanical specimens and scientific archive', palette: ['#D7C19A','#76513A','#E9D9B9','#783D39'] },
+  { folder: 'collection-05', slug: 'memento', name: 'MEMENTO â€” Eternal Hour', theme: 'Gothic reaper, antique clockwork, hourglass and cold cinematic mist', palette: ['#B7B6B4','#171719','#353438','#E5E1DA'] },
+];
+const products = [
+  { file: 'theme.png', type: 'theme', slot: 'theme', label: 'Profile theme', price: 600, order: 10 },
+  { file: 'cover.png', type: 'cover', slot: 'cover', label: 'Profile cover', price: 350, order: 20 },
+  { file: 'avatar_frame.png', type: 'avatar_frame', slot: 'avatar_frame', label: 'Avatar frame', price: 250, order: 30 },
+  { file: 'badge.png', type: 'badge', slot: 'badge', label: 'Badge', price: 150, order: 40 },
+  { file: 'pedestal.png', type: 'effect', slot: 'pedestal', label: 'Profile pedestal', price: 300, order: 50 },
+  { file: 'effect.png', type: 'effect', slot: 'effect', label: 'Visual effect', price: 300, order: 60 },
+];
+const publicUrl = (objectPath) => `${URL.replace(/\/$/, '')}/storage/v1/object/public/${bucket}/${objectPath.split('/').map(encodeURIComponent).join('/')}`;
+
+async function validatePng(filePath) {
+  const handle = await fs.open(filePath, 'r');
+  try {
+    const header = Buffer.alloc(8);
+    const { bytesRead } = await handle.read(header, 0, 8, 0);
+    if (bytesRead !== 8 || !header.equals(Buffer.from([137,80,78,71,13,10,26,10]))) {
+      throw new Error(`Fichier PNG invalide : ${filePath}`);
+    }
+  } finally { await handle.close(); }
+}
+
+// PrÃ©validation locale complÃ¨te avant le moindre upload.
+const uploadPlan = [];
+for (const collection of collections) {
+  const dir = path.join(ROOT, collection.folder);
+  for (const file of ['store_thumbnail.png', ...products.map((p) => p.file)]) {
+    const filePath = path.join(dir, file);
+    await validatePng(filePath);
+    const objectPath = `${collection.slug}/${file}`;
+    uploadPlan.push({ filePath, objectPath });
+  }
+}
+if (uploadPlan.length !== 35) throw new Error(`ContrÃ´le interne : 35 PNG attendus, ${uploadPlan.length} trouvÃ©s.`);
+
+// Le bucket doit avoir Ã©tÃ© crÃ©Ã© par la migration SQL.
+const { data: buckets, error: bucketError } = await supabase.storage.listBuckets();
+if (bucketError) throw bucketError;
+const storeBucket = buckets?.find((b) => b.id === bucket);
+if (!storeBucket || storeBucket.public !== true) throw new Error('Bucket public city-store-assets absent. ExÃ©cute et vÃ©rifie la migration SQL avant le seeding.');
+
+// Garde-fous DB : seul CITY Original doit rester avant l'installation.
+const { data: defaults, error: defaultError } = await supabase.from('city_store_items')
+  .select('id,slug,is_default,is_active,price_vcoins,item_type')
+  .eq('slug', 'city-default-cover').eq('is_default', true);
+if (defaultError) throw defaultError;
+if (defaults?.length !== 1 || defaults[0].item_type !== 'cover' || defaults[0].is_active !== true || defaults[0].price_vcoins !== 0) {
+  throw new Error('CITY Original absent, dupliquÃ©, inactif ou payant. Aucun seeding effectuÃ©.');
+}
+const { count: otherCount, error: countError } = await supabase.from('city_store_items')
+  .select('*', { count: 'exact', head: true }).neq('slug', 'city-default-cover');
+if (countError) throw countError;
+if ((otherCount ?? -1) !== 0) throw new Error(`Le catalogue n'est pas vide : ${otherCount} autres articles dÃ©tectÃ©s. Aucun seeding effectuÃ©.`);
+
+async function upload(filePath, objectPath) {
+  const body = await fs.readFile(filePath);
+  const { error } = await supabase.storage.from(bucket).upload(objectPath, body, {
+    contentType: 'image/png', upsert: true, cacheControl: '31536000'
+  });
+  if (error) throw new Error(`Upload Ã©chouÃ© (${objectPath}) : ${error.message}`);
+}
+for (const item of uploadPlan) await upload(item.filePath, item.objectPath);
+
+const rows = [];
+for (let collectionIndex = 0; collectionIndex < collections.length; collectionIndex++) {
+  const collection = collections[collectionIndex];
+  const thumbPath = `${collection.slug}/store_thumbnail.png`;
+  for (const product of products) {
+    const objectPath = `${collection.slug}/${product.file}`;
+    rows.push({
+      slug: `${collection.slug}-${product.slot.replaceAll('_', '-')}`,
+      item_type: product.type,
+      name: `${collection.name} Â· ${product.label}`,
+      description: collection.theme,
+      asset_url: publicUrl(objectPath),
+      preview_url: publicUrl(thumbPath),
+      price_vcoins: product.price,
+      is_active: true,
+      is_featured: product.slot === 'theme',
+      is_default: false,
+      display_order: (collectionIndex + 1) * 100 + product.order,
+      metadata: {
+        collection_slug: collection.slug,
+        collection_name: collection.name,
+        collection_theme: collection.theme,
+        palette: collection.palette,
+        slot: product.slot,
+        asset_file: product.file,
+        thumbnail_file: 'store_thumbnail.png',
+        pack: 'VICE_CITY_CITY_STORE_COLLECTIONS'
+      }
+    });
+  }
+}
+if (rows.length !== 30) throw new Error(`ContrÃ´le interne : 30 articles attendus, ${rows.length} prÃ©parÃ©s.`);
+
+const { data: inserted, error: insertError } = await supabase.from('city_store_items').insert(rows).select('id,slug,item_type,price_vcoins');
+if (insertError) throw insertError;
+if ((inserted?.length ?? 0) !== 30) throw new Error(`Insertion incomplÃ¨te : ${inserted?.length ?? 0}/30 articles.`);
+
+const { data: finalItems, error: finalError } = await supabase.from('city_store_items')
+  .select('slug,item_type,price_vcoins,is_default').order('display_order');
+if (finalError) throw finalError;
+const expectedSlugs = new Set(rows.map((r) => r.slug));
+const missingSlugs = [...expectedSlugs].filter((slug) => !finalItems.some((item) => item.slug === slug));
+if (finalItems?.length !== 31 || finalItems.filter((x) => x.is_default).length !== 1 || missingSlugs.length) {
+  throw new Error(`VÃ©rification finale Ã©chouÃ©e : ${finalItems?.length ?? 0} articles, ${missingSlugs.length} slugs manquants.`);
+}
+console.log(JSON.stringify({
+  uploaded_objects: uploadPlan.length,
+  inserted_products: inserted.length,
+  total_catalog_items: finalItems.length,
+  preserved_default: 'city-default-cover',
+  collections: collections.map((c) => c.slug),
+  pricing_vcoins: { badge: 150, avatar_frame: 250, pedestal: 300, effect: 300, cover: 350, theme: 600 }
+}, null, 2));
+
+
+
+==========================================================================================
+FILE: scripts\city-store\README.txt
+==========================================================================================
+VICE CITY â€” CITY STORE REPLACEMENT KIT v2
+
+CONTENU
+- 000_prepare_city_store.ps1 : sauvegarde locale et extraction des 5 collections.
+- 001_reset_city_store.sql : snapshot privÃ© des anciennes donnÃ©es, reset contrÃ´lÃ©, bucket et correction pedestal/effect.
+- 002_seed_city_store.mjs : validation des PNG, upload de 35 fichiers et insertion de 30 articles.
+
+CE QUI EST PRÃ‰SERVÃ‰
+- La ligne CITY Original (slug city-default-cover) : doit rester active, gratuite et default.
+- La fonction purchase_city_store_item et apply_wallet_transaction : aucune modification.
+- Les tables wallet et wallet_transactions : aucune modification.
+- Les politiques RLS des trois tables du catalogue : aucune modification.
+
+CE QUI EST REMPLACÃ‰
+- Les 57 anciens articles autres que CITY Original.
+- Les inventaires et Ã©quipements actuels des utilisateurs.
+Les trois tables sont copiÃ©es dans des tables de sauvegarde suffixÃ©es _backup_20270102. Les tables de sauvegarde ont RLS activÃ© et aucun droit accordÃ© aux rÃ´les API (anon, authenticated, service_role).
+
+PRIX EN V-COINS
+Badge 150 ; cadre d'avatar 250 ; piÃ©destal 300 ; effet visuel 300 ; couverture 350 ; thÃ¨me 600.
+Total aprÃ¨s seed : 31 articles (30 nouveaux + CITY Original).
+
+ORDRE DE TRAVAIL â€” NE PAS SAUTER D'Ã‰TAPE
+1. DÃ©compresser ce kit.
+2. Ouvrir PowerShell Ã  la racine du projet VICE CITY REBUILD.
+3. Lancer :
+   .\000_prepare_city_store.ps1 -ProjectRoot . -ArchivePath "C:\chemin\VICE_CITY_CITY_STORE_COLLECTIONS.zip"
+   Adapter le chemin du ZIP original.
+4. VÃ©rifier la sauvegarde locale crÃ©Ã©e dans backups\city-store-... et vÃ©rifier les 35 PNG copiÃ©s.
+5. IMPORTANT : la migration SQL est destructive pour les inventaires/Ã©quipements/catalogue existants. Ne l'exÃ©cuter qu'aprÃ¨s confirmation explicite.
+6. AprÃ¨s validation, exÃ©cuter le contenu de supabase\migrations\202701020001_replace_city_store_catalog.sql dans Supabase SQL Editor.
+7. Dans PowerShell, dÃ©finir la clÃ© sans la communiquer :
+   $env:SUPABASE_SERVICE_ROLE_KEY = Read-Host "Colle la clÃ© service_role (elle ne sera pas envoyÃ©e ici)"
+   NEXT_PUBLIC_SUPABASE_URL doit Ã©galement Ãªtre disponible dans apps\web\.env.local.
+8. Depuis la racine du projet :
+   node .\scripts\city-store\002_seed_city_store.mjs .\apps\web\public\city-store\collections
+9. VÃ©rifier le rÃ©sultat : 35 objets, 30 produits insÃ©rÃ©s, 31 articles au total, 1 CITY Original.
+10. VÃ©rifier ensuite les pages Store et profil, puis lancer pnpm typecheck et pnpm lint.
+
+SÃ‰CURITÃ‰
+- Ne jamais coller la clÃ© service_role dans le chat, dans un commit Git ou dans le navigateur.
+- Le script PowerShell ne contacte pas Supabase.
+- Le seeder utilise la clÃ© service_role cÃ´tÃ© serveur uniquement.
+- Le bucket est public pour la lecture des images. Les Ã©critures se font via service_role.
+- Ne pas supprimer les tables de sauvegarde.
+
+LIMITATION ACTUELLE
+Ce kit prÃ©pare les assets, le catalogue et la fonction d'Ã©quipement cÃ´tÃ© base de donnÃ©es. Il ne refond pas encore les composants UI du storefront : la page catalogue doit encore exploiter metadata.slot/collection_slug pour sÃ©parer correctement les effets et piÃ©destaux et prÃ©senter les cinq collections. Ne pas considÃ©rer le Store entiÃ¨rement terminÃ© avant cette adaptation et les tests.
+
+ROLLBACK
+Les snapshots contiennent les lignes d'avant reset. Ne pas tenter un rollback automatique aprÃ¨s l'insertion du nouveau catalogue. Restaurer uniquement aprÃ¨s inspection de l'Ã©tat courant, en respectant les clÃ©s Ã©trangÃ¨res : supprimer Ã©quipements, supprimer inventaires, restaurer articles, restaurer inventaires, restaurer Ã©quipements. Garder les backups jusqu'Ã  validation complÃ¨te.
+
+
+
+==========================================================================================
+FILE: apps\web\src\app\(workspace)\store\page.tsx
+==========================================================================================
+
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Search,
+  ShoppingBag,
+  Sparkles,
+  ShieldCheck,
+  X,
+  Image as ImageIcon,
+  Frame,
+  BadgeCheck,
+  Palette,
+  WandSparkles,
+  Coins,
+  Crown,
+  SlidersHorizontal,
+  ArrowUpRight,
+  LoaderCircle,
+  AlertCircle,
+} from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { useLanguage } from "@/components/LanguageProvider";
+import "./store.css";
+
+type StoreItem = {
+  id: string;
+  slug: string;
+  item_type: string;
+  name: string;
+  description: string | null;
+  asset_url: string | null;
+  preview_url: string | null;
+  price_vcoins: number;
+  is_active: boolean;
+  is_featured: boolean;
+  is_default: boolean;
+  display_order: number;
+};
+
+type Category = {
+  id: string;
+  label: string;
+  icon: typeof ImageIcon;
+};
+
+const categories: Category[] = [
+  { id: "cover", label: "Couvertures", icon: ImageIcon },
+  { id: "avatar_frame", label: "Cadres d'avatar", icon: Frame },
+  { id: "badge", label: "Badges", icon: BadgeCheck },
+  { id: "theme", label: "ThÃ¨mes", icon: Palette },
+  { id: "effect", label: "Effets", icon: WandSparkles },
+];
+
+export default function StorePage() {
+  const { locale } = useLanguage();
+  const ru = locale === "ru";
+  const supabase = useMemo(() => createClient(), []);
+
+  const [items, setItems] = useState<StoreItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const [sort, setSort] = useState("featured");
+  const [selectedItem, setSelectedItem] = useState<StoreItem | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+
+    const loadItems = async () => {
+      setLoading(true);
+      setError("");
+
+      const { data, error: queryError } = await supabase
+        .from("city_store_items")
+        .select(
+          "id,slug,item_type,name,description,asset_url,preview_url,price_vcoins,is_active,is_featured,is_default,display_order"
+        )
+        .eq("is_active", true)
+        .order("display_order", { ascending: true })
+        .order("created_at", { ascending: false });
+
+      if (!active) return;
+
+      if (queryError) {
+        setError(
+          ru
+            ? "ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð·Ð°Ð³Ñ€ÑƒÐ·Ð¸Ñ‚ÑŒ ÐºÐ°Ñ‚Ð°Ð»Ð¾Ð³. ÐŸÑ€Ð¾Ð²ÐµÑ€ÑŒÑ‚Ðµ Ð¿Ð¾Ð´ÐºÐ»ÑŽÑ‡ÐµÐ½Ð¸Ðµ Ð¸ Ð¿Ñ€Ð°Ð²Ð° Ð´Ð¾ÑÑ‚ÑƒÐ¿Ð°."
+            : "Impossible de charger le catalogue. VÃ©rifie la connexion et les autorisations."
+        );
+        setItems([]);
+      } else {
+        setItems((data ?? []) as StoreItem[]);
+      }
+
+      setLoading(false);
+    };
+
+    void loadItems();
+
+    return () => {
+      active = false;
+    };
+  }, [supabase, reloadKey, ru]);
+
+  const filteredItems = useMemo(() => {
+    let result = items.filter((item) => {
+      const matchesCategory =
+        category === "all" || item.item_type === category;
+
+      const query = search.trim().toLocaleLowerCase();
+
+      const matchesSearch =
+        !query ||
+        item.name.toLocaleLowerCase().includes(query) ||
+        (item.description ?? "").toLocaleLowerCase().includes(query) ||
+        item.slug.toLocaleLowerCase().includes(query);
+
+      return matchesCategory && matchesSearch;
+    });
+
+    if (sort === "price-low") {
+      result = [...result].sort(
+        (a, b) => a.price_vcoins - b.price_vcoins
+      );
+    } else if (sort === "price-high") {
+      result = [...result].sort(
+        (a, b) => b.price_vcoins - a.price_vcoins
+      );
+    } else if (sort === "featured") {
+      result = [...result].sort(
+        (a, b) =>
+          Number(b.is_featured) - Number(a.is_featured) ||
+          a.display_order - b.display_order
+      );
+    }
+
+    return result;
+  }, [items, category, search, sort]);
+
+  const copy = {
+    title: ru ? "CITY Store" : "CITY Store",
+    subtitle: ru
+      ? "ÐžÑ„Ð¸Ñ†Ð¸Ð°Ð»ÑŒÐ½Ñ‹Ð¹ ÐºÐ°Ñ‚Ð°Ð»Ð¾Ð³ Ð¿Ñ€ÐµÐ´Ð¼ÐµÑ‚Ð¾Ð² Ð¿ÐµÑ€ÑÐ¾Ð½Ð°Ð»Ð¸Ð·Ð°Ñ†Ð¸Ð¸."
+      : "Le catalogue officiel des Ã©lÃ©ments de personnalisation.",
+    all: ru ? "Ð’ÑÐµ Ð¿Ñ€ÐµÐ´Ð¼ÐµÑ‚Ñ‹" : "Tous les articles",
+    search: ru ? "ÐŸÐ¾Ð¸ÑÐº Ð¿Ñ€ÐµÐ´Ð¼ÐµÑ‚Ð¾Ð²..." : "Rechercher un article...",
+    sort: ru ? "Ð¡Ð¾Ñ€Ñ‚Ð¸Ñ€Ð¾Ð²ÐºÐ°" : "Trier par",
+    popular: ru ? "Ð ÐµÐºÐ¾Ð¼ÐµÐ½Ð´ÑƒÐµÐ¼Ñ‹Ðµ" : "Ã€ dÃ©couvrir",
+    low: ru ? "Ð¡Ð½Ð°Ñ‡Ð°Ð»Ð° Ð´ÐµÑˆÐµÐ²Ð»Ðµ" : "Prix croissant",
+    high: ru ? "Ð¡Ð½Ð°Ñ‡Ð°Ð»Ð° Ð´Ð¾Ñ€Ð¾Ð¶Ðµ" : "Prix dÃ©croissant",
+    results: ru ? "Ð¿Ñ€ÐµÐ´Ð¼ÐµÑ‚Ð¾Ð²" : "articles",
+    free: ru ? "Ð‘ÐµÑÐ¿Ð»Ð°Ñ‚Ð½Ð¾" : "Gratuit",
+    default: ru ? "ÐŸÐ¾ ÑƒÐ¼Ð¾Ð»Ñ‡Ð°Ð½Ð¸ÑŽ" : "Par dÃ©faut",
+    featuredBadge: ru ? "Ð ÐµÐºÐ¾Ð¼ÐµÐ½Ð´ÑƒÐµÐ¼" : "Ã€ la une",
+    details: ru ? "ÐŸÐ¾Ð´Ñ€Ð¾Ð±Ð½ÐµÐµ" : "Voir les dÃ©tails",
+    description: ru ? "ÐžÐ¿Ð¸ÑÐ°Ð½Ð¸Ðµ" : "Description",
+    price: ru ? "Ð¡Ñ‚Ð¾Ð¸Ð¼Ð¾ÑÑ‚ÑŒ" : "Prix",
+    close: ru ? "Ð—Ð°ÐºÑ€Ñ‹Ñ‚ÑŒ" : "Fermer",
+    noItems: ru ? "ÐÐ¸Ñ‡ÐµÐ³Ð¾ Ð½Ðµ Ð½Ð°Ð¹Ð´ÐµÐ½Ð¾" : "Aucun article trouvÃ©",
+    noItemsText: ru
+      ? "ÐŸÐ¾Ð¿Ñ€Ð¾Ð±ÑƒÐ¹Ñ‚Ðµ Ð¸Ð·Ð¼ÐµÐ½Ð¸Ñ‚ÑŒ Ð¿Ð¾Ð¸ÑÐº Ð¸Ð»Ð¸ ÐºÐ°Ñ‚ÐµÐ³Ð¾Ñ€Ð¸ÑŽ."
+      : "Essaie de modifier ta recherche ou ta catÃ©gorie.",
+    loading: ru ? "Ð—Ð°Ð³Ñ€ÑƒÐ·ÐºÐ° Ð¼Ð°Ð³Ð°Ð·Ð¸Ð½Ð°..." : "Chargement de la boutique...",
+    error: ru ? "ÐžÑˆÐ¸Ð±ÐºÐ° Ð·Ð°Ð³Ñ€ÑƒÐ·ÐºÐ¸" : "Erreur de chargement",
+    retry: ru ? "ÐŸÐ¾Ð²Ñ‚Ð¾Ñ€Ð¸Ñ‚ÑŒ" : "RÃ©essayer",
+    available: ru ? "ÐŸÑ€ÐµÐ´Ð¼ÐµÑ‚ Ð´Ð¾ÑÑ‚ÑƒÐ¿ÐµÐ½ Ð² CITY Store" : "Article disponible dans CITY Store",
+    secure: ru ? "ÐžÑ„Ð¸Ñ†Ð¸Ð°Ð»ÑŒÐ½Ñ‹Ð¹ Ð¿Ñ€ÐµÐ´Ð¼ÐµÑ‚" : "Article officiel",
+  };
+
+  function categoryLabel(type: string) {
+    const found = categories.find((entry) => entry.id === type);
+
+    if (found) {
+      if (ru) {
+        const labels: Record<string, string> = {
+          cover: "ÐžÐ±Ð»Ð¾Ð¶ÐºÐ¸",
+          avatar_frame: "Ð Ð°Ð¼ÐºÐ¸ Ð°Ð²Ð°Ñ‚Ð°Ñ€Ð°",
+          badge: "Ð—Ð½Ð°Ñ‡ÐºÐ¸",
+          theme: "Ð¢ÐµÐ¼Ñ‹",
+          effect: "Ð­Ñ„Ñ„ÐµÐºÑ‚Ñ‹",
+        };
+
+        return labels[type] ?? type;
+      }
+
+      return found.label;
+    }
+
+    return type.replaceAll("_", " ");
+  }
+
+  function categoryIcon(type: string) {
+    switch (type) {
+      case "cover":
+        return ImageIcon;
+      case "avatar_frame":
+        return Frame;
+      case "badge":
+        return BadgeCheck;
+      case "theme":
+        return Palette;
+      case "effect":
+        return WandSparkles;
+      default:
+        return Sparkles;
+    }
+  }
+
+  function formatPrice(price: number) {
+    return new Intl.NumberFormat(ru ? "ru-RU" : "fr-FR").format(price);
+  }
+
+  return (
+    <main className="city-store">
+      <header className="store-header">
+        <div className="store-header-main">
+          <div className="store-header-icon">
+            <ShoppingBag size={21} />
+          </div>
+
+          <div>
+            <span className="store-header-label">
+              {ru ? "ÐžÐ¤Ð˜Ð¦Ð˜ÐÐ›Ð¬ÐÐ«Ð™ ÐšÐÐ¢ÐÐ›ÐžÐ“" : "CATALOGUE OFFICIEL"}
+            </span>
+            <h1>{copy.title}</h1>
+            <p>{copy.subtitle}</p>
+          </div>
+        </div>
+
+        <div className="store-header-count">
+          <ShoppingBag size={15} />
+          <span>
+            {items.length} {copy.results}
+          </span>
+        </div>
+      </header>
+
+      <button
+        type="button"
+        className="store-premium-entry"
+        onClick={() => router.push("/store/premium")}
+      >
+        <span className="store-premium-entry-icon">
+          <Crown size={23} />
+        </span>
+        <span className="store-premium-entry-copy">
+          <strong>VICE CITY PREMIUM</strong>
+          <small>
+            {ru
+              ? "30 Ð´Ð½ÐµÐ¹ Ð´Ð¾ÑÑ‚ÑƒÐ¿Ð° Ðº Ð¿ÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸ÑÐ¼ Marketplace Ð¸ Events"
+              : "30 jours d'accÃ¨s Ã  la publication Marketplace et Events"}
+          </small>
+        </span>
+        <span className="store-premium-entry-price">
+          <Coins size={15} />
+          10 000 V-Coins
+        </span>
+        <ArrowUpRight size={19} className="store-premium-entry-arrow" />
+      </button>
+      <section className="store-section">
+        <div className="store-section-heading">
+          <div>
+            <span className="store-section-kicker">
+              {ru ? "ÐšÐžÐ›Ð›Ð•ÐšÐ¦Ð˜Ð¯" : "COLLECTION"}
+            </span>
+            <h2>{copy.all}</h2>
+          </div>
+
+          <span className="store-results-count">
+            {filteredItems.length} {copy.results}
+          </span>
+        </div>
+
+        <div className="store-toolbar">
+          <label className="store-search">
+            <Search size={18} />
+
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={copy.search}
+            />
+
+            {search && (
+              <button
+                type="button"
+                aria-label={copy.close}
+                onClick={() => setSearch("")}
+              >
+                <X size={16} />
+              </button>
+            )}
+          </label>
+
+          <label className="store-sort">
+            <SlidersHorizontal size={17} />
+
+            <select
+              value={sort}
+              onChange={(event) => setSort(event.target.value)}
+              aria-label={copy.sort}
+            >
+              <option value="featured">{copy.popular}</option>
+              <option value="price-low">{copy.low}</option>
+              <option value="price-high">{copy.high}</option>
+            </select>
+          </label>
+        </div>
+
+        <div className="store-category-row">
+          <button
+            type="button"
+            className={`store-category ${category === "all" ? "active" : ""}`}
+            onClick={() => setCategory("all")}
+          >
+            <Sparkles size={16} />
+            {copy.all}
+          </button>
+
+          {categories.map((entry) => {
+            const Icon = entry.icon;
+
+            return (
+              <button
+                type="button"
+                key={entry.id}
+                className={`store-category ${
+                  category === entry.id ? "active" : ""
+                }`}
+                onClick={() => setCategory(entry.id)}
+              >
+                <Icon size={16} />
+                {categoryLabel(entry.id)}
+              </button>
+            );
+          })}
+        </div>
+
+        {loading ? (
+          <div className="store-state">
+            <LoaderCircle className="store-spinner" size={32} />
+            <p>{copy.loading}</p>
+          </div>
+        ) : error ? (
+          <div className="store-state store-error">
+            <AlertCircle size={30} />
+            <h3>{copy.error}</h3>
+            <p>{error}</p>
+
+            <button
+              type="button"
+              onClick={() => setReloadKey((value) => value + 1)}
+            >
+              {copy.retry}
+            </button>
+          </div>
+        ) : filteredItems.length === 0 ? (
+          <div className="store-state">
+            <div className="store-empty-icon">
+              <ShoppingBag size={30} />
+            </div>
+
+            <h3>{copy.noItems}</h3>
+            <p>{copy.noItemsText}</p>
+          </div>
+        ) : (
+          <div className="store-grid">
+            {filteredItems.map((item) => {
+              const Icon = categoryIcon(item.item_type);
+              const image = item.preview_url || item.asset_url;
+
+              return (
+                <article className="store-item-card" key={item.id}>
+                  <button
+                    type="button"
+                    className="store-item-visual"
+                    onClick={() => router.push("/store/" + item.id)}
+                    aria-label={`${copy.details}: ${item.name}`}
+                  >
+                    {image ? (
+                      <div
+                        className="store-item-image"
+                        role="img"
+                        aria-label={item.name}
+                        style={{ backgroundImage: `url("${image}")` }}
+                      />
+                    ) : (
+                      <div className="store-item-no-image">
+                        <Icon size={42} strokeWidth={1.2} />
+                        <span>VICE CITY</span>
+                      </div>
+                    )}
+
+                    <span className="store-item-type">
+                      <Icon size={13} />
+                      {categoryLabel(item.item_type)}
+                    </span>
+
+                    {item.is_featured && (
+                      <span className="store-item-featured">
+                        <Sparkles size={12} />
+                        {copy.featuredBadge}
+                      </span>
+                    )}
+                  </button>
+
+                  <div className="store-item-info">
+                    <div className="store-item-title-row">
+                      <h3>{item.name}</h3>
+
+                      {item.is_default && (
+                        <span
+                          className="store-default-mark"
+                          title={copy.default}
+                        >
+                          <ShieldCheck size={15} />
+                        </span>
+                      )}
+                    </div>
+
+                    <p>
+                      {item.description || categoryLabel(item.item_type)}
+                    </p>
+
+                    <div className="store-item-bottom">
+                      <div
+                        className={`store-price ${
+                          item.price_vcoins === 0 ? "is-free" : ""
+                        }`}
+                      >
+                        {item.price_vcoins === 0 ? (
+                          <span>{copy.free}</span>
+                        ) : (
+                          <>
+                            <Coins size={16} />
+                            <strong>
+                              {formatPrice(item.price_vcoins)}
+                            </strong>
+                            <span>V-Coins</span>
+                          </>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        className="store-details-button"
+                        onClick={() => router.push("/store/" + item.id)}
+                        aria-label={`${copy.details}: ${item.name}`}
+                      >
+                        <ArrowUpRight size={17} />
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {selectedItem && (
+        <div
+          className="store-modal-backdrop"
+          onClick={() => setSelectedItem(null)}
+        >
+          <section
+            className="store-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedItem.name}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="store-modal-close"
+              onClick={() => setSelectedItem(null)}
+              aria-label={copy.close}
+            >
+              <X size={20} />
+            </button>
+
+            <div className="store-modal-visual">
+              {selectedItem.preview_url || selectedItem.asset_url ? (
+                <div
+                  className="store-modal-image"
+                  role="img"
+                  aria-label={selectedItem.name}
+                  style={{
+                    backgroundImage: `url("${
+                      selectedItem.preview_url || selectedItem.asset_url
+                    }")`,
+                  }}
+                />
+              ) : (
+                <div className="store-item-no-image">
+                  {(() => {
+                    const Icon = categoryIcon(selectedItem.item_type);
+                    return <Icon size={54} strokeWidth={1.1} />;
+                  })()}
+                  <span>VICE CITY</span>
+                </div>
+              )}
+            </div>
+
+            <div className="store-modal-content">
+              <span className="store-section-kicker">
+                {categoryLabel(selectedItem.item_type)}
+              </span>
+
+              <h2>{selectedItem.name}</h2>
+
+              <p>
+                {selectedItem.description || copy.available}
+              </p>
+
+              <div className="store-modal-price-row">
+                <span>{copy.price}</span>
+
+                <strong>
+                  {selectedItem.price_vcoins === 0
+                    ? copy.free
+                    : `${formatPrice(selectedItem.price_vcoins)} V-Coins`}
+                </strong>
+              </div>
+
+              {selectedItem.is_default && (
+                <div className="store-modal-note">
+                  <ShieldCheck size={16} />
+                  {copy.default}
+                </div>
+              )}
+
+              <button
+                type="button"
+                className="store-modal-done"
+                onClick={() => setSelectedItem(null)}
+              >
+                {copy.close}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
+
+
+
+==========================================================================================
+FILE: apps\web\src\app\(workspace)\store\[itemId]\page.tsx
+==========================================================================================
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import { useParams, useRouter } from "next/navigation";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Check,
+  Coins,
+  Frame,
+  Image as ImageIcon,
+  LockKeyhole,
+  Palette,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  WandSparkles,
+} from "lucide-react";
+
+import { createClient } from "@/lib/supabase/client";
+import { useLanguage } from "@/components/LanguageProvider";
+import "./detail.css";
+
+type StoreItem = {
+  id: string;
+  slug: string;
+  item_type: string;
+  name: string;
+  description: string | null;
+  asset_url: string | null;
+  preview_url: string | null;
+  price_vcoins: number;
+  is_active: boolean;
+  is_featured: boolean;
+  is_default: boolean;
+  display_order: number;
+  metadata: Record<string, unknown> | null;
+};
+
+type StoreInventory = {
+  id: string;
+  item_id: string;
+};
+
+const typeInfo: Record<
+  string,
+  { fr: string; ru: string; icon: typeof ImageIcon }
+> = {
+  cover: {
+    fr: "Couverture de profil",
+    ru: "ÐžÐ±Ð»Ð¾Ð¶ÐºÐ° Ð¿Ñ€Ð¾Ñ„Ð¸Ð»Ñ",
+    icon: ImageIcon,
+  },
+  avatar_frame: {
+    fr: "Cadre d'avatar",
+    ru: "Ð Ð°Ð¼ÐºÐ° Ð°Ð²Ð°Ñ‚Ð°Ñ€Ð°",
+    icon: Frame,
+  },
+  badge: {
+    fr: "Badge",
+    ru: "Ð—Ð½Ð°Ñ‡Ð¾Ðº",
+    icon: BadgeCheck,
+  },
+  theme: {
+    fr: "ThÃ¨me",
+    ru: "Ð¢ÐµÐ¼Ð°",
+    icon: Palette,
+  },
+  effect: {
+    fr: "Effet visuel",
+    ru: "Ð’Ð¸Ð·ÑƒÐ°Ð»ÑŒÐ½Ñ‹Ð¹ ÑÑ„Ñ„ÐµÐºÑ‚",
+    icon: WandSparkles,
+  },
+};
+
+export default function StoreItemDetailPage() {
+  const params = useParams<{ itemId: string }>();
+  const router = useRouter();
+  const { locale } = useLanguage();
+  const fr = locale === "fr";
+  const supabase = useMemo(() => createClient(), []);
+
+  const [item, setItem] = useState<StoreItem | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [unavailable, setUnavailable] = useState(false);
+
+  const [userId, setUserId] = useState<string | null>(null);
+  const [inventoryId, setInventoryId] = useState<string | null>(null);
+  const [isEquipped, setIsEquipped] = useState(false);
+  const [accountLoading, setAccountLoading] = useState(true);
+
+  const [actionLoading, setActionLoading] = useState(false);
+  const [notice, setNotice] = useState<{
+    type: "success" | "error" | "info";
+    message: string;
+  } | null>(null);
+
+  const itemId = params.itemId;
+
+  const loadOwnership = useCallback(async (targetUserId: string) => {
+    const { data: inventory } = await supabase
+      .from("city_store_inventory")
+      .select("id,item_id")
+      .eq("user_id", targetUserId)
+      .eq("item_id", itemId)
+      .maybeSingle();
+
+    const owned = (inventory as StoreInventory | null) ?? null;
+    setInventoryId(owned?.id ?? null);
+
+    if (!owned) {
+      setIsEquipped(false);
+      return;
+    }
+
+    const { data: equippedRows } = await supabase
+      .from("city_store_equipped")
+      .select("inventory_id")
+      .eq("user_id", targetUserId)
+      .eq("inventory_id", owned.id);
+
+    setIsEquipped(Boolean(equippedRows?.length));
+  }, [supabase, itemId]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadPage() {
+      setLoading(true);
+      setAccountLoading(true);
+
+      const [{ data, error }, { data: authData }] = await Promise.all([
+        supabase
+          .from("city_store_items")
+          .select(
+            "id,slug,item_type,name,description,asset_url,preview_url,price_vcoins,is_active,is_featured,is_default,display_order,metadata"
+          )
+          .eq("id", itemId)
+          .eq("is_active", true)
+          .maybeSingle(),
+        supabase.auth.getUser(),
+      ]);
+
+      if (cancelled) return;
+
+      if (error || !data) {
+        setItem(null);
+        setUnavailable(true);
+      } else {
+        setItem(data as StoreItem);
+        setUnavailable(false);
+      }
+
+      const currentUserId = authData.user?.id ?? null;
+      setUserId(currentUserId);
+
+      if (currentUserId && data) {
+        const { data: inventory } = await supabase
+          .from("city_store_inventory")
+          .select("id,item_id")
+          .eq("user_id", currentUserId)
+          .eq("item_id", itemId)
+          .maybeSingle();
+
+        if (cancelled) return;
+
+        const owned = (inventory as StoreInventory | null) ?? null;
+        setInventoryId(owned?.id ?? null);
+
+        if (owned) {
+          const { data: equippedRows } = await supabase
+            .from("city_store_equipped")
+            .select("inventory_id")
+            .eq("user_id", currentUserId)
+            .eq("inventory_id", owned.id);
+
+          if (cancelled) return;
+          setIsEquipped(Boolean(equippedRows?.length));
+        } else {
+          setIsEquipped(false);
+        }
+      } else {
+        setInventoryId(null);
+        setIsEquipped(false);
+      }
+
+      if (!cancelled) {
+        setLoading(false);
+        setAccountLoading(false);
+      }
+    }
+
+    if (itemId) {
+      void loadPage();
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [supabase, itemId]);
+
+  const handlePurchase = async () => {
+    if (!item || actionLoading) return;
+
+    if (!userId) {
+      router.push("/login");
+      return;
+    }
+
+    setActionLoading(true);
+    setNotice(null);
+
+    try {
+      const storageKey = `vc-store-purchase:${userId}:${item.id}`;
+      let idempotencyKey = window.sessionStorage.getItem(storageKey);
+
+      if (!idempotencyKey) {
+        idempotencyKey = window.crypto.randomUUID();
+        window.sessionStorage.setItem(storageKey, idempotencyKey);
+      }
+
+      const { data, error } = await supabase.rpc(
+        "purchase_city_store_item",
+        {
+          target_user: userId,
+          target_item_id: item.id,
+          target_idempotency_key: idempotencyKey,
+        }
+      );
+
+      if (error) {
+        const rawMessage = error.message.toLowerCase();
+
+        if (
+          rawMessage.includes("insufficient") ||
+          rawMessage.includes("balance") ||
+          rawMessage.includes("vcoin")
+        ) {
+          setNotice({
+            type: "error",
+            message: fr
+              ? "Solde de V-Coins insuffisant. Recharge ton portefeuille pour continuer."
+              : "ÐÐµÐ´Ð¾ÑÑ‚Ð°Ñ‚Ð¾Ñ‡Ð½Ð¾ V-Coins. ÐŸÐ¾Ð¿Ð¾Ð»Ð½Ð¸Ñ‚Ðµ ÐºÐ¾ÑˆÐµÐ»Ñ‘Ðº, Ñ‡Ñ‚Ð¾Ð±Ñ‹ Ð¿Ñ€Ð¾Ð´Ð¾Ð»Ð¶Ð¸Ñ‚ÑŒ.",
+          });
+        } else {
+          setNotice({
+            type: "error",
+            message: fr
+              ? `L'achat n'a pas abouti : ${error.message}`
+              : `ÐŸÐ¾ÐºÑƒÐ¿ÐºÐ° Ð½Ðµ Ð²Ñ‹Ð¿Ð¾Ð»Ð½ÐµÐ½Ð°: ${error.message}`,
+          });
+        }
+        return;
+      }
+
+      if (!data) {
+        setNotice({
+          type: "error",
+          message: fr
+            ? "Le service n'a pas retournÃ© de confirmation d'achat."
+            : "Ð¡ÐµÑ€Ð²Ð¸Ñ Ð½Ðµ Ð¿Ð¾Ð´Ñ‚Ð²ÐµÑ€Ð´Ð¸Ð» Ð¿Ð¾ÐºÑƒÐ¿ÐºÑƒ.",
+        });
+        return;
+      }
+
+      window.sessionStorage.removeItem(storageKey);
+
+      const returnedInventoryId = String(data);
+      setInventoryId(returnedInventoryId);
+      setIsEquipped(false);
+
+      await loadOwnership(userId);
+
+      setNotice({
+        type: "success",
+        message: fr
+          ? "Article achetÃ© avec succÃ¨s ! Il est maintenant dans ton inventaire."
+          : "Ð¢Ð¾Ð²Ð°Ñ€ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ ÐºÑƒÐ¿Ð»ÐµÐ½! Ð¢ÐµÐ¿ÐµÑ€ÑŒ Ð¾Ð½ Ð½Ð°Ñ…Ð¾Ð´Ð¸Ñ‚ÑÑ Ð² Ð²Ð°ÑˆÐµÐ¼ Ð¸Ð½Ð²ÐµÐ½Ñ‚Ð°Ñ€Ðµ.",
+      });
+    } catch {
+      setNotice({
+        type: "error",
+        message: fr
+          ? "Une erreur inattendue est survenue. RÃ©essaie."
+          : "ÐŸÑ€Ð¾Ð¸Ð·Ð¾ÑˆÐ»Ð° Ð½ÐµÐ¿Ñ€ÐµÐ´Ð²Ð¸Ð´ÐµÐ½Ð½Ð°Ñ Ð¾ÑˆÐ¸Ð±ÐºÐ°. ÐŸÐ¾Ð¿Ñ€Ð¾Ð±ÑƒÐ¹Ñ‚Ðµ ÐµÑ‰Ñ‘ Ñ€Ð°Ð·.",
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleEquip = async () => {
+    if (!inventoryId || !userId || actionLoading || isEquipped) return;
+
+    setActionLoading(true);
+    setNotice(null);
+
+    try {
+      const { error } = await supabase.rpc("equip_city_store_item", {
+        target_inventory_id: inventoryId,
+      });
+
+      if (error) {
+        setNotice({
+          type: "error",
+          message: fr
+            ? `Impossible d'Ã©quiper cet article : ${error.message}`
+            : `ÐÐµ ÑƒÐ´Ð°Ð»Ð¾ÑÑŒ Ð¿Ñ€Ð¸Ð¼ÐµÐ½Ð¸Ñ‚ÑŒ Ñ‚Ð¾Ð²Ð°Ñ€: ${error.message}`,
+        });
+        return;
+      }
+
+      setIsEquipped(true);
+
+      setNotice({
+        type: "success",
+        message: fr
+          ? "Article Ã©quipÃ© avec succÃ¨s !"
+          : "Ð¢Ð¾Ð²Ð°Ñ€ ÑƒÑÐ¿ÐµÑˆÐ½Ð¾ Ð¿Ñ€Ð¸Ð¼ÐµÐ½Ñ‘Ð½!",
+      });
+    } catch {
+      setNotice({
+        type: "error",
+        message: fr
+          ? "Une erreur inattendue est survenue. RÃ©essaie."
+          : "ÐŸÑ€Ð¾Ð¸Ð·Ð¾ÑˆÐ»Ð° Ð½ÐµÐ¿Ñ€ÐµÐ´Ð²Ð¸Ð´ÐµÐ½Ð½Ð°Ñ Ð¾ÑˆÐ¸Ð±ÐºÐ°. ÐŸÐ¾Ð¿Ñ€Ð¾Ð±ÑƒÐ¹Ñ‚Ðµ ÐµÑ‰Ñ‘ Ñ€Ð°Ð·.",
+      });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <main className="city-detail-page">
+        <div className="city-detail-loading">
+          <div className="city-detail-spinner" />
+          {fr ? "Chargement de l'article..." : "Ð—Ð°Ð³Ñ€ÑƒÐ·ÐºÐ° Ñ‚Ð¾Ð²Ð°Ñ€Ð°..."}
+        </div>
+      </main>
+    );
+  }
+
+  if (unavailable || !item) {
+    return (
+      <main className="city-detail-page">
+        <div className="city-detail-unavailable">
+          <div className="city-detail-unavailable-icon">
+            <ShieldCheck size={30} />
+          </div>
+          <h1>{fr ? "Article indisponible" : "Ð¢Ð¾Ð²Ð°Ñ€ Ð½ÐµÐ´Ð¾ÑÑ‚ÑƒÐ¿ÐµÐ½"}</h1>
+          <p>
+            {fr
+              ? "Cet article n'existe pas ou n'est plus disponible dans le CITY Store."
+              : "Ð­Ñ‚Ð¾Ñ‚ Ñ‚Ð¾Ð²Ð°Ñ€ Ð½Ðµ ÑÑƒÑ‰ÐµÑÑ‚Ð²ÑƒÐµÑ‚ Ð¸Ð»Ð¸ Ð±Ð¾Ð»ÑŒÑˆÐµ Ð½ÐµÐ´Ð¾ÑÑ‚ÑƒÐ¿ÐµÐ½ Ð² CITY Store."}
+          </p>
+          <button type="button" onClick={() => router.push("/store")}>
+            <ArrowLeft size={17} />
+            {fr ? "Retour au Store" : "Ð’ÐµÑ€Ð½ÑƒÑ‚ÑŒÑÑ Ð² Ð¼Ð°Ð³Ð°Ð·Ð¸Ð½"}
+          </button>
+        </div>
+      </main>
+    );
+  }
+
+  const info = typeInfo[item.item_type] ?? {
+    fr: "Personnalisation",
+    ru: "ÐŸÐµÑ€ÑÐ¾Ð½Ð°Ð»Ð¸Ð·Ð°Ñ†Ð¸Ñ",
+    icon: Sparkles,
+  };
+
+  const TypeIcon = info.icon;
+  const imageUrl = item.preview_url || item.asset_url;
+
+  const rarity =
+    typeof item.metadata?.rarity === "string"
+      ? item.metadata.rarity
+      : null;
+
+  const background =
+    typeof item.metadata?.background === "string"
+      ? item.metadata.background
+      : null;
+
+  const price = new Intl.NumberFormat(fr ? "fr-FR" : "ru-RU").format(
+    item.price_vcoins
+  );
+
+  const actionLabel = accountLoading
+    ? fr
+      ? "VÃ©rification..."
+      : "ÐŸÑ€Ð¾Ð²ÐµÑ€ÐºÐ°..."
+    : actionLoading
+      ? fr
+        ? "Traitement..."
+        : "ÐžÐ±Ñ€Ð°Ð±Ð¾Ñ‚ÐºÐ°..."
+      : !userId
+        ? fr
+          ? "Se connecter pour continuer"
+          : "Ð’Ð¾Ð¹Ñ‚Ð¸, Ñ‡Ñ‚Ð¾Ð±Ñ‹ Ð¿Ñ€Ð¾Ð´Ð¾Ð»Ð¶Ð¸Ñ‚ÑŒ"
+        : inventoryId
+          ? isEquipped
+            ? fr
+              ? "Article dÃ©jÃ  Ã©quipÃ©"
+              : "Ð£Ð¶Ðµ Ð¿Ñ€Ð¸Ð¼ÐµÐ½ÐµÐ½Ð¾"
+            : fr
+              ? "Ã‰quiper cet article"
+              : "ÐŸÑ€Ð¸Ð¼ÐµÐ½Ð¸Ñ‚ÑŒ Ñ‚Ð¾Ð²Ð°Ñ€"
+          : item.price_vcoins === 0
+            ? fr
+              ? "Obtenir gratuitement"
+              : "ÐŸÐ¾Ð»ÑƒÑ‡Ð¸Ñ‚ÑŒ Ð±ÐµÑÐ¿Ð»Ð°Ñ‚Ð½Ð¾"
+            : fr
+              ? "Acheter cet article"
+              : "ÐšÑƒÐ¿Ð¸Ñ‚ÑŒ Ñ‚Ð¾Ð²Ð°Ñ€";
+
+  return (
+    <main className="city-detail-page">
+      <div className="city-detail-container">
+        <button
+          type="button"
+          className="city-detail-back"
+          onClick={() => router.push("/store")}
+        >
+          <ArrowLeft size={17} />
+          {fr ? "Retour au catalogue" : "ÐÐ°Ð·Ð°Ð´ Ð² ÐºÐ°Ñ‚Ð°Ð»Ð¾Ð³"}
+        </button>
+
+        <div className="city-detail-layout">
+          <section className="city-detail-preview-panel">
+            <div className="city-detail-preview-top">
+              <span>
+                <Sparkles size={15} />
+                {fr ? "APERÃ‡U DE L'ARTICLE" : "ÐŸÐ Ð•Ð”ÐŸÐ ÐžÐ¡ÐœÐžÐ¢Ð  Ð¢ÐžÐ’ÐÐ Ð"}
+              </span>
+
+              {item.is_featured && (
+                <span className="city-detail-featured">
+                  <Sparkles size={13} />
+                  {fr ? "Ã€ LA UNE" : "Ð Ð•ÐšÐžÐœÐ•ÐÐ”Ð£Ð•Ðœ"}
+                </span>
+              )}
+            </div>
+
+            <div className="city-detail-image-area">
+              {imageUrl ? (
+                <Image
+                  src={imageUrl}
+                  alt={item.name}
+                  fill
+                  priority
+                  unoptimized
+                  sizes="(max-width: 850px) 100vw, 58vw"
+                  className="city-detail-image"
+                />
+              ) : (
+                <div
+                  className="city-detail-image-fallback"
+                  style={background ? { background } : undefined}
+                >
+                  <TypeIcon size={64} strokeWidth={1.2} />
+                  <span>{item.name}</span>
+                </div>
+              )}
+            </div>
+
+            <p className="city-detail-preview-caption">
+              {fr
+                ? "PrÃ©visualisation de l'article enregistrÃ© dans le catalogue."
+                : "ÐŸÑ€ÐµÐ´Ð¿Ñ€Ð¾ÑÐ¼Ð¾Ñ‚Ñ€ Ñ‚Ð¾Ð²Ð°Ñ€Ð° Ð¸Ð· ÐºÐ°Ñ‚Ð°Ð»Ð¾Ð³Ð°."}
+            </p>
+          </section>
+
+          <section className="city-detail-information">
+            <div className="city-detail-eyebrow">
+              <TypeIcon size={15} />
+              {fr ? info.fr : info.ru}
+            </div>
+
+            <h1>{item.name}</h1>
+
+            <p className="city-detail-description">
+              {item.description ||
+                (fr
+                  ? "Aucune description supplÃ©mentaire."
+                  : "Ð”Ð¾Ð¿Ð¾Ð»Ð½Ð¸Ñ‚ÐµÐ»ÑŒÐ½Ð¾Ðµ Ð¾Ð¿Ð¸ÑÐ°Ð½Ð¸Ðµ Ð¾Ñ‚ÑÑƒÑ‚ÑÑ‚Ð²ÑƒÐµÑ‚.")}
+            </p>
+
+            <div className="city-detail-tags">
+              {item.is_default && (
+                <span className="city-detail-tag default">
+                  <ShieldCheck size={14} />
+                  {fr ? "Article par dÃ©faut" : "Ð¡Ñ‚Ð°Ð½Ð´Ð°Ñ€Ñ‚Ð½Ñ‹Ð¹ Ñ‚Ð¾Ð²Ð°Ñ€"}
+                </span>
+              )}
+
+              {rarity && (
+                <span className="city-detail-tag rarity">
+                  <Sparkles size={14} />
+                  {rarity}
+                </span>
+              )}
+
+              {inventoryId && (
+                <span className="city-detail-tag owned">
+                  <Check size={14} />
+                  {fr ? "Dans ton inventaire" : "Ð’ Ð¸Ð½Ð²ÐµÐ½Ñ‚Ð°Ñ€Ðµ"}
+                </span>
+              )}
+            </div>
+
+            <div className="city-detail-separator" />
+
+            <div className="city-detail-price-label">
+              {fr ? "Prix de l'article" : "Ð¦ÐµÐ½Ð° Ñ‚Ð¾Ð²Ð°Ñ€Ð°"}
+            </div>
+
+            <div className="city-detail-price">
+              {item.price_vcoins === 0 ? (
+                <span className="city-detail-free">
+                  {fr ? "Gratuit" : "Ð‘ÐµÑÐ¿Ð»Ð°Ñ‚Ð½Ð¾"}
+                </span>
+              ) : (
+                <>
+                  <Coins size={24} />
+                  <strong>{price}</strong>
+                  <span>V-Coins</span>
+                </>
+              )}
+            </div>
+
+            {notice && (
+              <div
+                className={`city-detail-notice ${notice.type}`}
+                role="status"
+              >
+                {notice.type === "success" ? (
+                  <BadgeCheck size={19} />
+                ) : notice.type === "error" ? (
+                  <ShieldCheck size={19} />
+                ) : (
+                  <LockKeyhole size={19} />
+                )}
+                <p>{notice.message}</p>
+              </div>
+            )}
+
+            <div className="city-detail-actions">
+              {inventoryId ? (
+                <button
+                  type="button"
+                  className={`city-detail-action-button ${isEquipped ? "is-equipped" : ""}`}
+                  onClick={handleEquip}
+                  disabled={accountLoading || actionLoading || isEquipped}
+                >
+                  {isEquipped ? (
+                    <Check size={19} />
+                  ) : (
+                    <Sparkles size={19} />
+                  )}
+                  {actionLabel}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="city-detail-action-button"
+                  onClick={handlePurchase}
+                  disabled={accountLoading || actionLoading}
+                >
+                  {!userId ? (
+                    <LockKeyhole size={19} />
+                  ) : item.price_vcoins === 0 ? (
+                    <ShoppingBag size={19} />
+                  ) : (
+                    <Coins size={19} />
+                  )}
+                  {actionLabel}
+                </button>
+              )}
+
+              <p className="city-detail-secure-caption">
+                <ShieldCheck size={14} />
+                {fr
+                  ? "Transaction vÃ©rifiÃ©e et traitÃ©e de maniÃ¨re sÃ©curisÃ©e."
+                  : "ÐŸÐ¾ÐºÑƒÐ¿ÐºÐ° Ð¿Ñ€Ð¾Ð²ÐµÑ€ÑÐµÑ‚ÑÑ Ð¸ Ð¾Ð±Ñ€Ð°Ð±Ð°Ñ‚Ñ‹Ð²Ð°ÐµÑ‚ÑÑ Ð±ÐµÐ·Ð¾Ð¿Ð°ÑÐ½Ð¾."}
+              </p>
+            </div>
+
+            <div className="city-detail-facts">
+              <div>
+                <span>{fr ? "CatÃ©gorie" : "ÐšÐ°Ñ‚ÐµÐ³Ð¾Ñ€Ð¸Ñ"}</span>
+                <strong>{fr ? info.fr : info.ru}</strong>
+              </div>
+              <div>
+                <span>{fr ? "DisponibilitÃ©" : "Ð”Ð¾ÑÑ‚ÑƒÐ¿Ð½Ð¾ÑÑ‚ÑŒ"}</span>
+                <strong>
+                  {inventoryId
+                    ? fr
+                      ? "PossÃ©dÃ©"
+                      : "ÐŸÑ€Ð¸Ð¾Ð±Ñ€ÐµÑ‚Ñ‘Ð½"
+                    : fr
+                      ? "Disponible"
+                      : "Ð”Ð¾ÑÑ‚ÑƒÐ¿ÐµÐ½"}
+                </strong>
+              </div>
+              <div>
+                <span>{fr ? "RÃ©fÃ©rence" : "ÐÑ€Ñ‚Ð¸ÐºÑƒÐ»"}</span>
+                <strong>{item.slug}</strong>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+
+
+==========================================================================================
+FILE: apps\web\src\features\store\actions.ts
+==========================================================================================
+
+
+
+==========================================================================================
+FILE: apps\web\src\features\store\queries.ts
+==========================================================================================
+
+
+
+==========================================================================================
+FILE: apps\web\src\components\profile\ProfileHeader.tsx
+==========================================================================================
+
+"use client";
+
+import Image from "next/image";
+import type { CSSProperties } from "react";
+import {
+  BadgeCheck,
+  CalendarDays,
+  UserRound,
+  Users,
+  FileText,
+  UserPlus,
+  UserCheck,
+  MessageCircle,
+} from "lucide-react";
+
+export type EquippedCosmetic = {
+  slot: string;
+  item_type: string;
+  slug: string;
+  name: string;
+  asset_url: string | null;
+  preview_url: string | null;
+  metadata?: Record<string, unknown> | null;
+};
+
+export type ProfileStats = {
+  followers: number;
+  following: number;
+  publications: number;
+};
+
+type ProfileHeaderProps = {
+  displayName: string;
+  username: string;
+  biography: string | null;
+  avatarUrl: string | null;
+  coverUrl: string | null;
+  isVerified: boolean;
+  createdAt: string;
+  locale: "fr" | "ru";
+
+  cosmetics?: EquippedCosmetic[];
+
+  // Options facultatives pour les profils publics
+  stats?: ProfileStats;
+  isOwner?: boolean;
+  isFollowing?: boolean;
+  followLoading?: boolean;
+  canFollow?: boolean;
+  onFollow?: () => void;
+  onMessage?: () => void;
+};
+
+function getAsset(item?: EquippedCosmetic): string | null {
+  return item?.asset_url || item?.preview_url || null;
+}
+
+function getString(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim()
+    ? value.trim()
+    : undefined;
+}
+
+function CosmeticImage({
+  src,
+  alt,
+  className,
+}: {
+  src: string;
+  alt: string;
+  className: string;
+}) {
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      fill
+      sizes="240px"
+      className={className}
+      unoptimized
+    />
+  );
+}
+
+function formatNumber(value: number, locale: "fr" | "ru") {
+  return new Intl.NumberFormat(
+    locale === "fr" ? "fr-FR" : "ru-RU"
+  ).format(value);
+}
+
+export function ProfileHeader({
+  displayName,
+  username,
+  biography,
+  avatarUrl,
+  coverUrl,
+  isVerified,
+  createdAt,
+  locale,
+  cosmetics = [],
+  stats,
+  isOwner = true,
+  isFollowing = false,
+  followLoading = false,
+  canFollow = false,
+  onFollow = () => {},
+  onMessage = () => {},
+}: ProfileHeaderProps) {
+  const fr = locale === "fr";
+
+  const cover = cosmetics.find((item) => item.slot === "cover");
+  const frame = cosmetics.find((item) => item.slot === "avatar_frame");
+  const badge = cosmetics.find((item) => item.slot === "badge");
+  const effect = cosmetics.find((item) => item.slot === "effect");
+  const pedestal = cosmetics.find((item) => item.slot === "pedestal");
+  const equippedTheme = cosmetics.find((item) => item.slot === "theme");
+
+  const coverAsset = getAsset(cover);
+  const frameAsset = getAsset(frame);
+  const badgeAsset = getAsset(badge);
+  const effectAsset = getAsset(effect);
+  const pedestalAsset = getAsset(pedestal);
+
+  const coverBackground = getString(cover?.metadata?.background);
+
+  const themeMetadata = equippedTheme?.metadata;
+
+  const nestedTheme =
+    themeMetadata?.theme &&
+    typeof themeMetadata.theme === "object" &&
+    !Array.isArray(themeMetadata.theme)
+      ? (themeMetadata.theme as Record<string, unknown>)
+      : themeMetadata;
+
+  const themeStyle = {
+    "--vc-profile-theme-bg": getString(nestedTheme?.background),
+    "--vc-profile-theme-panel": getString(nestedTheme?.panel),
+    "--vc-profile-theme-text": getString(nestedTheme?.text),
+    "--vc-profile-theme-primary": getString(nestedTheme?.primaryAccent),
+    "--vc-profile-theme-secondary": getString(
+      nestedTheme?.secondaryAccent
+    ),
+  } as CSSProperties;
+
+  const joined = new Date(createdAt).toLocaleDateString(
+    fr ? "fr-FR" : "ru-RU",
+    {
+      month: "long",
+      year: "numeric",
+    }
+  );
+
+  const statItems = stats
+    ? [
+        {
+          label: fr ? "Publications" : "ÐŸÑƒÐ±Ð»Ð¸ÐºÐ°Ñ†Ð¸Ð¸",
+          value: stats.publications,
+          icon: FileText,
+        },
+        {
+          label: fr ? "AbonnÃ©s" : "ÐŸÐ¾Ð´Ð¿Ð¸ÑÑ‡Ð¸ÐºÐ¸",
+          value: stats.followers,
+          icon: Users,
+        },
+        {
+          label: fr ? "Abonnements" : "ÐŸÐ¾Ð´Ð¿Ð¸ÑÐºÐ¸",
+          value: stats.following,
+          icon: UserRound,
+        },
+      ]
+    : [];
+
+  return (
+    <section
+      className={`vc-profile-hero vc-profile-premium ${
+        equippedTheme ? "has-equipped-theme" : ""
+      }`}
+      style={themeStyle}
+      data-equipped-cosmetics={cosmetics.length}
+    >
+      <div
+        className="vc-profile-cover vc-profile-cover-premium"
+        style={{
+          background:
+            coverBackground ||
+            "linear-gradient(125deg,#073d38 0%,#087e72 48%,#c6a15d 100%)",
+          backgroundImage: coverAsset
+            ? `url("${coverAsset}")`
+            : coverUrl
+              ? `url("${coverUrl}")`
+              : undefined,
+        }}
+      >
+        <div className="vc-profile-cover-shade" />
+        <div className="vc-profile-cover-label">VICE CITY</div>
+        <div className="vc-profile-cover-bottom-line" />
+      </div>
+
+      <div className="vc-profile-identity vc-profile-identity-premium">
+        <div className="vc-profile-avatar-stage">
+          {effectAsset && (
+            <div
+              className="vc-profile-effect-decoration"
+              aria-label={effect?.name || "Profile decoration"}
+              title={effect?.name}
+            >
+              <CosmeticImage
+                src={effectAsset}
+                alt=""
+                className="vc-profile-effect-decoration-image"
+              />
+            </div>
+          )}
+
+          {pedestalAsset && (
+            <div className="vc-profile-pedestal" aria-hidden="true">
+              <CosmeticImage
+                src={pedestalAsset}
+                alt=""
+                className="vc-profile-pedestal-image"
+              />
+            </div>
+          )}
+
+          <div className="vc-profile-avatar-wrap vc-profile-avatar-wrap-premium">
+            <div
+              className={`vc-profile-avatar-frame ${
+                frameAsset ? "has-cosmetic-frame" : ""
+              }`}
+            >
+              {avatarUrl ? (
+                <Image
+                  src={avatarUrl}
+                  alt={displayName}
+                  fill
+                  sizes="148px"
+                  className="vc-profile-avatar-image"
+                  unoptimized
+                />
+              ) : (
+                <div className="vc-profile-avatar-fallback">
+                  <UserRound size={54} />
+                </div>
+              )}
+
+              {frameAsset && (
+                <CosmeticImage
+                  src={frameAsset}
+                  alt=""
+                  className="vc-profile-frame-image"
+                />
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="vc-profile-identity-copy vc-profile-identity-copy-premium">
+          <div className="vc-profile-name-line">
+            <h1>{displayName}</h1>
+
+            {isVerified && (
+              <span
+                className="vc-profile-verified"
+                title={
+                  fr
+                    ? "Profil officiellement vÃ©rifiÃ©"
+                    : "ÐžÑ„Ð¸Ñ†Ð¸Ð°Ð»ÑŒÐ½Ð¾ Ð¿Ð¾Ð´Ñ‚Ð²ÐµÑ€Ð¶Ð´Ñ‘Ð½Ð½Ñ‹Ð¹ Ð¿Ñ€Ð¾Ñ„Ð¸Ð»ÑŒ"
+                }
+                aria-label={
+                  fr
+                    ? "Profil officiellement vÃ©rifiÃ©"
+                    : "ÐžÑ„Ð¸Ñ†Ð¸Ð°Ð»ÑŒÐ½Ð¾ Ð¿Ð¾Ð´Ñ‚Ð²ÐµÑ€Ð¶Ð´Ñ‘Ð½Ð½Ñ‹Ð¹ Ð¿Ñ€Ð¾Ñ„Ð¸Ð»ÑŒ"
+                }
+              >
+                <BadgeCheck size={21} />
+              </span>
+            )}
+          </div>
+
+          <p className="vc-profile-username">@{username}</p>
+
+          {biography && (
+            <p className="vc-profile-biography">{biography}</p>
+          )}
+
+          <div className="vc-profile-joined">
+            <CalendarDays size={15} />
+            <span>
+              {fr ? "Membre depuis" : "Ð£Ñ‡Ð°ÑÑ‚Ð½Ð¸Ðº Ñ"} {joined}
+            </span>
+          </div>
+
+          {badgeAsset && (
+            <div className="vc-profile-store-badge vc-profile-store-badge-premium">
+              <span className="vc-profile-store-badge-icon">
+                <CosmeticImage
+                  src={badgeAsset}
+                  alt=""
+                  className="vc-profile-store-badge-image"
+                />
+              </span>
+
+              <span className="vc-profile-badge-name">
+                {badge?.name || badge?.slug || "Badge"}
+              </span>
+            </div>
+          )}
+
+          <div className="vc-profile-actions">
+            {canFollow && (
+              <button
+                type="button"
+                className={`vc-profile-action-button ${
+                  isFollowing ? "is-following" : "is-primary"
+                }`}
+                onClick={onFollow}
+                disabled={followLoading}
+              >
+                {isFollowing ? (
+                  <UserCheck size={17} />
+                ) : (
+                  <UserPlus size={17} />
+                )}
+
+                {followLoading
+                  ? fr
+                    ? "Chargement..."
+                    : "Ð—Ð°Ð³Ñ€ÑƒÐ·ÐºÐ°..."
+                  : isFollowing
+                    ? fr
+                      ? "AbonnÃ©"
+                      : "Ð’Ñ‹ Ð¿Ð¾Ð´Ð¿Ð¸ÑÐ°Ð½Ñ‹"
+                    : fr
+                      ? "Suivre"
+                      : "ÐŸÐ¾Ð´Ð¿Ð¸ÑÐ°Ñ‚ÑŒÑÑ"}
+              </button>
+            )}
+
+            {!isOwner && (
+              <button
+                type="button"
+                className="vc-profile-action-button is-secondary"
+                onClick={onMessage}
+              >
+                <MessageCircle size={17} />
+                {fr ? "Message" : "ÐÐ°Ð¿Ð¸ÑÐ°Ñ‚ÑŒ"}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {stats && (
+        <div className="vc-profile-stats">
+          {statItems.map((item) => {
+            const Icon = item.icon;
+
+            return (
+              <div className="vc-profile-stat" key={item.label}>
+                <span className="vc-profile-stat-icon">
+                  <Icon size={17} />
+                </span>
+
+                <span className="vc-profile-stat-value">
+                  {formatNumber(item.value, locale)}
+                </span>
+
+                <span className="vc-profile-stat-label">
+                  {item.label}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+
+
+==========================================================================================
+FILE: apps\web\package.json
+==========================================================================================
+{
+  "name": "@vice-city/web",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --turbopack",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.7.0",
+    "@supabase/supabase-js": "^2.57.0",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.468.0",
+    "next": "^16.1.0",
+    "next-themes": "^0.4.6",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tailwind-merge": "^3.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^16.1.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.9.0"
+  }
+}

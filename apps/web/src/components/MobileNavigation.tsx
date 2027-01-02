@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -25,7 +25,7 @@ import {
   Bookmark,
   PlusCircle,
 } from "lucide-react";
-import { useLanguage } from "./LanguageProvider";
+import { useLanguage, type Locale } from "./LanguageProvider";
 
 const primaryItems = [
   { href: "/feed", key: "feed", icon: House },
@@ -35,67 +35,21 @@ const primaryItems = [
 ] as const;
 
 const secondaryItems = [
-  {
-    href: "/create",
-    icon: PlusCircle,
-    fr: "Publier",
-    ru: "Создать",
-  },
-  {
-    href: "/marketplace",
-    icon: ShoppingBag,
-    fr: "Marketplace",
-    ru: "Маркетплейс",
-  },
-  {
-    href: "/store",
-    icon: Store,
-    fr: "CITY Store",
-    ru: "CITY Store",
-  },
-  {
-    href: "/communities",
-    icon: Users,
-    fr: "Communautés",
-    ru: "Сообщества",
-  },
-  {
-    href: "/events",
-    icon: CalendarDays,
-    fr: "Événements",
-    ru: "События",
-  },
-  {
-    href: "/wallet",
-    icon: Wallet,
-    fr: "Portefeuille",
-    ru: "Кошелёк",
-  },
-  {
-    href: "/premium",
-    icon: Crown,
-    fr: "Premium",
-    ru: "Premium",
-  },
-  {
-    href: "/notifications",
-    icon: Bell,
-    fr: "Notifications",
-    ru: "Уведомления",
-  },
-  {
-    href: "/saved",
-    icon: Bookmark,
-    fr: "Enregistrés",
-    ru: "Сохранённое",
-  },
-  {
-    href: "/settings",
-    icon: Settings,
-    fr: "Paramètres",
-    ru: "Настройки",
-  },
+  { href: "/create", key: "create", icon: PlusCircle },
+  { href: "/marketplace", key: "marketplace", icon: ShoppingBag },
+  { href: "/store", key: "store", icon: Store },
+  { href: "/communities", key: "communities", icon: Users },
+  { href: "/events", key: "events", icon: CalendarDays },
+  { href: "/wallet", key: "wallet", icon: Wallet },
+  { href: "/premium", key: "premium", icon: Crown },
+  { href: "/notifications", key: "notifications", icon: Bell },
+  { href: "/saved", key: "saved", icon: Bookmark },
+  { href: "/settings", key: "settings", icon: Settings },
 ] as const;
+
+const localeOptions: Locale[] = [
+  "fr", "ru", "en", "es",
+];
 
 export default function MobileNavigation() {
   const pathname = usePathname();
@@ -109,7 +63,7 @@ export default function MobileNavigation() {
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + "/");
 
-  const languageLabel = locale === "fr" ? "Navigation" : "Навигация";
+  const languageLabel = t("menu");
 
   return (
     <nav className="vc-mobile-nav" aria-label="VICE CITY navigation">
@@ -121,9 +75,7 @@ export default function MobileNavigation() {
             <div className="vc-expanded-heading">
               <div>
                 <span className="vc-expanded-eyebrow">VICE CITY</span>
-                <strong>
-                  {locale === "fr" ? "Tout votre espace" : "Всё пространство"}
-                </strong>
+                <strong>{t("account")}</strong>
               </div>
               <span className="vc-expanded-count">
                 {secondaryItems.length}
@@ -134,7 +86,7 @@ export default function MobileNavigation() {
               {secondaryItems.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
-                const label = locale === "fr" ? item.fr : item.ru;
+                const label = t(item.key);
 
                 return (
                   <Link
@@ -175,11 +127,14 @@ export default function MobileNavigation() {
                   aria-label={t("language")}
                   value={locale}
                   onChange={(event) =>
-                    setLocale(event.target.value as "fr" | "ru")
+                    setLocale(event.target.value as Locale)
                   }
                 >
-                  <option value="fr">FR</option>
-                  <option value="ru">RU</option>
+                  {localeOptions.map((code) => (
+                    <option key={code} value={code}>
+                      {code.toUpperCase()}
+                    </option>
+                  ))}
                 </select>
               </label>
             </div>
@@ -189,7 +144,7 @@ export default function MobileNavigation() {
         <div className="vc-capsule-links">
           {primaryItems.map((item) => {
             const active = isActive(item.href);
-            const label = t(item.key as Parameters<typeof t>[0]);
+            const label = t(item.key);
             const Icon = item.icon;
 
             return (
@@ -224,9 +179,9 @@ export default function MobileNavigation() {
           type="button"
           className="vc-expand-toggle"
           onClick={() => setExpanded((current) => !current)}
-          aria-label={expanded ? "Réduire la navigation" : languageLabel}
+          aria-label={expanded ? t("menu") : languageLabel}
           aria-expanded={expanded}
-          title={expanded ? "Réduire" : languageLabel}
+          title={languageLabel}
         >
           {expanded ? (
             <ChevronDown size={20} strokeWidth={2.3} />

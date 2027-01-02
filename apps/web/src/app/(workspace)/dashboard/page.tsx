@@ -23,7 +23,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { useLanguage } from "@/components/LanguageProvider";
+import { useLanguage, type Locale } from "@/components/LanguageProvider";
 import "./dashboard.css";
 
 type Profile = {
@@ -169,9 +169,9 @@ function initials(name: string) {
     .join("") || "VC";
 }
 
-function formatDate(value: string, locale: "fr" | "ru") {
+function formatDate(value: string, locale: Locale) {
   try {
-    return new Intl.DateTimeFormat(locale === "fr" ? "fr-FR" : "ru-RU", {
+    return new Intl.DateTimeFormat(locale, {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -181,27 +181,27 @@ function formatDate(value: string, locale: "fr" | "ru") {
   }
 }
 
-function relativeDate(value: string, locale: "fr" | "ru") {
+function relativeDate(value: string, locale: Locale) {
   const date = new Date(value);
   const delta = Math.max(0, Date.now() - date.getTime());
   const minutes = Math.floor(delta / 60000);
 
-  if (minutes < 1) return locale === "fr" ? "À l’instant" : "Только что";
-  if (minutes < 60) {
-    return locale === "fr" ? `Il y a ${minutes} min` : `${minutes} мин. назад`;
-  }
+  const relative = new Intl.RelativeTimeFormat(locale, {
+    numeric: "auto",
+  });
+
+  if (minutes < 1) return relative.format(0, "second");
+  if (minutes < 60) return relative.format(-minutes, "minute");
 
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) {
-    return locale === "fr" ? `Il y a ${hours} h` : `${hours} ч. назад`;
-  }
+  if (hours < 24) return relative.format(-hours, "hour");
 
   return formatDate(value, locale);
 }
 
 export default function DashboardPage() {
   const { locale } = useLanguage();
-  const t = TEXT[locale];
+  const t = TEXT[locale === "ru" ? "ru" : "fr"];
   const [data, setData] = useState<DashboardData>(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

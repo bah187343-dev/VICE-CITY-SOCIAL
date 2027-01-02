@@ -1,0 +1,166 @@
+VICE CITY — INVENTAIRE INTERNATIONALISATION
+Date : 02/01/2027 00:09:38
+Dossier : C:\Users\bah18\OneDrive\Documents\VICE-CITY-REBUILD\VICE-CITY-REBUILD\apps\web\src
+
+RÉSUMÉ
+Fichiers analysés : 125
+Fichiers utilisant déjà le système de langue : 37
+Fichiers avec textes visibles potentiels : 65
+Fichiers avec logique de locale : 41
+
+==================================================
+PAGES ET ROUTES
+Nombre de fichiers : 51
+==================================================
+app\(admin)\admin\communities\page.tsx — 6 lignes [TEXTE POTENTIEL]
+app\(admin)\admin\layout.tsx — 57 lignes [TEXTE POTENTIEL]
+app\(admin)\admin\marketplace\page.tsx — 6 lignes [TEXTE POTENTIEL]
+app\(admin)\admin\page.tsx — 6 lignes [TEXTE POTENTIEL]
+app\(admin)\admin\reports\page.tsx — 6 lignes [TEXTE POTENTIEL]
+app\(admin)\admin\settings\page.tsx — 6 lignes [TEXTE POTENTIEL]
+app\(admin)\admin\store\page.tsx — 6 lignes [TEXTE POTENTIEL]
+app\(admin)\admin\subscriptions\page.tsx — 6 lignes [TEXTE POTENTIEL]
+app\(admin)\admin\users\page.tsx — 6 lignes [TEXTE POTENTIEL]
+app\(admin)\admin\wallet\page.tsx — 6 lignes [TEXTE POTENTIEL]
+app\(auth)\forgot-password\page.tsx — 6 lignes [TEXTE POTENTIEL]
+app\(auth)\login\page.tsx — 996 lignes [TEXTE POTENTIEL, LOCALE]
+app\(auth)\register\page.tsx — 922 lignes [TEXTE POTENTIEL]
+app\(auth)\reset-password\page.tsx — 6 lignes [TEXTE POTENTIEL]
+app\(workspace)\communities\[communityId]\page.tsx — 269 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\communities\create\page.tsx — 166 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\communities\page.tsx — 270 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\dashboard\page.tsx — 634 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\events\[eventId]\page.tsx — 363 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\events\create\page.tsx — 690 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\events\page.tsx — 383 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\explore\page.tsx — 6 lignes
+app\(workspace)\feed\page.tsx — 40 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\layout.tsx — 13 lignes [LANGUE]
+app\(workspace)\marketplace\[listingId]\page.tsx — 316 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\marketplace\create\page.tsx — 617 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\marketplace\page.tsx — 474 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\messages\[conversationId]\page.tsx — 445 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\messages\page.tsx — 570 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\premium\page.tsx — 6 lignes
+app\(workspace)\profile\[username]\page.tsx — 394 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\profile\page.tsx — 489 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\search\page.tsx — 6 lignes
+app\(workspace)\settings\appearance\page.tsx — 126 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\settings\language\page.tsx — 85 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\settings\notifications\page.tsx — 167 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\settings\page.tsx — 93 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\settings\privacy\page.tsx — 172 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\settings\profile\page.tsx — 391 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\settings\security\page.tsx — 158 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\shorts\page.tsx — 6 lignes [TEXTE POTENTIEL]
+app\(workspace)\store\[itemId]\page.tsx — 617 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\store\page.tsx — 554 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\store\premium\page.tsx — 461 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\(workspace)\stories\page.tsx — 6 lignes [TEXTE POTENTIEL]
+app\(workspace)\wallet\page.tsx — 516 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+app\api\premium\purchase\route.ts — 148 lignes
+app\boutons\page.tsx — 55 lignes [TEXTE POTENTIEL]
+app\layout.tsx — 56 lignes
+app\manifest.ts — 34 lignes
+app\page.tsx — 1983 lignes [TEXTE POTENTIEL, LOCALE]
+
+==================================================
+COMPOSANTS
+Nombre de fichiers : 43
+==================================================
+components\admin\AdminShell.tsx — 0 lignes
+components\BrandLogo.tsx — 89 lignes
+components\ComingSoonPage.tsx — 92 lignes [TEXTE POTENTIEL]
+components\community\CommunityCard.tsx — 36 lignes [TEXTE POTENTIEL]
+components\discovery\DiscoveryHub.tsx — 415 lignes [TEXTE POTENTIEL, LOCALE]
+components\feed\backup-feed-style-20270101-124428\FeedComposer.tsx — 119 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+components\feed\backup-feed-style-20270101-124428\FeedList.tsx — 442 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+components\feed\backup-feed-style-20270101-124428\FeedPost.tsx — 340 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+components\feed\FeedComposer.tsx — 668 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+components\feed\FeedList.tsx — 655 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+components\feed\FeedPost.backup-20270101-125317.tsx — 411 lignes [TEXTE POTENTIEL, LOCALE]
+components\feed\FeedPost.tsx — 736 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+components\LanguageProvider.tsx — 232 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+components\layout\MobileNavigation.tsx — 0 lignes
+components\layout\PageContainer.tsx — 0 lignes
+components\layout\Sidebar.tsx — 0 lignes
+components\layout\Topbar.tsx — 0 lignes
+components\layout\WorkspaceShell.tsx — 0 lignes
+components\marketplace\ListingCard.tsx — 0 lignes
+components\messages\ConversationList.tsx — 0 lignes
+components\messages\ConversationView.tsx — 0 lignes
+components\MobileNavigation.tsx — 195 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+components\profile\ProfileHeader.tsx — 380 lignes [TEXTE POTENTIEL, LOCALE]
+components\profile\ProfileTabs.tsx — 23 lignes [TEXTE POTENTIEL, LOCALE]
+components\providers\LanguageProvider.tsx — 0 lignes
+components\providers\ThemeProvider.tsx — 24 lignes
+components\settings\SettingsShell.tsx — 192 lignes [LANGUE, TEXTE POTENTIEL, LOCALE]
+components\Sidebar.tsx — 94 lignes [LANGUE, TEXTE POTENTIEL]
+components\store\StoreItemCard.tsx — 0 lignes
+components\Topbar.tsx — 19 lignes [TEXTE POTENTIEL]
+components\ui\Avatar.tsx — 0 lignes
+components\ui\Badge.tsx — 0 lignes
+components\ui\Button.tsx — 0 lignes
+components\ui\Input.tsx — 0 lignes
+components\ui\Modal.tsx — 0 lignes
+components\vc-button\AsyncButton.tsx — 28 lignes
+components\vc-button\Button.tsx — 75 lignes [TEXTE POTENTIEL]
+components\vc-button\button.types.ts — 41 lignes [TEXTE POTENTIEL]
+components\vc-button\FloatingActionButton.tsx — 16 lignes [TEXTE POTENTIEL]
+components\vc-button\IconButton.tsx — 9 lignes [TEXTE POTENTIEL]
+components\vc-button\index.ts — 7 lignes
+components\vc-button\PremiumButton.tsx — 14 lignes
+components\WorkspaceShell.tsx — 28 lignes
+
+==================================================
+FONCTIONNALITÉS
+Nombre de fichiers : 20
+==================================================
+features\admin\actions.ts — 0 lignes
+features\admin\queries.ts — 0 lignes
+features\auth\actions.ts — 0 lignes
+features\auth\queries.ts — 0 lignes
+features\communities\actions.ts — 0 lignes
+features\communities\queries.ts — 0 lignes
+features\feed\actions.ts — 0 lignes
+features\feed\queries.ts — 0 lignes
+features\marketplace\actions.ts — 0 lignes
+features\marketplace\queries.ts — 0 lignes
+features\messages\actions.ts — 0 lignes
+features\messages\queries.ts — 0 lignes
+features\premium\actions.ts — 0 lignes
+features\premium\queries.ts — 0 lignes
+features\profile\actions.ts — 0 lignes
+features\profile\queries.ts — 0 lignes
+features\store\actions.ts — 0 lignes
+features\store\queries.ts — 0 lignes
+features\wallet\actions.ts — 0 lignes
+features\wallet\queries.ts — 0 lignes
+
+==================================================
+AUTRES
+Nombre de fichiers : 3
+==================================================
+i18n\config.ts — 0 lignes
+i18n\dictionaries\fr.ts — 0 lignes
+i18n\dictionaries\ru.ts — 0 lignes
+
+==================================================
+BIBLIOTHÈQUES
+Nombre de fichiers : 6
+==================================================
+lib\permissions.ts — 0 lignes
+lib\supabase\client.ts — 23 lignes
+lib\supabase\middleware.ts — 0 lignes
+lib\supabase\server.ts — 37 lignes
+lib\utils.ts — 0 lignes
+lib\validation.ts — 0 lignes
+
+==================================================
+TYPES
+Nombre de fichiers : 2
+==================================================
+types\database.ts — 0 lignes
+types\domain.ts — 0 lignes
+
+FIN DE L'INVENTAIRE

@@ -93,13 +93,61 @@ const copy = {
     contactNote: "VICE CITY не обрабатывает платежи и не управляет регистрацией. Оплата производится напрямую через выбранный организатором сервис.",
     deadline: "СРОК РЕГИСТРАЦИИ",
   },
+  en: {
+    back: "All events",
+    loading: "Loading event...",
+    unavailable: "Event unavailable",
+    unavailableText: "This event is no longer available or does not exist.",
+    description: "About this event",
+    noDescription: "No description provided.",
+    organizer: "ORGANIZED BY",
+    profile: "View profile",
+    information: "INFORMATION",
+    date: "DATE AND TIME",
+    location: "LOCATION",
+    locationPending: "Address to be confirmed",
+    capacity: "CAPACITY",
+    places: "places",
+    participation: "ATTENDANCE",
+    free: "Free",
+    paid: "Paid",
+    paymentNote: "Ticket payment is made on the external website provided by the organizer.",
+    buyTicket: "Buy a ticket",
+    contact: "Contact the organizer",
+    contactNote: "VICE CITY does not process payments or manage registrations. Payment is made directly through the service selected by the organizer.",
+    deadline: "REGISTRATION DEADLINE",
+  },
+  es: {
+    back: "Todos los eventos",
+    loading: "Cargando evento...",
+    unavailable: "Evento no disponible",
+    unavailableText: "Este evento ya no está disponible o no existe.",
+    description: "Acerca del evento",
+    noDescription: "No se ha proporcionado ninguna descripción.",
+    organizer: "ORGANIZADO POR",
+    profile: "Ver perfil",
+    information: "INFORMACIÓN",
+    date: "FECHA Y HORA",
+    location: "UBICACIÓN",
+    locationPending: "Dirección por confirmar",
+    capacity: "AFORO",
+    places: "plazas",
+    participation: "ASISTENCIA",
+    free: "Gratis",
+    paid: "De pago",
+    paymentNote: "La entrada se paga en el sitio web externo indicado por el organizador.",
+    buyTicket: "Comprar entrada",
+    contact: "Contactar con el organizador",
+    contactNote: "VICE CITY no procesa pagos ni gestiona inscripciones. El pago se realiza directamente a través del servicio elegido por el organizador.",
+    deadline: "FECHA LÍMITE DE INSCRIPCIÓN",
+  },
 };
 
 export default function EventDetailPage() {
   const params = useParams<{ eventId: string }>();
   const { locale } = useLanguage();
-  const ru = locale === "ru";
-  const t = copy[ru ? "ru" : "fr"];
+  const t = copy[locale];
+  const localeTag = locale === "ru" ? "ru-RU" : locale === "en" ? "en-GB" : locale === "es" ? "es-ES" : "fr-FR";
 
   const [event, setEvent] = useState<EventItem | null>(null);
   const [organizer, setOrganizer] = useState<Profile | null>(null);
@@ -155,7 +203,7 @@ export default function EventDetailPage() {
   }, [params.eventId]);
 
   const date = (value: string) =>
-    new Date(value).toLocaleDateString(ru ? "ru-RU" : "fr-FR", {
+    new Date(value).toLocaleDateString(localeTag, {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -163,7 +211,7 @@ export default function EventDetailPage() {
     });
 
   const time = (value: string) =>
-    new Date(value).toLocaleTimeString(ru ? "ru-RU" : "fr-FR", {
+    new Date(value).toLocaleTimeString(localeTag, {
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -195,7 +243,7 @@ export default function EventDetailPage() {
   const organizerName =
     organizer?.display_name ||
     organizer?.username ||
-    (ru ? "Организатор" : "Organisateur");
+    (locale === "ru" ? "Организатор" : locale === "en" ? "Organizer" : locale === "es" ? "Organizador" : "Organisateur");
 
   const contactHref = organizer?.username
     ? `/profile/${organizer.username}`

@@ -24,7 +24,8 @@ export default function CommunityDetailPage() {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const { locale } = useLanguage();
-  const fr = locale === "fr";
+  const tx = (fr: string, ru: string, en: string, es: string) =>
+    locale === "fr" ? fr : locale === "ru" ? ru : locale === "en" ? en : es;
 
   const [community, setCommunity] = useState<Community | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
@@ -51,7 +52,7 @@ export default function CommunityDetailPage() {
 
     if (communityError || !row) {
       setCommunity(null);
-      setError(fr ? "Communauté introuvable ou accès non autorisé." : "Сообщество не найдено или доступ запрещён.");
+      setError(tx("Communauté introuvable ou accès non autorisé.", "Сообщество не найдено или доступ запрещён.", "Community not found or access denied.", "Comunidad no encontrada o acceso denegado."));
       setLoading(false);
       return;
     }
@@ -99,7 +100,7 @@ export default function CommunityDetailPage() {
     }
 
     setLoading(false);
-  }, [supabase, params.communityId, fr]);
+  }, [supabase, params.communityId, locale]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -139,7 +140,7 @@ export default function CommunityDetailPage() {
   }
 
   async function removeMember(memberId: string) {
-    if (!community || !window.confirm(fr ? "Retirer ce membre ?" : "Удалить этого участника?")) return;
+    if (!community || !window.confirm(tx("Retirer ce membre ?", "Удалить этого участника?", "Remove this member?", "¿Eliminar a este miembro?"))) return;
     setBusy(true);
     const { error: deleteError } = await supabase.from("community_members")
       .delete().eq("community_id", community.id).eq("user_id", memberId);
@@ -148,15 +149,15 @@ export default function CommunityDetailPage() {
     setBusy(false);
   }
 
-  if (loading) return <main className="vc-communities"><div className="vc-community-state">{fr ? "Chargement..." : "Загрузка..."}</div></main>;
-  if (!community) return <main className="vc-communities"><Link href="/communities" className="vc-community-back"><ArrowLeft size={17} /> {fr ? "Communautés" : "Сообщества"}</Link><div className="vc-community-state error">{error}</div></main>;
+  if (loading) return <main className="vc-communities"><div className="vc-community-state">{tx("Chargement...", "Загрузка...", "Loading...", "Cargando...")}</div></main>;
+  if (!community) return <main className="vc-communities"><Link href="/communities" className="vc-community-back"><ArrowLeft size={17} /> {tx("Communautés", "Сообщества", "Communities", "Comunidades")}</Link><div className="vc-community-state error">{error}</div></main>;
 
   const owner = profiles[community.owner_id];
   const full = community.max_members !== null && members.length >= community.max_members;
 
   return (
     <main className="vc-communities vc-community-detail-page">
-      <Link href="/communities" className="vc-community-back"><ArrowLeft size={17} /> {fr ? "Toutes les communautés" : "Все сообщества"}</Link>
+      <Link href="/communities" className="vc-community-back"><ArrowLeft size={17} /> {tx("Toutes les communautés", "Все сообщества", "All communities", "Todas las comunidades")}</Link>
       <section className="vc-community-detail-hero">
         {community.cover_url
           ? <img className="vc-community-detail-cover" src={community.cover_url} alt="" />
@@ -171,7 +172,7 @@ export default function CommunityDetailPage() {
               <h1>{community.name}</h1>
               {community.is_verified && <ShieldCheck size={21} />}
             </div>
-            <p>{fr ? "Créée par" : "Создатель"} {owner?.display_name || owner?.username || "VICE CITY"}</p>
+            <p>{tx("Créée par", "Создатель", "Created by", "Creada por")} {owner?.display_name || owner?.username || "VICE CITY"}</p>
           </div>
         </div>
       </section>
@@ -179,24 +180,24 @@ export default function CommunityDetailPage() {
       <div className="vc-community-detail-grid">
         <section className="vc-community-detail-main">
           <div className="vc-community-panel">
-            <span className="vc-community-kicker">{fr ? "À PROPOS" : "О СООБЩЕСТВЕ"}</span>
-            <h2>{fr ? "Bienvenue dans notre espace." : "Добро пожаловать в наше пространство."}</h2>
-            <p className="vc-community-long-description">{community.description || (fr ? "Aucune description pour le moment." : "Пока нет описания.")}</p>
+            <span className="vc-community-kicker">{tx("À PROPOS", "О СООБЩЕСТВЕ", "ABOUT", "ACERCA DE")}</span>
+            <h2>{tx("Bienvenue dans notre espace.", "Добро пожаловать в наше пространство.", "Welcome to our space.", "Te damos la bienvenida a nuestro espacio.")}</h2>
+            <p className="vc-community-long-description">{community.description || (tx("Aucune description pour le moment.", "Пока нет описания.", "No description yet.", "Todavía no hay descripción."))}</p>
             <div className="vc-community-detail-tags">
-              <span><Users size={15} /> {members.length} {fr ? "membres" : "участников"}</span>
-              <span><Lock size={15} /> {community.visibility === "public" ? (fr ? "Publique" : "Публичное") : community.visibility === "private" ? (fr ? "Privée" : "Закрытое") : (fr ? "Secrète" : "Секретное")}</span>
-              <span>{community.membership_type === "paid" ? `${community.membership_price.toLocaleString()} V-Coins` : (fr ? "Gratuite" : "Бесплатное")}</span>
+              <span><Users size={15} /> {members.length} {tx("membres", "участников", "members", "miembros")}</span>
+              <span><Lock size={15} /> {community.visibility === "public" ? (tx("Publique", "Публичное", "Public", "Pública")) : community.visibility === "private" ? (tx("Privée", "Закрытое", "Private", "Privada")) : (tx("Secrète", "Секретное", "Secret", "Secreta"))}</span>
+              <span>{community.membership_type === "paid" ? `${community.membership_price.toLocaleString()} V-Coins` : (tx("Gratuite", "Бесплатное", "Free", "Gratuita"))}</span>
             </div>
           </div>
 
           {isManager && requests.length > 0 && (
             <div className="vc-community-panel">
-              <span className="vc-community-kicker">{fr ? "ADMINISTRATION" : "УПРАВЛЕНИЕ"}</span>
-              <h2>{fr ? "Demandes d'adhésion" : "Заявки на вступление"}</h2>
+              <span className="vc-community-kicker">{tx("ADMINISTRATION", "УПРАВЛЕНИЕ", "MANAGEMENT", "ADMINISTRACIÓN")}</span>
+              <h2>{tx("Demandes d'adhésion", "Заявки на вступление", "Membership requests", "Solicitudes de membresía")}</h2>
               <div className="vc-community-request-list">
                 {requests.map((request) => (
                   <div className="vc-community-request" key={request.id}>
-                    <div><strong>{profiles[request.user_id]?.display_name || profiles[request.user_id]?.username || request.user_id.slice(0, 8)}</strong><p>{request.message || (fr ? "Aucun message." : "Без сообщения.")}</p></div>
+                    <div><strong>{profiles[request.user_id]?.display_name || profiles[request.user_id]?.username || request.user_id.slice(0, 8)}</strong><p>{request.message || (tx("Aucun message.", "Без сообщения.", "No message.", "Sin mensaje."))}</p></div>
                     <div className="vc-community-request-actions">
                       <button type="button" disabled={busy} onClick={() => void review(request.id, true)}><Check size={16} /></button>
                       <button type="button" disabled={busy} onClick={() => void review(request.id, false)}><X size={16} /></button>
@@ -208,8 +209,8 @@ export default function CommunityDetailPage() {
           )}
 
           <div className="vc-community-panel">
-            <span className="vc-community-kicker">{fr ? "LE CERCLE" : "УЧАСТНИКИ"}</span>
-            <h2>{fr ? "Membres" : "Участники"} <span className="vc-community-inline-count">{members.length}</span></h2>
+            <span className="vc-community-kicker">{tx("LE CERCLE", "УЧАСТНИКИ", "THE CIRCLE", "EL CÍRCULO")}</span>
+            <h2>{tx("Membres", "Участники", "Members", "Miembros")} <span className="vc-community-inline-count">{members.length}</span></h2>
             <div className="vc-community-members">
               {members.map((member) => {
                 const profile = profiles[member.user_id];
@@ -220,10 +221,10 @@ export default function CommunityDetailPage() {
                     </div>
                     <div className="vc-community-member-copy">
                       <strong>{profile?.display_name || profile?.username || "VICE CITY member"}</strong>
-                      <small>{member.member_role === "owner" ? (fr ? "Propriétaire" : "Владелец") : member.member_role === "admin" ? "Admin" : member.member_role === "moderator" ? (fr ? "Modérateur" : "Модератор") : (fr ? "Membre" : "Участник")}</small>
+                      <small>{member.member_role === "owner" ? (tx("Propriétaire", "Владелец", "Owner", "Propietario")) : member.member_role === "admin" ? "Admin" : member.member_role === "moderator" ? (tx("Modérateur", "Модератор", "Moderator", "Moderador")) : (tx("Membre", "Участник", "Member", "Miembro"))}</small>
                     </div>
                     {isManager && member.user_id !== userId && member.member_role !== "owner" && (
-                      <button type="button" className="vc-community-remove" disabled={busy} onClick={() => void removeMember(member.user_id)}>{fr ? "Retirer" : "Удалить"}</button>
+                      <button type="button" className="vc-community-remove" disabled={busy} onClick={() => void removeMember(member.user_id)}>{tx("Retirer", "Удалить", "Remove", "Eliminar")}</button>
                     )}
                   </div>
                 );
@@ -234,34 +235,34 @@ export default function CommunityDetailPage() {
 
         <aside className="vc-community-detail-aside">
           <div className="vc-community-panel vc-community-join-panel">
-            <span className="vc-community-kicker">{fr ? "REJOINDRE LE CERCLE" : "ВСТУПИТЬ В СООБЩЕСТВО"}</span>
-            <h2>{isMember ? (fr ? "Tu es membre." : "Ты участник.") : (fr ? "Ton prochain cercle t'attend." : "Твоё новое сообщество ждёт.")}</h2>
+            <span className="vc-community-kicker">{tx("REJOINDRE LE CERCLE", "ВСТУПИТЬ В СООБЩЕСТВО", "JOIN THE CIRCLE", "ÚNETE AL CÍRCULO")}</span>
+            <h2>{isMember ? (tx("Tu es membre.", "Ты участник.", "You are a member.", "Ya eres miembro.")) : (tx("Ton prochain cercle t'attend.", "Твоё новое сообщество ждёт.", "Your next circle is waiting for you.", "Tu próximo círculo te está esperando."))}</h2>
             {isMember ? (
-              <div className="vc-community-success"><ShieldCheck size={19} /> {fr ? "Adhésion active" : "Участие активно"}</div>
+              <div className="vc-community-success"><ShieldCheck size={19} /> {tx("Adhésion active", "Участие активно", "Membership active", "Membresía activa")}</div>
             ) : pendingRequest ? (
-              <div className="vc-community-pending">{fr ? "Ta demande est en attente de validation." : "Твоя заявка ожидает подтверждения."}</div>
+              <div className="vc-community-pending">{tx("Ta demande est en attente de validation.", "Твоя заявка ожидает подтверждения.", "Your request is awaiting approval.", "Tu solicitud está pendiente de aprobación.")}</div>
             ) : community.membership_type === "paid" ? (
-              <div className="vc-community-warning">{fr ? "L'adhésion payante sera disponible lorsque le paiement sécurisé sera activé." : "Платное членство станет доступно после подключения безопасной оплаты."}</div>
+              <div className="vc-community-warning">{tx("L'adhésion payante sera disponible lorsque le paiement sécurisé sera activé.", "Платное членство станет доступно после подключения безопасной оплаты.", "Paid membership will be available once secure payments are enabled.", "La membresía de pago estará disponible cuando se habiliten los pagos seguros.")}</div>
             ) : community.visibility === "secret" ? (
-              <div className="vc-community-warning">{fr ? "Cette communauté est accessible uniquement sur invitation." : "Это сообщество доступно только по приглашению."}</div>
+              <div className="vc-community-warning">{tx("Cette communauté est accessible uniquement sur invitation.", "Это сообщество доступно только по приглашению.", "This community is available by invitation only.", "Esta comunidad solo está disponible por invitación.")}</div>
             ) : (
               <>
-                {community.requires_approval && <p>{fr ? "Le responsable doit approuver ta demande." : "Администратор должен одобрить твою заявку."}</p>}
-                {community.requires_approval && <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={1000} placeholder={fr ? "Message facultatif (1 000 caractères max.)" : "Сообщение (необязательно, до 1000 символов)"} />}
+                {community.requires_approval && <p>{tx("Le responsable doit approuver ta demande.", "Администратор должен одобрить твою заявку.", "The community manager must approve your request.", "El administrador debe aprobar tu solicitud.")}</p>}
+                {community.requires_approval && <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={1000} placeholder={tx("Message facultatif (1 000 caractères max.)", "Сообщение (необязательно, до 1000 символов)", "Optional message (max. 1,000 characters)", "Mensaje opcional (máx. 1.000 caracteres)")} />}
                 <button type="button" className="vc-community-primary vc-community-join-button" disabled={busy || full} onClick={() => void join()}>
-                  {busy ? (fr ? "Patiente..." : "Подождите...") : full ? (fr ? "Communauté complète" : "Сообщество заполнено") : community.requires_approval ? (fr ? "Envoyer une demande" : "Отправить заявку") : (fr ? "Rejoindre gratuitement" : "Вступить бесплатно")}
+                  {busy ? (tx("Patiente...", "Подождите...", "Please wait...", "Espera...")) : full ? (tx("Communauté complète", "Сообщество заполнено", "Community is full", "La comunidad está llena")) : community.requires_approval ? (tx("Envoyer une demande", "Отправить заявку", "Send a request", "Enviar solicitud")) : (tx("Rejoindre gratuitement", "Вступить бесплатно", "Join for free", "Unirse gratis"))}
                 </button>
               </>
             )}
             {error && <div className="vc-community-form-error">{error}</div>}
-            {community.max_members && <small>{members.length}/{community.max_members} {fr ? "places occupées" : "мест занято"}</small>}
+            {community.max_members && <small>{members.length}/{community.max_members} {tx("places occupées", "мест занято", "spots taken", "plazas ocupadas")}</small>}
           </div>
           <div className="vc-community-panel vc-community-owner-panel">
             <Crown size={20} />
-            <div><strong>{fr ? "Responsable" : "Администратор"}</strong><p>{owner?.display_name || owner?.username || "VICE CITY"}</p></div>
-            {owner?.username && <Link href={`/profile/${owner.username}`}>{fr ? "Profil" : "Профиль"}</Link>}
+            <div><strong>{tx("Responsable", "Администратор", "Manager", "Administrador")}</strong><p>{owner?.display_name || owner?.username || "VICE CITY"}</p></div>
+            {owner?.username && <Link href={`/profile/${owner.username}`}>{tx("Profil", "Профиль", "Profile", "Perfil")}</Link>}
           </div>
-          {isManager && <div className="vc-community-manager-note"><Settings2 size={16} /> {fr ? "Tu gères cette communauté." : "Ты управляешь этим сообществом."}</div>}
+          {isManager && <div className="vc-community-manager-note"><Settings2 size={16} /> {tx("Tu gères cette communauté.", "Ты управляешь этим сообществом.", "You manage this community.", "Gestionas esta comunidad.")}</div>}
         </aside>
       </div>
     </main>

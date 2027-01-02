@@ -1,0 +1,595 @@
+﻿COMPARAISON DES FICHIERS I18N
+
+
+========================================
+apps\web\src\components\LanguageProvider.tsx
+========================================
+
+--- VERSION ACTUELLE DU PROJET ---
+"use client";
+
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useSyncExternalStore,
+} from "react";
+
+export const SUPPORTED_LOCALES = [
+  "fr", "ru", "en", "ar", "es", "pt", "bs", "tr",
+] as const;
+
+export type Locale = (typeof SUPPORTED_LOCALES)[number];
+
+export const LOCALE_LABELS: Record<Locale, string> = {
+  fr: "FranÃ§ais",
+  ru: "Ð ÑƒÑÑÐºÐ¸Ð¹",
+  en: "English",
+  ar: "Ø§Ù„Ø¹Ø±Ø¨ÙŠØ©",
+  es: "EspaÃ±ol",
+  pt: "PortuguÃªs",
+  bs: "Bosanski",
+  tr: "TÃ¼rkÃ§e",
+};
+
+export const LOCALE_TAGS: Record<Locale, string> = {
+  fr: "fr-FR",
+  ru: "ru-RU",
+  en: "en-GB",
+  ar: "ar",
+  es: "es-ES",
+  pt: "pt-PT",
+  bs: "bs-BA",
+  tr: "tr-TR",
+};
+
+type Dictionary = {
+  home: string;
+  feed: string;
+  explore: string;
+  communities: string;
+  messages: string;
+  events: string;
+  marketplace: string;
+  store: string;
+  wallet: string;
+  profile: string;
+  settings: string;
+  premium: string;
+  search: string;
+  notifications: string;
+  menu: string;
+  logout: string;
+  account: string;
+  language: string;
+  light: string;
+  dark: string;
+  welcome: string;
+  subtitle: string;
+  create: string;
+  saved: string;
+};
+
+const translations: Record<Locale, Dictionary> = {
+  fr: {
+    home: "Accueil", feed: "Fil dâ€™actualitÃ©", explore: "DÃ©couvrir",
+    communities: "CommunautÃ©s", messages: "Messages", events: "Ã‰vÃ©nements",
+    marketplace: "Marketplace", store: "CITY Store", wallet: "Portefeuille",
+    profile: "Mon profil", settings: "ParamÃ¨tres", premium: "Premium",
+    search: "Rechercher", notifications: "Notifications", menu: "Navigation",
+    logout: "DÃ©connexion", account: "Mon espace", language: "Langue",
+    light: "Clair", dark: "Sombre", welcome: "Bienvenue sur VICE CITY",
+    subtitle: "Votre espace personnel", create: "Publier", saved: "EnregistrÃ©s",
+  },
+  ru: {
+    home: "Ð“Ð»Ð°Ð²Ð½Ð°Ñ", feed: "Ð›ÐµÐ½Ñ‚Ð°", explore: "ÐžÐ±Ð·Ð¾Ñ€",
+    communities: "Ð¡Ð¾Ð¾Ð±Ñ‰ÐµÑÑ‚Ð²Ð°", messages: "Ð¡Ð¾Ð¾Ð±Ñ‰ÐµÐ½Ð¸Ñ", events: "Ð¡Ð¾Ð±Ñ‹Ñ‚Ð¸Ñ",
+    marketplace: "ÐœÐ°Ñ€ÐºÐµÑ‚Ð¿Ð»ÐµÐ¹Ñ", store: "CITY Store", wallet: "ÐšÐ¾ÑˆÐµÐ»Ñ‘Ðº",
+    profile: "ÐœÐ¾Ð¹ Ð¿Ñ€Ð¾Ñ„Ð¸Ð»ÑŒ", settings: "ÐÐ°ÑÑ‚Ñ€Ð¾Ð¹ÐºÐ¸", premium: "Premium",
+    search: "ÐŸÐ¾Ð¸ÑÐº", notifications: "Ð£Ð²ÐµÐ´Ð¾Ð¼Ð»ÐµÐ½Ð¸Ñ", menu: "ÐÐ°Ð²Ð¸Ð³Ð°Ñ†Ð¸Ñ",
+    logout: "Ð’Ñ‹Ð¹Ñ‚Ð¸", account: "ÐœÐ¾Ñ‘ Ð¿Ñ€Ð¾ÑÑ‚Ñ€Ð°Ð½ÑÑ‚Ð²Ð¾", language: "Ð¯Ð·Ñ‹Ðº",
+    light: "Ð¡Ð²ÐµÑ‚Ð»Ð°Ñ Ñ‚ÐµÐ¼Ð°", dark: "Ð¢Ñ‘Ð¼Ð½Ð°Ñ Ñ‚ÐµÐ¼Ð°",
+    welcome: "Ð”Ð¾Ð±Ñ€Ð¾ Ð¿Ð¾Ð¶Ð°Ð»Ð¾Ð²Ð°Ñ‚ÑŒ Ð² VICE CITY",
+    subtitle: "Ð¢Ð²Ð¾Ñ‘ Ð»Ð¸Ñ‡Ð½Ð¾Ðµ Ð¿Ñ€Ð¾ÑÑ‚Ñ€Ð°Ð½ÑÑ‚Ð²Ð¾", create: "Ð¡Ð¾Ð·Ð´Ð°Ñ‚ÑŒ",
+    saved: "Ð¡Ð¾Ñ…Ñ€Ð°Ð½Ñ‘Ð½Ð½Ð¾Ðµ",
+  },
+  en: {
+    home: "Home", feed: "Feed", explore: "Explore",
+    communities: "Communities", messages: "Messages", events: "Events",
+    marketplace: "Marketplace", store: "CITY Store", wallet: "Wallet",
+    profile: "My profile", settings: "Settings", premium: "Premium",
+    search: "Search", notifications: "Notifications", menu: "Navigation",
+    logout: "Log out", account: "My space", language: "Language",
+    light: "Light", dark: "Dark", welcome: "Welcome to VICE CITY",
+    subtitle: "Your personal space", create: "Create post",
+    saved: "Saved",
+  },
+  ar: {
+    home: "Ø§Ù„Ø±Ø¦ÙŠØ³ÙŠØ©", feed: "Ø¢Ø®Ø± Ø§Ù„Ø£Ø®Ø¨Ø§Ø±", explore: "Ø§Ø³ØªÙƒØ´Ù",
+    communities: "Ø§Ù„Ù…Ø¬ØªÙ…Ø¹Ø§Øª", messages: "Ø§Ù„Ø±Ø³Ø§Ø¦Ù„", events: "Ø§Ù„ÙØ¹Ø§Ù„ÙŠØ§Øª",
+    marketplace: "Ø§Ù„Ø³ÙˆÙ‚", store: "CITY Store", wallet: "Ø§Ù„Ù…Ø­ÙØ¸Ø©",
+    profile: "Ù…Ù„ÙÙŠ Ø§Ù„Ø´Ø®ØµÙŠ", settings: "Ø§Ù„Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª", premium: "Premium",
+    search: "Ø¨Ø­Ø«", notifications: "Ø§Ù„Ø¥Ø´Ø¹Ø§Ø±Ø§Øª", menu: "Ø§Ù„ØªÙ†Ù‚Ù„",
+    logout: "ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø®Ø±ÙˆØ¬", account: "Ù…Ø³Ø§Ø­ØªÙŠ", language: "Ø§Ù„Ù„ØºØ©",
+    light: "ÙØ§ØªØ­", dark: "Ø¯Ø§ÙƒÙ†", welcome: "Ù…Ø±Ø­Ø¨Ø§Ù‹ Ø¨Ùƒ ÙÙŠ VICE CITY",
+    subtitle: "Ù…Ø³Ø§Ø­ØªÙƒ Ø§Ù„Ø´Ø®ØµÙŠØ©", create: "Ø¥Ù†Ø´Ø§Ø¡ Ù…Ù†Ø´ÙˆØ±",
+    saved: "Ø§Ù„Ù…Ø­ÙÙˆØ¸Ø§Øª",
+  },
+  es: {
+    home: "Inicio", feed: "Noticias", explore: "Explorar",
+    communities: "Comunidades", messages: "Mensajes", events: "Eventos",
+    marketplace: "Marketplace", store: "CITY Store", wallet: "Cartera",
+    profile: "Mi perfil", settings: "ConfiguraciÃ³n", premium: "Premium",
+    search: "Buscar", notifications: "Notificaciones", menu: "NavegaciÃ³n",
+    logout: "Cerrar sesiÃ³n", account: "Mi espacio", language: "Idioma",
+    light: "Claro", dark: "Oscuro", welcome: "Bienvenido a VICE CITY",
+    subtitle: "Tu espacio personal", create: "Crear publicaciÃ³n",
+    saved: "Guardados",
+  },
+  pt: {
+    home: "InÃ­cio", feed: "Feed", explore: "Explorar",
+    communities: "Comunidades", messages: "Mensagens", events: "Eventos",
+    marketplace: "Marketplace", store: "CITY Store", wallet: "Carteira",
+    profile: "O meu perfil", settings: "DefiniÃ§Ãµes", premium: "Premium",
+    search: "Pesquisar", notifications: "NotificaÃ§Ãµes", menu: "NavegaÃ§Ã£o",
+    logout: "Terminar sessÃ£o", account: "O meu espaÃ§o", language: "Idioma",
+    light: "Claro", dark: "Escuro", welcome: "Bem-vindo Ã  VICE CITY",
+    subtitle: "O teu espaÃ§o pessoal", create: "Criar publicaÃ§Ã£o",
+    saved: "Guardados",
+  },
+  bs: {
+    home: "PoÄetna", feed: "Novosti", explore: "IstraÅ¾i",
+    communities: "Zajednice", messages: "Poruke", events: "DogaÄ‘aji",
+    marketplace: "Marketplace", store: "CITY Store", wallet: "NovÄanik",
+    profile: "Moj profil", settings: "Postavke", premium: "Premium",
+    search: "PretraÅ¾i", notifications: "ObavjeÅ¡tenja", menu: "Navigacija",
+    logout: "Odjava", account: "Moj prostor", language: "Jezik",
+    light: "Svijetla tema", dark: "Tamna tema",
+    welcome: "Dobro doÅ¡li u VICE CITY",
+    subtitle: "VaÅ¡ liÄni prostor", create: "Kreiraj objavu",
+    saved: "SaÄuvano",
+  },
+  tr: {
+    home: "Ana sayfa", feed: "AkÄ±ÅŸ", explore: "KeÅŸfet",
+    communities: "Topluluklar", messages: "Mesajlar", events: "Etkinlikler",
+    marketplace: "Pazar yeri", store: "CITY Store", wallet: "CÃ¼zdan",
+    profile: "Profilim", settings: "Ayarlar", premium: "Premium",
+    search: "Ara", notifications: "Bildirimler", menu: "Gezinme",
+    logout: "Ã‡Ä±kÄ±ÅŸ yap", account: "AlanÄ±m", language: "Dil",
+    light: "AÃ§Ä±k", dark: "Koyu", welcome: "VICE CITY'ye hoÅŸ geldin",
+    subtitle: "KiÅŸisel alanÄ±n", create: "GÃ¶nderi oluÅŸtur",
+    saved: "Kaydedilenler",
+  },
+};
+
+type TranslationKey = keyof Dictionary;
+
+type LanguageContextValue = {
+  locale: Locale;
+  setLocale: (locale: Locale) => void;
+  t: (key: TranslationKey) => string;
+};
+
+const STORAGE_KEY = "vice-city-language";
+const LOCALE_EVENT = "vice-city-language-change";
+
+function isLocale(value: string | null): value is Locale {
+  return SUPPORTED_LOCALES.includes(value as Locale);
+}
+
+function getLocaleSnapshot(): Locale {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  return isLocale(saved) ? saved : "fr";
+}
+
+function getServerLocale(): Locale {
+  return "fr";
+}
+
+function subscribeLocale(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(LOCALE_EVENT, callback);
+
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(LOCALE_EVENT, callback);
+  };
+}
+
+const LanguageContext = createContext<LanguageContextValue | null>(null);
+
+export function LanguageProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const locale = useSyncExternalStore(
+    subscribeLocale,
+    getLocaleSnapshot,
+    getServerLocale
+  );
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = locale === "ar" ? "rtl" : "ltr";
+  }, [locale]);
+
+  const setLocale = (value: Locale) => {
+    if (!isLocale(value)) return;
+    localStorage.setItem(STORAGE_KEY, value);
+    window.dispatchEvent(new Event(LOCALE_EVENT));
+  };
+
+  const t = (key: TranslationKey) => translations[locale][key];
+
+  return (
+    <LanguageContext.Provider value={{ locale, setLocale, t }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+}
+
+export function useLanguage() {
+  const context = useContext(LanguageContext);
+
+  if (!context) {
+    throw new Error("useLanguage doit Ãªtre utilisÃ© dans LanguageProvider");
+  }
+
+  return context;
+}
+
+--- VERSION DU ZIP ---
+"use client";
+
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useSyncExternalStore,
+} from "react";
+
+export const SUPPORTED_LOCALES = ["fr", "ru", "en", "es"] as const;
+
+export type Locale = (typeof SUPPORTED_LOCALES)[number];
+
+export const LOCALE_LABELS: Record<Locale, string> = {
+  fr: "FranÃ§ais",
+  ru: "Ð ÑƒÑÑÐºÐ¸Ð¹",
+  en: "English",
+  es: "EspaÃ±ol",
+};
+
+export const LOCALE_TAGS: Record<Locale, string> = {
+  fr: "fr-FR",
+  ru: "ru-RU",
+  en: "en-GB",
+  es: "es-ES",
+};
+
+type Dictionary = {
+  home: string;
+  feed: string;
+  explore: string;
+  communities: string;
+  messages: string;
+  events: string;
+  marketplace: string;
+  store: string;
+  wallet: string;
+  profile: string;
+  settings: string;
+  premium: string;
+  search: string;
+  notifications: string;
+  menu: string;
+  logout: string;
+  account: string;
+  language: string;
+  light: string;
+  dark: string;
+  welcome: string;
+  subtitle: string;
+  create: string;
+  saved: string;
+};
+
+const translations: Record<Locale, Dictionary> = {
+  fr: {
+    home: "Accueil", feed: "Fil dâ€™actualitÃ©", explore: "DÃ©couvrir",
+    communities: "CommunautÃ©s", messages: "Messages", events: "Ã‰vÃ©nements",
+    marketplace: "Marketplace", store: "CITY Store", wallet: "Portefeuille",
+    profile: "Mon profil", settings: "ParamÃ¨tres", premium: "Premium",
+    search: "Rechercher", notifications: "Notifications", menu: "Navigation",
+    logout: "DÃ©connexion", account: "Mon espace", language: "Langue",
+    light: "Clair", dark: "Sombre", welcome: "Bienvenue sur VICE CITY",
+    subtitle: "Votre espace personnel", create: "Publier", saved: "EnregistrÃ©s",
+  },
+  ru: {
+    home: "Ð“Ð»Ð°Ð²Ð½Ð°Ñ", feed: "Ð›ÐµÐ½Ñ‚Ð°", explore: "ÐžÐ±Ð·Ð¾Ñ€",
+    communities: "Ð¡Ð¾Ð¾Ð±Ñ‰ÐµÑÑ‚Ð²Ð°", messages: "Ð¡Ð¾Ð¾Ð±Ñ‰ÐµÐ½Ð¸Ñ", events: "Ð¡Ð¾Ð±Ñ‹Ñ‚Ð¸Ñ",
+    marketplace: "ÐœÐ°Ñ€ÐºÐµÑ‚Ð¿Ð»ÐµÐ¹Ñ", store: "CITY Store", wallet: "ÐšÐ¾ÑˆÐµÐ»Ñ‘Ðº",
+    profile: "ÐœÐ¾Ð¹ Ð¿Ñ€Ð¾Ñ„Ð¸Ð»ÑŒ", settings: "ÐÐ°ÑÑ‚Ñ€Ð¾Ð¹ÐºÐ¸", premium: "Premium",
+    search: "ÐŸÐ¾Ð¸ÑÐº", notifications: "Ð£Ð²ÐµÐ´Ð¾Ð¼Ð»ÐµÐ½Ð¸Ñ", menu: "ÐÐ°Ð²Ð¸Ð³Ð°Ñ†Ð¸Ñ",
+    logout: "Ð’Ñ‹Ð¹Ñ‚Ð¸", account: "ÐœÐ¾Ñ‘ Ð¿Ñ€Ð¾ÑÑ‚Ñ€Ð°Ð½ÑÑ‚Ð²Ð¾", language: "Ð¯Ð·Ñ‹Ðº",
+    light: "Ð¡Ð²ÐµÑ‚Ð»Ð°Ñ Ñ‚ÐµÐ¼Ð°", dark: "Ð¢Ñ‘Ð¼Ð½Ð°Ñ Ñ‚ÐµÐ¼Ð°",
+    welcome: "Ð”Ð¾Ð±Ñ€Ð¾ Ð¿Ð¾Ð¶Ð°Ð»Ð¾Ð²Ð°Ñ‚ÑŒ Ð² VICE CITY",
+    subtitle: "Ð¢Ð²Ð¾Ñ‘ Ð»Ð¸Ñ‡Ð½Ð¾Ðµ Ð¿Ñ€Ð¾ÑÑ‚Ñ€Ð°Ð½ÑÑ‚Ð²Ð¾", create: "Ð¡Ð¾Ð·Ð´Ð°Ñ‚ÑŒ",
+    saved: "Ð¡Ð¾Ñ…Ñ€Ð°Ð½Ñ‘Ð½Ð½Ð¾Ðµ",
+  },
+  en: {
+    home: "Home", feed: "Feed", explore: "Explore",
+    communities: "Communities", messages: "Messages", events: "Events",
+    marketplace: "Marketplace", store: "CITY Store", wallet: "Wallet",
+    profile: "My profile", settings: "Settings", premium: "Premium",
+    search: "Search", notifications: "Notifications", menu: "Navigation",
+    logout: "Log out", account: "My space", language: "Language",
+    light: "Light", dark: "Dark", welcome: "Welcome to VICE CITY",
+    subtitle: "Your personal space", create: "Create post",
+    saved: "Saved",
+  },
+  es: {
+    home: "Inicio", feed: "Noticias", explore: "Explorar",
+    communities: "Comunidades", messages: "Mensajes", events: "Eventos",
+    marketplace: "Marketplace", store: "CITY Store", wallet: "Cartera",
+    profile: "Mi perfil", settings: "ConfiguraciÃ³n", premium: "Premium",
+    search: "Buscar", notifications: "Notificaciones", menu: "NavegaciÃ³n",
+    logout: "Cerrar sesiÃ³n", account: "Mi espacio", language: "Idioma",
+    light: "Claro", dark: "Oscuro", welcome: "Bienvenido a VICE CITY",
+    subtitle: "Tu espacio personal", create: "Crear publicaciÃ³n",
+    saved: "Guardados",
+  },
+
+};
+
+type TranslationKey = keyof Dictionary;
+
+type LanguageContextValue = {
+  locale: Locale;
+  setLocale: (locale: Locale) => void;
+  t: (key: TranslationKey) => string;
+};
+
+const STORAGE_KEY = "vice-city-language";
+const LOCALE_EVENT = "vice-city-language-change";
+
+function isLocale(value: string | null): value is Locale {
+  return SUPPORTED_LOCALES.includes(value as Locale);
+}
+
+function getLocaleSnapshot(): Locale {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  return isLocale(saved) ? saved : "fr";
+}
+
+function getServerLocale(): Locale {
+  return "fr";
+}
+
+function subscribeLocale(callback: () => void) {
+  window.addEventListener("storage", callback);
+  window.addEventListener(LOCALE_EVENT, callback);
+
+  return () => {
+    window.removeEventListener("storage", callback);
+    window.removeEventListener(LOCALE_EVENT, callback);
+  };
+}
+
+const LanguageContext = createContext<LanguageContextValue | null>(null);
+
+export function LanguageProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const locale = useSyncExternalStore(
+    subscribeLocale,
+    getLocaleSnapshot,
+    getServerLocale
+  );
+
+  useEffect(() => {
+    document.documentElement.lang = LOCALE_TAGS[locale];
+    document.documentElement.dir = "ltr";
+  }, [locale]);
+
+  const setLocale = (value: Locale) => {
+    if (!isLocale(value)) return;
+    localStorage.setItem(STORAGE_KEY, value);
+    window.dispatchEvent(new Event(LOCALE_EVENT));
+  };
+
+  const t = (key: TranslationKey) => translations[locale][key];
+
+  return (
+    <LanguageContext.Provider value={{ locale, setLocale, t }}>
+      {children}
+    </LanguageContext.Provider>
+  );
+}
+
+export function useLanguage() {
+  const context = useContext(LanguageContext);
+
+  if (!context) {
+    throw new Error("useLanguage doit Ãªtre utilisÃ© dans LanguageProvider");
+  }
+
+  return context;
+}
+
+
+========================================
+apps\web\src\app\(workspace)\settings\language\page.tsx
+========================================
+
+--- VERSION ACTUELLE DU PROJET ---
+"use client";
+
+import { useLanguage, SUPPORTED_LOCALES, LOCALE_LABELS, type Locale } from "@/components/LanguageProvider";
+import {
+  SettingsShell,
+  SettingsCard,
+  SettingsMessage,
+} from "@/components/settings/SettingsShell";
+
+const descriptions: Record<Locale, string> = {
+  fr: "La langue choisie est appliquÃ©e immÃ©diatement Ã  VICE CITY.",
+  ru: "Ð’Ñ‹Ð±Ñ€Ð°Ð½Ð½Ñ‹Ð¹ ÑÐ·Ñ‹Ðº ÑÑ€Ð°Ð·Ñƒ Ð¿Ñ€Ð¸Ð¼ÐµÐ½ÑÐµÑ‚ÑÑ Ð² VICE CITY.",
+  en: "Your selected language is applied immediately across VICE CITY.",
+  ar: "ÙŠØªÙ… ØªØ·Ø¨ÙŠÙ‚ Ø§Ù„Ù„ØºØ© Ø§Ù„ØªÙŠ ØªØ®ØªØ§Ø±Ù‡Ø§ ÙÙˆØ±Ø§Ù‹ ÙÙŠ VICE CITY.",
+  es: "El idioma seleccionado se aplica inmediatamente en VICE CITY.",
+  pt: "O idioma escolhido Ã© aplicado imediatamente na VICE CITY.",
+  bs: "Odabrani jezik se odmah primjenjuje u VICE CITY.",
+  tr: "SeÃ§tiÄŸiniz dil VICE CITY genelinde hemen uygulanÄ±r.",
+};
+
+const about: Record<Locale, string> = {
+  fr: "VICE CITY prend en charge huit langues. Votre choix est conservÃ© sur cet appareil.",
+  ru: "VICE CITY Ð¿Ð¾Ð´Ð´ÐµÑ€Ð¶Ð¸Ð²Ð°ÐµÑ‚ Ð²Ð¾ÑÐµÐ¼ÑŒ ÑÐ·Ñ‹ÐºÐ¾Ð². Ð’Ð°Ñˆ Ð²Ñ‹Ð±Ð¾Ñ€ ÑÐ¾Ñ…Ñ€Ð°Ð½ÑÐµÑ‚ÑÑ Ð½Ð° ÑÑ‚Ð¾Ð¼ ÑƒÑÑ‚Ñ€Ð¾Ð¹ÑÑ‚Ð²Ðµ.",
+  en: "VICE CITY supports eight languages. Your choice is saved on this device.",
+  ar: "ÙŠØ¯Ø¹Ù… VICE CITY Ø«Ù…Ø§Ù†ÙŠ Ù„ØºØ§Øª. ÙŠØªÙ… Ø­ÙØ¸ Ø§Ø®ØªÙŠØ§Ø±Ùƒ Ø¹Ù„Ù‰ Ù‡Ø°Ø§ Ø§Ù„Ø¬Ù‡Ø§Ø².",
+  es: "VICE CITY admite ocho idiomas. Tu elecciÃ³n se guarda en este dispositivo.",
+  pt: "A VICE CITY suporta oito idiomas. A tua escolha fica guardada neste dispositivo.",
+  bs: "VICE CITY podrÅ¾ava osam jezika. VaÅ¡ izbor se Äuva na ovom ureÄ‘aju.",
+  tr: "VICE CITY sekiz dili destekler. SeÃ§iminiz bu cihazda saklanÄ±r.",
+};
+
+const titles: Record<Locale, string> = {
+  fr: "Langue de l'interface",
+  ru: "Ð¯Ð·Ñ‹Ðº Ð¸Ð½Ñ‚ÐµÑ€Ñ„ÐµÐ¹ÑÐ°",
+  en: "Interface language",
+  ar: "Ù„ØºØ© Ø§Ù„ÙˆØ§Ø¬Ù‡Ø©",
+  es: "Idioma de la interfaz",
+  pt: "Idioma da interface",
+  bs: "Jezik interfejsa",
+  tr: "ArayÃ¼z dili",
+};
+
+export default function LanguageSettingsPage() {
+  const { locale, setLocale } = useLanguage();
+
+  return (
+    <SettingsShell title={titles[locale]}>
+      <SettingsCard title={titles[locale]} description={descriptions[locale]}>
+        <div className="vc-settings-radio-list">
+          {SUPPORTED_LOCALES.map((code) => (
+            <label className="vc-settings-radio" key={code}>
+              <input
+                type="radio"
+                name="locale"
+                checked={locale === code}
+                onChange={() => setLocale(code)}
+              />
+              <span>
+                <strong>{LOCALE_LABELS[code]}</strong>
+                <small>{code.toUpperCase()}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+      </SettingsCard>
+
+      <SettingsCard title={locale === "ru" ? "Ðž ÑÐ·Ñ‹ÐºÐ°Ñ…" : locale === "ar" ? "Ø­ÙˆÙ„ Ø§Ù„Ù„ØºØ§Øª" : locale === "tr" ? "Diller hakkÄ±nda" : locale === "es" ? "Acerca de los idiomas" : locale === "pt" ? "Sobre os idiomas" : locale === "bs" ? "O jezicima" : locale === "en" ? "About languages" : "Ã€ propos des langues"}>
+        <div className="vc-settings-note">{about[locale]}</div>
+      </SettingsCard>
+
+      <SettingsMessage
+        message={
+          locale === "fr" ? "Langue mise Ã  jour."
+            : locale === "ru" ? "Ð¯Ð·Ñ‹Ðº Ð¾Ð±Ð½Ð¾Ð²Ð»Ñ‘Ð½."
+            : locale === "ar" ? "ØªÙ… ØªØ­Ø¯ÙŠØ« Ø§Ù„Ù„ØºØ©."
+            : locale === "es" ? "Idioma actualizado."
+            : locale === "pt" ? "Idioma atualizado."
+            : locale === "bs" ? "Jezik je aÅ¾uriran."
+            : locale === "tr" ? "Dil gÃ¼ncellendi."
+            : "Language updated."
+        }
+      />
+    </SettingsShell>
+  );
+}
+
+--- VERSION DU ZIP ---
+"use client";
+
+import {
+  useLanguage,
+  SUPPORTED_LOCALES,
+  LOCALE_LABELS,
+  type Locale,
+} from "@/components/LanguageProvider";
+import {
+  SettingsShell,
+  SettingsCard,
+  SettingsMessage,
+} from "@/components/settings/SettingsShell";
+
+const descriptions: Record<Locale, string> = {
+  fr: "La langue choisie est appliquÃ©e immÃ©diatement Ã  VICE CITY.",
+  ru: "Ð’Ñ‹Ð±Ñ€Ð°Ð½Ð½Ñ‹Ð¹ ÑÐ·Ñ‹Ðº ÑÑ€Ð°Ð·Ñƒ Ð¿Ñ€Ð¸Ð¼ÐµÐ½ÑÐµÑ‚ÑÑ Ð² VICE CITY.",
+  en: "Your selected language is applied immediately across VICE CITY.",
+  es: "El idioma seleccionado se aplica inmediatamente en VICE CITY.",
+};
+
+const about: Record<Locale, string> = {
+  fr: "VICE CITY prend en charge quatre langues. Votre choix est conservÃ© sur cet appareil.",
+  ru: "VICE CITY Ð¿Ð¾Ð´Ð´ÐµÑ€Ð¶Ð¸Ð²Ð°ÐµÑ‚ Ñ‡ÐµÑ‚Ñ‹Ñ€Ðµ ÑÐ·Ñ‹ÐºÐ°. Ð’Ð°Ñˆ Ð²Ñ‹Ð±Ð¾Ñ€ ÑÐ¾Ñ…Ñ€Ð°Ð½ÑÐµÑ‚ÑÑ Ð½Ð° ÑÑ‚Ð¾Ð¼ ÑƒÑÑ‚Ñ€Ð¾Ð¹ÑÑ‚Ð²Ðµ.",
+  en: "VICE CITY supports four languages. Your choice is saved on this device.",
+  es: "VICE CITY admite cuatro idiomas. Tu elecciÃ³n se guarda en este dispositivo.",
+};
+
+const titles: Record<Locale, string> = {
+  fr: "Langue de l'interface",
+  ru: "Ð¯Ð·Ñ‹Ðº Ð¸Ð½Ñ‚ÐµÑ€Ñ„ÐµÐ¹ÑÐ°",
+  en: "Interface language",
+  es: "Idioma de la interfaz",
+};
+
+const aboutTitles: Record<Locale, string> = {
+  fr: "Ã€ propos des langues",
+  ru: "Ðž ÑÐ·Ñ‹ÐºÐ°Ñ…",
+  en: "About languages",
+  es: "Acerca de los idiomas",
+};
+
+const updatedMessages: Record<Locale, string> = {
+  fr: "Langue mise Ã  jour.",
+  ru: "Ð¯Ð·Ñ‹Ðº Ð¾Ð±Ð½Ð¾Ð²Ð»Ñ‘Ð½.",
+  en: "Language updated.",
+  es: "Idioma actualizado.",
+};
+
+export default function LanguageSettingsPage() {
+  const { locale, setLocale } = useLanguage();
+
+  return (
+    <SettingsShell title={titles[locale]}>
+      <SettingsCard title={titles[locale]} description={descriptions[locale]}>
+        <div className="vc-settings-radio-list">
+          {SUPPORTED_LOCALES.map((code) => (
+            <label className="vc-settings-radio" key={code}>
+              <input
+                type="radio"
+                name="locale"
+                checked={locale === code}
+                onChange={() => setLocale(code)}
+              />
+              <span>
+                <strong>{LOCALE_LABELS[code]}</strong>
+                <small>{code.toUpperCase()}</small>
+              </span>
+            </label>
+          ))}
+        </div>
+      </SettingsCard>
+
+      <SettingsCard title={aboutTitles[locale]}>
+        <div className="vc-settings-note">{about[locale]}</div>
+      </SettingsCard>
+
+      <SettingsMessage message={updatedMessages[locale]} />
+    </SettingsShell>
+  );
+}

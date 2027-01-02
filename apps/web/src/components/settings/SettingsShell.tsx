@@ -95,7 +95,7 @@ export function SettingsShell({
           <span className="vc-settings-eyebrow">VICE CITY / ACCOUNT CENTER</span>
           <h1>{title}</h1>
           <p>
-            {descriptions[pathname]?.[locale] ??
+            {descriptions[pathname]?.[locale === "ru" ? "ru" : "fr"] ??
               (isFr ? "Personnalise ton compte VICE CITY." : "Настрой свой аккаунт VICE CITY.")}
           </p>
         </div>

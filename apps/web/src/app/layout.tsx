@@ -1,3 +1,4 @@
+import { LanguageProvider } from "@/components/LanguageProvider";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import ThemeProvider from "@/components/providers/ThemeProvider";
@@ -45,11 +46,13 @@ export default function RootLayout({
   children
 }: RootLayoutProps) {
   return (
-    <html lang="fr" suppressHydrationWarning>
+    <html lang="fr" dir="ltr" suppressHydrationWarning>
       <body>
-        <ThemeProvider>
-          {children}
-        </ThemeProvider>
+        <LanguageProvider>
+          <ThemeProvider>
+            {children}
+          </ThemeProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

@@ -1,4 +1,5 @@
-﻿"use client";
+﻿
+"use client";
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -14,11 +15,10 @@ import {
   ArrowRight,
   Loader2,
   ShieldCheck,
-  Sparkles
+  Sparkles,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-
-type Locale = "fr" | "ru";
+import { useLanguage } from "@/components/LanguageProvider";
 
 const translations = {
   fr: {
@@ -41,12 +41,21 @@ const translations = {
     secure: "Votre espace, vos échanges, votre communauté.",
     eyebrow: "YOUR WORLD. YOUR CITY.",
     sideTitle: "Votre ville vous attend.",
-    sideText: "Retrouvez vos amis, partagez vos moments et faites vivre votre communauté.",
+    sideText:
+      "Retrouvez vos amis, partagez vos moments et faites vivre votre communauté.",
     sideTag: "HEUREUX DE VOUS REVOIR",
     footer: "VICE CITY © 2027 — ALL RIGHTS RESERVED",
     security: "Connexion sécurisée",
-    privacy: "Votre espace personnel vous attend."
+    privacy: "Votre espace personnel vous attend.",
+    showPassword: "Afficher le mot de passe",
+    hidePassword: "Masquer le mot de passe",
+    language: "Langue",
+    home: "Accueil VICE CITY",
+    account: "COMPTE VICE CITY",
+    edition: "THE COMMUNITY EXPERIENCE",
+    bottom: "YOUR CITY. YOUR COMMUNITY.",
   },
+
   ru: {
     title: "Рады снова тебя видеть.",
     subtitle: "Войди, чтобы вернуться в своё пространство VICE CITY.",
@@ -67,13 +76,91 @@ const translations = {
     secure: "Твоё пространство, твои сообщения, твоё сообщество.",
     eyebrow: "YOUR WORLD. YOUR CITY.",
     sideTitle: "Твой город ждёт тебя.",
-    sideText: "Встречай друзей, делись моментами и развивай своё сообщество.",
+    sideText:
+      "Встречай друзей, делись моментами и развивай своё сообщество.",
     sideTag: "РАДЫ ТЕБЯ ВИДЕТЬ",
     footer: "VICE CITY © 2027 — ALL RIGHTS RESERVED",
     security: "Безопасный вход",
-    privacy: "Твоё личное пространство ждёт тебя."
-  }
-};
+    privacy: "Твоё личное пространство ждёт тебя.",
+    showPassword: "Показать пароль",
+    hidePassword: "Скрыть пароль",
+    language: "Язык",
+    home: "На главную VICE CITY",
+    account: "АККАУНТ VICE CITY",
+    edition: "THE COMMUNITY EXPERIENCE",
+    bottom: "YOUR CITY. YOUR COMMUNITY.",
+  },
+
+  en: {
+    title: "It's great to see you again.",
+    subtitle: "Sign in to return to your VICE CITY world.",
+    email: "Email address",
+    emailPlaceholder: "you@example.com",
+    password: "Password",
+    passwordPlaceholder: "Enter your password",
+    forgot: "Forgot password?",
+    submit: "Sign in",
+    loading: "Signing in...",
+    noAccount: "Don't have an account yet?",
+    register: "Create an account",
+    invalid: "Please enter your email address and password.",
+    error: "Unable to sign in. Please check your credentials.",
+    welcome: "Successfully signed in!",
+    light: "Enable light theme",
+    dark: "Enable dark theme",
+    secure: "Your space, your conversations, your community.",
+    eyebrow: "YOUR WORLD. YOUR CITY.",
+    sideTitle: "Your city is waiting for you.",
+    sideText:
+      "Reconnect with friends, share your moments, and bring your community to life.",
+    sideTag: "WELCOME BACK",
+    footer: "VICE CITY © 2027 — ALL RIGHTS RESERVED",
+    security: "Secure sign-in",
+    privacy: "Your personal space is waiting for you.",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
+    language: "Language",
+    home: "VICE CITY home",
+    account: "VICE CITY ACCOUNT",
+    edition: "THE COMMUNITY EXPERIENCE",
+    bottom: "YOUR CITY. YOUR COMMUNITY.",
+  },
+
+  es: {
+    title: "Qué alegría tenerte de vuelta.",
+    subtitle: "Inicia sesión para volver a tu universo VICE CITY.",
+    email: "Correo electrónico",
+    emailPlaceholder: "tu@ejemplo.com",
+    password: "Contraseña",
+    passwordPlaceholder: "Introduce tu contraseña",
+    forgot: "¿Olvidaste tu contraseña?",
+    submit: "Iniciar sesión",
+    loading: "Iniciando sesión...",
+    noAccount: "¿Todavía no tienes una cuenta?",
+    register: "Crear una cuenta",
+    invalid: "Introduce tu correo electrónico y tu contraseña.",
+    error: "No se pudo iniciar sesión. Comprueba tus credenciales.",
+    welcome: "¡Sesión iniciada correctamente!",
+    light: "Activar tema claro",
+    dark: "Activar tema oscuro",
+    secure: "Tu espacio, tus conversaciones, tu comunidad.",
+    eyebrow: "YOUR WORLD. YOUR CITY.",
+    sideTitle: "Tu ciudad te está esperando.",
+    sideText:
+      "Vuelve a encontrarte con tus amigos, comparte momentos y da vida a tu comunidad.",
+    sideTag: "NOS ALEGRA VERTE DE NUEVO",
+    footer: "VICE CITY © 2027 — ALL RIGHTS RESERVED",
+    security: "Inicio de sesión seguro",
+    privacy: "Tu espacio personal te está esperando.",
+    showPassword: "Mostrar contraseña",
+    hidePassword: "Ocultar contraseña",
+    language: "Idioma",
+    home: "Inicio de VICE CITY",
+    account: "CUENTA VICE CITY",
+    edition: "THE COMMUNITY EXPERIENCE",
+    bottom: "YOUR CITY. YOUR COMMUNITY.",
+  },
+} as const;
 
 const styles = `
 .login-page {
@@ -200,7 +287,7 @@ const styles = `
   border: 0;
   background: transparent;
   color: var(--muted);
-  padding: 7px 10px;
+  padding: 7px 9px;
   border-radius: 7px;
   font-size: 10px;
   font-weight: 850;
@@ -752,8 +839,11 @@ const styles = `
 export default function LoginPage() {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
+  const { locale, setLocale } = useLanguage();
 
-  const [locale, setLocale] = useState<Locale>("fr");
+  const language = locale as keyof typeof translations;
+  const t = translations[language] ?? translations.fr;
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -761,7 +851,6 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  const t = translations[locale];
   const isDark = resolvedTheme === "dark";
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -781,13 +870,15 @@ export default function LoginPage() {
     try {
       const supabase = createClient();
 
-      const { error: authError } = await supabase.auth.signInWithPassword({
-        email: cleanEmail,
-        password
-      });
+      const { error: authError } =
+        await supabase.auth.signInWithPassword({
+          email: cleanEmail,
+          password,
+        });
 
       if (authError) {
-        setError(authError.message || t.error);
+        console.error("VICE CITY login error:", authError);
+        setError(t.error);
         return;
       }
 
@@ -812,27 +903,26 @@ export default function LoginPage() {
         <div className="login-grain" />
 
         <header className="login-header">
-          <Link href="/" className="wordmark">
+          <Link href="/" className="wordmark" aria-label={t.home}>
             <span className="brand-mark">V</span>
-            <span className="brand-name">VICE <span>CITY</span></span>
+            <span className="brand-name">
+              VICE <span>CITY</span>
+            </span>
           </Link>
 
           <div className="header-actions">
-            <div className="language-switch" aria-label="Language">
-              <button
-                type="button"
-                className={locale === "fr" ? "active" : ""}
-                onClick={() => setLocale("fr")}
-              >
-                FR
-              </button>
-              <button
-                type="button"
-                className={locale === "ru" ? "active" : ""}
-                onClick={() => setLocale("ru")}
-              >
-                RU
-              </button>
+            <div className="language-switch" aria-label={t.language}>
+              {(["fr", "ru", "en", "es"] as const).map((lang) => (
+                <button
+                  key={lang}
+                  type="button"
+                  className={language === lang ? "active" : ""}
+                  onClick={() => setLocale(lang)}
+                  aria-pressed={language === lang}
+                >
+                  {lang.toUpperCase()}
+                </button>
+              ))}
             </div>
 
             <button
@@ -853,9 +943,11 @@ export default function LoginPage() {
               <div className="visual-top">
                 <div className="wordmark">
                   <span className="brand-mark">V</span>
-                  <span className="brand-name">VICE <span>CITY</span></span>
+                  <span className="brand-name">
+                    VICE <span>CITY</span>
+                  </span>
                 </div>
-                <span className="visual-edition">THE COMMUNITY EXPERIENCE</span>
+                <span className="visual-edition">{t.edition}</span>
               </div>
 
               <div className="visual-center">
@@ -879,7 +971,7 @@ export default function LoginPage() {
 
               <div className="visual-bottom">
                 <span className="gold-line" />
-                <span>YOUR CITY. YOUR COMMUNITY.</span>
+                <span>{t.bottom}</span>
                 <span className="visual-star">✦</span>
               </div>
             </section>
@@ -889,7 +981,7 @@ export default function LoginPage() {
                 <div className="card-heading">
                   <div className="eyebrow">
                     <span className="eyebrow-dot" />
-                    VICE CITY ACCOUNT
+                    {t.account}
                   </div>
 
                   <h2>{t.title}</h2>
@@ -930,13 +1022,23 @@ export default function LoginPage() {
                         onChange={(event) => setPassword(event.target.value)}
                         required
                       />
+
                       <button
                         type="button"
                         className="password-toggle"
-                        onClick={() => setShowPassword(!showPassword)}
-                        aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+                        onClick={() => setShowPassword((value) => !value)}
+                        aria-label={
+                          showPassword ? t.hidePassword : t.showPassword
+                        }
+                        title={
+                          showPassword ? t.hidePassword : t.showPassword
+                        }
                       >
-                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                        {showPassword ? (
+                          <EyeOff size={18} />
+                        ) : (
+                          <Eye size={18} />
+                        )}
                       </button>
                     </div>
                   </div>

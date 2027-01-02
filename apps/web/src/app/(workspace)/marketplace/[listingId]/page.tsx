@@ -41,7 +41,9 @@ type Media = {
 export default function MarketplaceDetailPage() {
   const params = useParams<{ listingId: string }>();
   const { locale } = useLanguage();
-  const ru = locale === "ru";
+  const tx = (fr: string, ru: string, en: string, es: string) =>
+    locale === "fr" ? fr : locale === "ru" ? ru : locale === "en" ? en : es;
+  const localeTag = locale === "ru" ? "ru-RU" : locale === "en" ? "en-GB" : locale === "es" ? "es-ES" : "fr-FR";
 
   const [item, setItem] = useState<Listing | null>(null);
   const [seller, setSeller] = useState<Profile | null>(null);
@@ -114,7 +116,7 @@ export default function MarketplaceDetailPage() {
     return (
       <div className="vc-market market-detail-state">
         <span className="market-spinner" />
-        {ru ? "Загрузка объявления..." : "Chargement de l'annonce..."}
+        {tx("Chargement de l'annonce...", "Загрузка объявления...", "Loading listing...", "Cargando anuncio...")}
       </div>
     );
   }
@@ -123,14 +125,12 @@ export default function MarketplaceDetailPage() {
     return (
       <div className="vc-market market-detail-state">
         <div className="market-detail-state-symbol">VC</div>
-        <h2>{ru ? "Объявление недоступно" : "Annonce indisponible"}</h2>
+        <h2>{tx("Annonce indisponible", "Объявление недоступно", "Listing unavailable", "Anuncio no disponible")}</h2>
         <p>
-          {ru
-            ? "Объявление не найдено или больше недоступно."
-            : "Cette annonce est introuvable ou n'est plus disponible."}
+          {tx("Cette annonce est introuvable ou n'est plus disponible.", "Объявление не найдено или больше недоступно.", "This listing could not be found or is no longer available.", "No se encontró este anuncio o ya no está disponible.")}
         </p>
         <Link href="/marketplace" className="market-back-link">
-          {ru ? "Вернуться в Marketplace" : "Retour au Marketplace"} ↗
+          {tx("Retour au Marketplace", "Вернуться в Marketplace", "Back to Marketplace", "Volver al Marketplace")} ↗
         </Link>
       </div>
     );
@@ -139,21 +139,21 @@ export default function MarketplaceDetailPage() {
   const sellerName =
     seller?.display_name ||
     seller?.username ||
-    (ru ? "Продавец" : "Vendeur");
+    (tx("Vendeur", "Продавец", "Seller", "Vendedor"));
 
   const kind =
     item.listing_type === "digital"
-      ? ru ? "Цифровой товар" : "Produit numérique"
+      ? tx("Produit numérique", "Цифровой товар", "Digital product", "Producto digital")
       : item.listing_type === "service"
-        ? ru ? "Услуга" : "Service"
-        : ru ? "Физический товар" : "Produit physique";
+        ? tx("Service", "Услуга", "Service", "Servicio")
+        : tx("Produit physique", "Физический товар", "Physical product", "Producto físico");
 
   const price =
     item.price_type === "negotiable"
-      ? ru ? "Цена договорная" : "Prix négociable"
+      ? tx("Prix négociable", "Цена договорная", "Negotiable", "Precio negociable")
       : item.price_type === "free" || item.price_minor <= 0
-        ? ru ? "Бесплатно" : "Gratuit"
-        : new Intl.NumberFormat(ru ? "ru-RU" : "fr-FR", {
+        ? tx("Gratuit", "Бесплатно", "Free", "Gratis")
+        : new Intl.NumberFormat(localeTag, {
             style: "currency",
             currency: "RUB",
             maximumFractionDigits: 2,
@@ -161,26 +161,24 @@ export default function MarketplaceDetailPage() {
 
   const location = [item.city, item.country].filter(Boolean).join(", ");
 
-  const conditionLabels: Record<string, { fr: string; ru: string }> = {
-    new: { fr: "Neuf", ru: "Новое" },
-    like_new: { fr: "Comme neuf", ru: "Как новое" },
-    good: { fr: "Bon état", ru: "Хорошее состояние" },
-    fair: { fr: "État correct", ru: "Удовлетворительное состояние" },
-    used: { fr: "Occasion", ru: "Б/у" },
-    not_applicable: { fr: "Non applicable", ru: "Не применимо" },
+  const conditionLabels: Record<string, { fr: string; ru: string; en: string; es: string }> = {
+    new: { fr: "Neuf", ru: "Новое", en: "New", es: "Nuevo" },
+    like_new: { fr: "Comme neuf", ru: "Как новое", en: "Like new", es: "Como nuevo" },
+    good: { fr: "Bon état", ru: "Хорошее состояние", en: "Good condition", es: "Buen estado" },
+    fair: { fr: "État correct", ru: "Удовлетворительное состояние", en: "Fair condition", es: "Estado aceptable" },
+    used: { fr: "Occasion", ru: "Б/у", en: "Used", es: "Usado" },
+    not_applicable: { fr: "Non applicable", ru: "Не применимо", en: "Not applicable", es: "No aplicable" },
   };
 
   const condition = item.condition
     ? conditionLabels[item.condition]
-      ? ru
-        ? conditionLabels[item.condition].ru
-        : conditionLabels[item.condition].fr
+      ? conditionLabels[item.condition][locale]
       : item.condition
     : null;
 
   const publishedDate = item.published_at || item.created_at;
   const formattedDate = publishedDate
-    ? new Intl.DateTimeFormat(ru ? "ru-RU" : "fr-FR", {
+    ? new Intl.DateTimeFormat(localeTag, {
         day: "numeric",
         month: "long",
         year: "numeric",
@@ -192,7 +190,7 @@ export default function MarketplaceDetailPage() {
       <div className="market-detail-breadcrumb">
         <Link href="/marketplace">Marketplace</Link>
         <span>/</span>
-        <span>{ru ? "Объявление" : "Annonce"}</span>
+        <span>{tx("Annonce", "Объявление", "Listing", "Anuncio")}</span>
       </div>
 
       <div className="market-detail-layout">
@@ -206,7 +204,7 @@ export default function MarketplaceDetailPage() {
             ) : (
               <div className="market-image-placeholder">
                 <span>VC</span>
-                <small>{ru ? "Нет изображения" : "Aucune image disponible"}</small>
+                <small>{tx("Aucune image disponible", "Нет изображения", "No image available", "No hay imagen disponible")}</small>
               </div>
             )}
             <span className="market-detail-image-mark">VICE CITY / MARKET</span>
@@ -221,9 +219,13 @@ export default function MarketplaceDetailPage() {
                   className={selectedImage === index ? "active" : ""}
                   onClick={() => setSelectedImage(index)}
                   aria-label={
-                    ru
+                    locale === "ru"
                       ? `Показать изображение ${index + 1}`
-                      : `Afficher l'image ${index + 1}`
+                      : locale === "en"
+                        ? `Show image ${index + 1}`
+                        : locale === "es"
+                          ? `Mostrar imagen ${index + 1}`
+                          : `Afficher l'image ${index + 1}`
                   }
                 >
                   <img src={image.thumbnail_url || image.asset_url} alt="" />
@@ -243,34 +245,34 @@ export default function MarketplaceDetailPage() {
 
           <div className="market-detail-price">{price}</div>
           <span className="market-detail-currency-note">
-            {ru ? "Российский рубль (RUB)" : "Rouble russe (RUB)"}
+            {tx("Rouble russe (RUB)", "Российский рубль (RUB)", "Russian ruble (RUB)", "Rublo ruso (RUB)")}
           </span>
 
           <div className="market-detail-meta">
             <span>
               <span aria-hidden="true">⌖</span>{" "}
-              {location || (ru ? "Местоположение не указано" : "Localisation non précisée")}
+              {location || (tx("Localisation non précisée", "Местоположение не указано", "Location not specified", "Ubicación no especificada"))}
             </span>
             {condition && (
-              <span>{ru ? "Состояние" : "État"} : {condition}</span>
+              <span>{tx("État", "Состояние", "Condition", "Estado")} : {condition}</span>
             )}
             {formattedDate && (
-              <span>{ru ? "Опубликовано" : "Publié le"} : {formattedDate}</span>
+              <span>{tx("Publié le", "Опубликовано", "Published on", "Publicado el")} : {formattedDate}</span>
             )}
           </div>
 
           <div className="market-detail-divider" />
 
-          <h2>{ru ? "Описание" : "Description"}</h2>
+          <h2>{tx("Description", "Описание", "Description", "Descripción")}</h2>
           <p className="market-detail-description">
-            {item.description || (ru ? "Описание не добавлено." : "Aucune description fournie.")}
+            {item.description || (tx("Aucune description fournie.", "Описание не добавлено.", "No description provided.", "No se ha añadido una descripción."))}
           </p>
 
           <div className="market-detail-divider" />
 
           <div className="market-seller-panel">
             <div className="market-seller-heading">
-              {ru ? "Информация о продавце" : "Informations sur le vendeur"}
+              {tx("Informations sur le vendeur", "Информация о продавце", "Seller information", "Información del vendedor")}
             </div>
 
             <div className="market-seller-profile">
@@ -289,25 +291,23 @@ export default function MarketplaceDetailPage() {
 
               {seller?.username && (
                 <Link href={`/profile/${seller.username}`}>
-                  {ru ? "Профиль" : "Voir le profil"} ↗
+                  {tx("Voir le profil", "Профиль", "View profile", "Ver perfil")} ↗
                 </Link>
               )}
             </div>
 
             <p>
-              {ru
-                ? "Свяжитесь с продавцом через сообщения VICE CITY. Покупка и оплата организуются напрямую между участниками, вне платформы."
-                : "Contacte le vendeur via la messagerie VICE CITY. L'achat et le paiement sont organisés directement entre les membres, hors plateforme."}
+              {tx("Contacte le vendeur via la messagerie VICE CITY. L'achat et le paiement sont organisés directement entre les membres, hors plateforme.", "Свяжитесь с продавцом через сообщения VICE CITY. Покупка и оплата организуются напрямую между участниками, вне платформы.", "Contact the seller through VICE CITY messages. Purchases and payments are arranged directly between members, outside the platform.", "Contacta con el vendedor mediante los mensajes de VICE CITY. Las compras y los pagos se acuerdan directamente entre los miembros, fuera de la plataforma.")}
             </p>
           </div>
 
           <Link className="market-contact-button" href="/messages">
-            {ru ? "Написать продавцу" : "Contacter le vendeur"}
+            {tx("Contacter le vendeur", "Написать продавцу", "Contact seller", "Contactar con el vendedor")}
             <span aria-hidden="true">↗</span>
           </Link>
 
           <Link className="market-back-link" href="/marketplace">
-            ← {ru ? "Все объявления" : "Toutes les annonces"}
+            ← {tx("Toutes les annonces", "Все объявления", "All listings", "Todos los anuncios")}
           </Link>
         </section>
       </div>

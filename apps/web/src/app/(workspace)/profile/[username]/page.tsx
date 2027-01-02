@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -8,6 +9,7 @@ import { useLanguage } from "@/components/LanguageProvider";
 import {
   ProfileHeader,
   type EquippedCosmetic,
+  type ProfileStats,
 } from "@/components/profile/ProfileHeader";
 import { ProfileTabs } from "@/components/profile/ProfileTabs";
 import "./../profile-public.css";
@@ -33,30 +35,38 @@ type RpcResult = {
 
 const copy = {
   fr: {
-    loading: "Chargement du profil\u2026",
+    loading: "Chargement du profil…",
     unavailable: "Ce profil est indisponible",
-    unavailableText: "Le profil n\u2019existe pas ou n\u2019est pas accessible.",
+    unavailableText: "Le profil n’existe pas ou n’est pas accessible.",
     back: "Retour",
-    overview: "Aper\u00e7u",
+    overview: "Aperçu",
     publications: "Publications",
-    noPosts: "Aucune publication \u00e0 afficher pour le moment.",
+    noPosts: "Aucune publication à afficher pour le moment.",
     memberSince: "Membre depuis",
-    retry: "R\u00e9essayer",
-    cosmeticsError: "Les personnalisations du profil n\u2019ont pas pu \u00eatre charg\u00e9es.",
+    retry: "Réessayer",
+    cosmeticsError: "Les personnalisations du profil n’ont pas pu être chargées.",
+    followError: "Impossible de modifier l’abonnement.",
   },
   ru: {
-    loading: "\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430 \u043f\u0440\u043e\u0444\u0438\u043b\u044f\u2026",
-    unavailable: "\u041f\u0440\u043e\u0444\u0438\u043b\u044c \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d",
-    unavailableText: "\u041f\u0440\u043e\u0444\u0438\u043b\u044c \u043d\u0435 \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u0435\u0442 \u0438\u043b\u0438 \u043d\u0435\u0434\u043e\u0441\u0442\u0443\u043f\u0435\u043d.",
-    back: "\u041d\u0430\u0437\u0430\u0434",
-    overview: "\u041e\u0431\u0437\u043e\u0440",
-    publications: "\u041f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0438",
-    noPosts: "\u041f\u043e\u043a\u0430 \u043d\u0435\u0442 \u043f\u0443\u0431\u043b\u0438\u043a\u0430\u0446\u0438\u0439.",
-    memberSince: "\u0423\u0447\u0430\u0441\u0442\u043d\u0438\u043a \u0441",
-    retry: "\u041f\u043e\u0432\u0442\u043e\u0440\u0438\u0442\u044c",
-    cosmeticsError: "\u041d\u0435 \u0443\u0434\u0430\u043b\u043e\u0441\u044c \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044c \u043e\u0444\u043e\u0440\u043c\u043b\u0435\u043d\u0438\u0435 \u043f\u0440\u043e\u0444\u0438\u043b\u044f.",
+    loading: "Загрузка профиля…",
+    unavailable: "Профиль недоступен",
+    unavailableText: "Профиль не существует или недоступен.",
+    back: "Назад",
+    overview: "Обзор",
+    publications: "Публикации",
+    noPosts: "Пока нет публикаций.",
+    memberSince: "Участник с",
+    retry: "Повторить",
+    cosmeticsError: "Не удалось загрузить оформление профиля.",
+    followError: "Не удалось изменить подписку.",
   },
 } as const;
+
+const EMPTY_STATS: ProfileStats = {
+  followers: 0,
+  following: 0,
+  publications: 0,
+};
 
 export default function PublicProfilePage() {
   const params = useParams<{ username: string }>();
@@ -73,12 +83,19 @@ export default function PublicProfilePage() {
   const [isOwner, setIsOwner] = useState(false);
   const [cosmeticsError, setCosmeticsError] = useState(false);
 
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+  const [stats, setStats] = useState<ProfileStats>(EMPTY_STATS);
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [followLoading, setFollowLoading] = useState(false);
+  const [followError, setFollowError] = useState("");
+
   const loadProfile = useCallback(async () => {
     const supabase = createClient();
 
     setLoading(true);
     setUnavailable(false);
     setCosmeticsError(false);
+    setFollowError("");
 
     try {
       const [authResult, profileResult] = await Promise.all([
@@ -99,26 +116,60 @@ export default function PublicProfilePage() {
         setProfile(null);
         setCosmetics([]);
         setUnavailable(true);
-        setLoading(false);
         return;
       }
 
-      const owner = authResult.data.user?.id === result.id;
+      const userId = authResult.data.user?.id ?? null;
+      const owner = userId === result.id;
 
       if (result.visibility === "private" && !owner) {
         setProfile(null);
         setCosmetics([]);
         setUnavailable(true);
-        setLoading(false);
         return;
       }
 
+      setCurrentUserId(userId);
       setIsOwner(owner);
       setProfile(result as Profile);
 
-      // La fonction RPC est SECURITY DEFINER :
-      // elle permet de lire les ÃƒÂ©quipements publics sans exposer
-      // directement les tables privÃƒÂ©es inventory/equipped.
+      const [followersResult, followingResult, postsResult] = await Promise.all([
+        supabase
+          .from("follows")
+          .select("id", { count: "exact", head: true })
+          .eq("following_id", result.id),
+
+        supabase
+          .from("follows")
+          .select("id", { count: "exact", head: true })
+          .eq("follower_id", result.id),
+
+        supabase
+          .from("posts")
+          .select("id", { count: "exact", head: true })
+          .eq("author_id", result.id)
+          .is("deleted_at", null),
+      ]);
+
+      setStats({
+        followers: followersResult.count ?? 0,
+        following: followingResult.count ?? 0,
+        publications: postsResult.count ?? 0,
+      });
+
+      if (userId && !owner) {
+        const followingResult = await supabase
+          .from("follows")
+          .select("id")
+          .eq("follower_id", userId)
+          .eq("following_id", result.id)
+          .maybeSingle();
+
+        setIsFollowing(Boolean(followingResult.data));
+      } else {
+        setIsFollowing(false);
+      }
+
       const rpcClient = supabase as unknown as {
         rpc: (
           functionName: string,
@@ -143,11 +194,6 @@ export default function PublicProfilePage() {
         const rows = Array.isArray(rpcResult.data)
           ? rpcResult.data
           : [];
-
-        console.info(
-          `[VICE CITY] ${rows.length} cosmetic(s) loaded for @${result.username}`,
-          rows
-        );
 
         setCosmetics(rows as EquippedCosmetic[]);
       }
@@ -174,6 +220,54 @@ export default function PublicProfilePage() {
       active = false;
     };
   }, [loadProfile]);
+
+  async function toggleFollow() {
+    if (!profile || !currentUserId || isOwner || followLoading) return;
+
+    const supabase = createClient();
+    const wasFollowing = isFollowing;
+
+    setFollowLoading(true);
+    setFollowError("");
+
+    try {
+      if (wasFollowing) {
+        const { error } = await supabase
+          .from("follows")
+          .delete()
+          .eq("follower_id", currentUserId)
+          .eq("following_id", profile.id);
+
+        if (error) throw error;
+
+        setIsFollowing(false);
+        setStats((current) => ({
+          ...current,
+          followers: Math.max(0, current.followers - 1),
+        }));
+      } else {
+        const { error } = await supabase
+          .from("follows")
+          .insert({
+            follower_id: currentUserId,
+            following_id: profile.id,
+          });
+
+        if (error) throw error;
+
+        setIsFollowing(true);
+        setStats((current) => ({
+          ...current,
+          followers: current.followers + 1,
+        }));
+      }
+    } catch (error) {
+      console.error("[VICE CITY] Follow action error:", error);
+      setFollowError(t.followError);
+    } finally {
+      setFollowLoading(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -219,7 +313,7 @@ export default function PublicProfilePage() {
             className="vc-public-button"
             onClick={() => router.push("/settings/profile")}
           >
-            {language === "ru" ? "\u0418\u0437\u043c\u0435\u043d\u0438\u0442\u044c \u043f\u0440\u043e\u0444\u0438\u043b\u044c" : "Modifier le profil"}
+            {language === "ru" ? "Изменить профиль" : "Modifier le profil"}
           </button>
         )}
       </div>
@@ -234,7 +328,20 @@ export default function PublicProfilePage() {
         createdAt={profile.created_at}
         locale={language}
         cosmetics={cosmetics}
+        stats={stats}
+        isOwner={isOwner}
+        isFollowing={isFollowing}
+        followLoading={followLoading}
+        canFollow={Boolean(currentUserId && !isOwner)}
+        onFollow={() => void toggleFollow()}
+        onMessage={() => router.push("/messages")}
       />
+
+      {followError && (
+        <div className="vc-profile-cosmetics-error" role="alert">
+          {followError}
+        </div>
+      )}
 
       {cosmeticsError && (
         <div className="vc-profile-cosmetics-error" role="status">
@@ -262,7 +369,9 @@ export default function PublicProfilePage() {
 
             <p className="vc-public-bio">
               {profile.biography ||
-                (language === "ru" ? "\u041f\u043e\u043b\u044c\u0437\u043e\u0432\u0430\u0442\u0435\u043b\u044c \u043f\u043e\u043a\u0430 \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u0438\u043b \u043e\u043f\u0438\u0441\u0430\u043d\u0438\u0435." : "Aucune biographie pour le moment.")}
+                (language === "ru"
+                  ? "Пользователь пока не добавил описание."
+                  : "Aucune biographie pour le moment.")}
             </p>
 
             <div className="vc-public-meta">

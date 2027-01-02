@@ -1,0 +1,108 @@
+VICE CITY — CITY Store — 5 collections cosmétiques
+
+INTÉGRATION
+- Cadre d’avatar : avatar rond à 72 % de la largeur du cadre, centré, placé SOUS le cadre.
+  Exemple : conteneur carré en relative ; avatar en absolute avec inset 14 % et border-radius 50 % ; cadre en absolute, inset 0, au-dessus.
+- Couvertures : 2400×900, même ratio que 1600×600.
+- pattern.png : utilisable avec background-repeat.
+- Types : le socle est classé « effect » et la vignette « theme » ; à ajuster si ton schéma diffère.
+
+============================================================
+COLLECTION 01 — ROYAUME DES NUÉES
+============================================================
+Nom commercial : Royaume des Nuées
+Thème : Sanctuaires flottants au-dessus d’une mer de nuages, à l’heure dorée
+Fond d’interface conseillé : clair
+Palette : Azur profond #2B548F, Bleu ciel #639CD6, Brume #BADCF2, Crème #FDEBD0, Pêche #F7BFA0, Corail #F2877A, Or solaire #E9B44C
+Univers : Un royaume céleste : des îles suspendues portent des temples à coupole d’or, des cascades se perdent dans les nuages et des rubans de soie traversent le ciel. Ambiance lumineuse, aérienne et royale.
+
+Fichiers :
+- collection-01/background.webp | 2560×1440, 376 Ko | Arrière-plan principal du profil | type : theme
+- collection-01/cover.webp | 2400×900, 251 Ko | Couverture de profil (ratio 8:3) | type : cover
+- collection-01/pedestal.png | 1600×640, 458 Ko | Socle décoratif, fond transparent (plateforme de marbre cerclée d’or, portée par les nuages) | type : effect
+- collection-01/avatar_frame.png | 1024×1024, 427 Ko | Cadre d’avatar, centre réellement transparent (anneau d’or à rayons, gemme corail et nuages) | type : avatar_frame
+- collection-01/badge.png | 1024×1024, 479 Ko | Badge de la collection, fond transparent (médaillon ailé avec sanctuaire) | type : badge
+- collection-01/effect_particles.png | 2560×1440, 629 Ko | Calque de particules à superposer, fond transparent | type : effect
+- collection-01/effect_ornament.png | 1024×1024, 338 Ko | Ornement isolé, fond transparent (lanterne céleste) | type : effect
+- collection-01/pattern.png | 1024×1024, 151 Ko | Motif répétable sans raccord, fond transparent (vagues célestes dorées) | type : theme
+- collection-01/thumbnail.webp | 1024×1024, 118 Ko | Vignette de présentation CITY Store (visuel du pack) | type : theme
+
+============================================================
+COLLECTION 02 — SONGE OPALIN
+============================================================
+Nom commercial : Songe Opalin
+Thème : Rêverie en collage : poissons de verre, carillons, fleurs opalines et dessins à main levée
+Fond d’interface conseillé : clair
+Palette : Opale #F5F2EB, Bleu poudré #C7D8E9, Pervenche #8EA4C8, Ardoise #56638C, Encre douce #36344A, Nacre #F3DDB9
+Univers : Un carnet de rêves où des poissons translucides nagent dans l’air, entre papiers déchirés, bulles et lavis d’aquarelle. Ambiance douce, poétique et artisanale.
+
+Fichiers :
+- collection-02/background.webp | 2560×1440, 829 Ko | Arrière-plan principal du profil | type : theme
+- collection-02/cover.webp | 2400×900, 491 Ko | Couverture de profil (ratio 8:3) | type : cover
+- collection-02/pedestal.png | 1600×640, 392 Ko | Socle décoratif, fond transparent (plateau de verre givré et fleurs) | type : effect
+- collection-02/avatar_frame.png | 1024×1024, 508 Ko | Cadre d’avatar, centre réellement transparent (anneau de verre, poissons et fleurs) | type : avatar_frame
+- collection-02/badge.png | 1024×1024, 683 Ko | Badge de la collection, fond transparent (orbe de verre, poisson et croissant de lune) | type : badge
+- collection-02/effect_particles.png | 2560×1440, 860 Ko | Calque de particules à superposer, fond transparent | type : effect
+- collection-02/effect_ornament.png | 1024×1024, 438 Ko | Ornement isolé, fond transparent (carillon de verre) | type : effect
+- collection-02/pattern.png | 1024×1024, 197 Ko | Motif répétable sans raccord, fond transparent (étoiles, bulles et petits poissons) | type : theme
+- collection-02/thumbnail.webp | 1024×1024, 231 Ko | Vignette de présentation CITY Store (visuel du pack) | type : theme
+
+============================================================
+COLLECTION 03 — FACE B
+============================================================
+Nom commercial : Face B
+Thème : Atelier analogique : cassettes, vinyles, bobines, trame d’impression et papier déchiré
+Fond d’interface conseillé : clair
+Palette : Ivoire #F1E8D4, Kraft #C9AF87, Laiton #A8834F, Graphite #4B4640, Encre #171512
+Univers : La page d’un fanzine musical fait main : montagnes tramées, ruban adhésif, encre noire et touches de laiton. Ambiance nostalgique, éditoriale et chic.
+
+Fichiers :
+- collection-03/background.webp | 2560×1440, 1310 Ko | Arrière-plan principal du profil | type : theme
+- collection-03/cover.webp | 2400×900, 787 Ko | Couverture de profil (ratio 8:3) | type : cover
+- collection-03/pedestal.png | 1600×640, 381 Ko | Socle décoratif, fond transparent (pochettes superposées et vinyle en perspective) | type : effect
+- collection-03/avatar_frame.png | 1024×1024, 490 Ko | Cadre d’avatar, centre réellement transparent (anneau vinyle, adhésif et cassette) | type : avatar_frame
+- collection-03/badge.png | 1024×1024, 418 Ko | Badge de la collection, fond transparent (tampon encré à la cassette) | type : badge
+- collection-03/effect_particles.png | 2560×1440, 219 Ko | Calque de particules à superposer, fond transparent | type : effect
+- collection-03/effect_ornament.png | 1024×1024, 271 Ko | Ornement isolé, fond transparent (cassette à bande déroulée) | type : effect
+- collection-03/pattern.png | 1024×1024, 183 Ko | Motif répétable sans raccord, fond transparent (icônes analogiques) | type : theme
+- collection-03/thumbnail.webp | 1024×1024, 381 Ko | Vignette de présentation CITY Store (visuel du pack) | type : theme
+
+============================================================
+COLLECTION 04 — PULSE NOIR
+============================================================
+Nom commercial : Pulse Noir
+Thème : Club néon : platines lumineuses, pads, ondes sonores et égaliseurs
+Fond d’interface conseillé : sombre
+Palette : Obsidienne #07080E, Indigo nuit #121333, Cyan #2EE6FF, Violet #8B5CFF, Magenta #FF3DAE, Vert LED #5CFF9D, Ambre #FFB23E
+Univers : Une nuit de mix : sol quadrillé, faisceaux laser, égaliseurs géants et verre noir éclairé par les LED. Ambiance futuriste, électrique et haut de gamme.
+
+Fichiers :
+- collection-04/background.webp | 2560×1440, 740 Ko | Arrière-plan principal du profil | type : theme
+- collection-04/cover.webp | 2400×900, 480 Ko | Couverture de profil (ratio 8:3) | type : cover
+- collection-04/pedestal.png | 1600×640, 694 Ko | Socle décoratif, fond transparent (scène néon à trois niveaux) | type : effect
+- collection-04/avatar_frame.png | 1024×1024, 673 Ko | Cadre d’avatar, centre réellement transparent (platine circulaire à LED et pads) | type : avatar_frame
+- collection-04/badge.png | 1024×1024, 606 Ko | Badge de la collection, fond transparent (hexagone égaliseur) | type : badge
+- collection-04/effect_particles.png | 2560×1440, 1611 Ko | Calque de particules à superposer, fond transparent | type : effect
+- collection-04/effect_ornament.png | 1024×1024, 804 Ko | Ornement isolé, fond transparent (orbe sonore) | type : effect
+- collection-04/pattern.png | 1024×1024, 145 Ko | Motif répétable sans raccord, fond transparent (grille de pads) | type : theme
+- collection-04/thumbnail.webp | 1024×1024, 236 Ko | Vignette de présentation CITY Store (visuel du pack) | type : theme
+
+============================================================
+COLLECTION 05 — VOLÉE D’OR
+============================================================
+Nom commercial : Volée d’Or
+Thème : Football peint : ballons en volume, coups de pinceau, hachures et éclats d’or
+Fond d’interface conseillé : sombre
+Palette : Nuit marine #16222F, Bleu ardoise #2F5D7C, Bleu brume #BDD0DD, Sable #D3C8B8, Or moutarde #C9A032, Blanc cassé #FBFAF6
+Univers : L’instant d’une frappe figé comme une toile d’atelier : traînées de peinture, filet, tracés tactiques et or. Ambiance sportive, artistique et énergique.
+
+Fichiers :
+- collection-05/background.webp | 2560×1440, 1022 Ko | Arrière-plan principal du profil | type : theme
+- collection-05/cover.webp | 2400×900, 616 Ko | Couverture de profil (ratio 8:3) | type : cover
+- collection-05/pedestal.png | 1600×640, 518 Ko | Socle décoratif, fond transparent (mini-terrain circulaire à liseré or) | type : effect
+- collection-05/avatar_frame.png | 1024×1024, 606 Ko | Cadre d’avatar, centre réellement transparent (anneau de coups de pinceau et ballon) | type : avatar_frame
+- collection-05/badge.png | 1024×1024, 666 Ko | Badge de la collection, fond transparent (écusson à lauriers dorés) | type : badge
+- collection-05/effect_particles.png | 2560×1440, 499 Ko | Calque de particules à superposer, fond transparent | type : effect
+- collection-05/effect_ornament.png | 1024×1024, 529 Ko | Ornement isolé, fond transparent (frappe en mouvement) | type : effect
+- collection-05/pattern.png | 1024×1024, 304 Ko | Motif répétable sans raccord, fond transparent (ballons et traits d’or) | type : theme
+- collection-05/thumbnail.webp | 1024×1024, 301 Ko | Vignette de présentation CITY Store (visuel du pack) | type : theme

@@ -1,0 +1,15 @@
+{
+  "id": "theme_cyberpunk_night",
+  "name": "Cyberpunk Night",
+  "rarity": "epic",
+  "background": "#090616",
+  "panel": "#171030",
+  "primaryAccent": "#FF2E97",
+  "secondaryAccent": "#00E5FF",
+  "text": "#F4F0FF",
+  "files": {
+    "background": "themes/cyberpunk/theme_cyberpunk_night_background.webp",
+    "ornament": "themes/cyberpunk/theme_cyberpunk_night_ornament.png",
+    "preview": "themes/cyberpunk/theme_cyberpunk_night_preview.webp"
+  }
+}

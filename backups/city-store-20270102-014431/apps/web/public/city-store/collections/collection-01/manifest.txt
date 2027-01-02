@@ -1,0 +1,17 @@
+VICE CITY / CITY STORE — COLLECTION MANIFEST
+
+Commercial name: NOCTURNE — Marble Legacy
+Theme: Classical marble, neoclassical ruins and sculptural luxury
+Palette (HEX): #080808, #D5D4D2, #55545A, #A7A7AA
+Universe: Premium visual identity built around classical marble, neoclassical ruins and sculptural luxury. The collection uses a consistent material language, atmospheric lighting and ornamental details across all cosmetics.
+
+FILES
+- theme.png | Main profile background | cosmetic type: theme | PNG 1920x1080
+- cover.png | Horizontal profile cover | cosmetic type: cover | PNG 1800x560
+- avatar_frame.png | Circular avatar frame; center aperture is genuinely transparent | cosmetic type: avatar_frame | PNG 768x768 RGBA
+- badge.png | Collection emblem / medallion | cosmetic type: badge | PNG 768x768 RGBA
+- pedestal.png | Decorative display plinth / profile support | cosmetic type: effect | PNG 900x520 RGBA
+- effect.png | Transparent decorative overlay / atmospheric particles | cosmetic type: effect | PNG 1200x1200 RGBA
+- store_thumbnail.png | Square CITY Store product presentation | cosmetic type: theme | PNG 1024x1024
+
+Integration notes: All assets are separate files. No application code is included or modified. The avatar frame has a transparent center.

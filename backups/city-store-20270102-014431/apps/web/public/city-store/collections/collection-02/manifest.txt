@@ -1,0 +1,17 @@
+VICE CITY / CITY STORE — COLLECTION MANIFEST
+
+Commercial name: CELESTIA — Blue Reverie
+Theme: Dreamcore pastel collage, kawaii illustration, butterflies and icy audio accessories
+Palette (HEX): #B9D2E7, #F5F4F2, #A9A7C9, #7089A7
+Universe: Premium visual identity built around dreamcore pastel collage, kawaii illustration, butterflies and icy audio accessories. The collection uses a consistent material language, atmospheric lighting and ornamental details across all cosmetics.
+
+FILES
+- theme.png | Main profile background | cosmetic type: theme | PNG 1920x1080
+- cover.png | Horizontal profile cover | cosmetic type: cover | PNG 1800x560
+- avatar_frame.png | Circular avatar frame; center aperture is genuinely transparent | cosmetic type: avatar_frame | PNG 768x768 RGBA
+- badge.png | Collection emblem / medallion | cosmetic type: badge | PNG 768x768 RGBA
+- pedestal.png | Decorative display plinth / profile support | cosmetic type: effect | PNG 900x520 RGBA
+- effect.png | Transparent decorative overlay / atmospheric particles | cosmetic type: effect | PNG 1200x1200 RGBA
+- store_thumbnail.png | Square CITY Store product presentation | cosmetic type: theme | PNG 1024x1024
+
+Integration notes: All assets are separate files. No application code is included or modified. The avatar frame has a transparent center.

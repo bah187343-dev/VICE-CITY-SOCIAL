@@ -1,0 +1,15 @@
+{
+  "id": "theme_black_gold",
+  "name": "Black and Gold Luxury",
+  "rarity": "legendary",
+  "background": "#080B12",
+  "panel": "#14161D",
+  "primaryAccent": "#D8AD55",
+  "secondaryAccent": "#F2D18B",
+  "text": "#FFF8E8",
+  "files": {
+    "background": "themes/black-gold/theme_black_gold_background.webp",
+    "ornament": "themes/black-gold/theme_black_gold_ornament.png",
+    "preview": "themes/black-gold/theme_black_gold_preview.webp"
+  }
+}

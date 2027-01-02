@@ -1,0 +1,15 @@
+{
+  "id": "theme_midnight_blue",
+  "name": "Midnight Blue",
+  "rarity": "rare",
+  "background": "#050B18",
+  "panel": "#0D1830",
+  "primaryAccent": "#087CFF",
+  "secondaryAccent": "#20B8FF",
+  "text": "#FFFFFF",
+  "files": {
+    "background": "themes/midnight-blue/theme_midnight_blue_background.webp",
+    "ornament": "themes/midnight-blue/theme_midnight_blue_ornament.png",
+    "preview": "themes/midnight-blue/theme_midnight_blue_preview.webp"
+  }
+}
